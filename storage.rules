@@ -1,0 +1,11 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // 写真は、その会員本人だけが置ける・消せる・読める。置けるのは2メガバイトまでのJPEGだけ。
+    match /users/{uid}/photos/{file} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+      allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
+        && request.resource.size < 2 * 1024 * 1024 && request.resource.contentType == 'image/jpeg';
+    }
+  }
+}

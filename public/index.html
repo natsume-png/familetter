@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Familetter（ファミレター）</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 設計：墨と藍。朱は「本人」の印だけに使う。上に切りかえ、まん中に家系図、右（スマホでは下）にその人のこと。 */
+:root{--paper:#eef1ed;--card:#fbfcfa;--ink:#1c2826;--sub:#5b6966;--line:#b4c0bb;--ai:#27507a;--ai-soft:#dde7f0;--shu:#c2392b;--warn:#8a5a00;--warn-soft:#f6ecd2;
+--disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#141a19;--card:#1d2524;--ink:#e6ece9;--sub:#9aa8a4;--line:#42504c;--ai:#8fb8e2;--ai-soft:#22303d;--shu:#e8705f;--warn:#e6c476;--warn-soft:#3a3220}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#141a19;--card:#1d2524;--ink:#e6ece9;--sub:#9aa8a4;--line:#42504c;--ai:#8fb8e2;--ai-soft:#22303d;--shu:#e8705f;--warn:#e6c476;--warn-soft:#3a3220}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.7}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{font-family:var(--disp);font-size:26px;margin:0;letter-spacing:.04em}
+.chip{font-size:12px;font-weight:700;border:1px solid var(--warn);color:var(--warn);background:var(--warn-soft);padding:1px 8px;border-radius:3px}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--sub)}
+.seg{display:flex;border:1px solid var(--ai);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--card);color:var(--ai);padding:7px 14px;font-weight:700;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--ai);color:var(--card)}
+.tabs{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ai)}
+#banner{margin:12px 20px 0;padding:10px 14px;border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn);border-radius:6px;font-size:14px}
+</style>
+<header class="top">
+  <div class="brand"><h1>Familetter</h1><span class="chip">ファミレター</span><span class="chip">試しの版</span></div>
+  <div class="who"><span id="me-mail"></span><button class="btn" id="logout" type="button" hidden>ログアウトする</button></div>
+</header>
+<nav class="tabs" role="tablist">
+  <button type="button" role="tab" data-tab="tree" aria-selected="true">家系図</button>
+  <button type="button" role="tab" data-tab="journal" aria-selected="false">日誌・残したい言葉</button>
+  <button type="button" role="tab" data-tab="letter" aria-selected="false">子孫へのメッセージ</button>
+  <button type="button" role="tab" data-tab="about" aria-selected="false">この試しの版でできること</button>
+</nav>
+<div id="banner" hidden></div>
+
+<style>
+main{padding:16px 20px 48px}
+.notice{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ai);border-radius:6px;padding:14px 16px;margin-bottom:14px}
+.notice h2{font-family:var(--disp);font-size:19px;margin:0 0 6px;text-wrap:balance}
+.notice p{margin:4px 0;font-size:15px}
+.notice.quiet{border-left-color:var(--line);color:var(--sub);font-size:14px;padding:8px 14px}
+.notice .tip{font-size:13.5px;color:var(--sub)}
+.proof{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
+.proof li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:var(--ai-soft);border-radius:6px}
+.proof .nm{white-space:normal;font-size:15px}
+.proof .rel{font-size:13px;color:var(--sub);line-height:1.5}
+.proof .memo{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.proof .memo.none{color:var(--sub)}
+.msg{margin:10px 0;padding:8px 12px;border-left:3px solid var(--ai);background:var(--paper)}
+.msg .who{font-size:13px;color:var(--sub)}
+.msg p{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.btn.small{font-size:13px;padding:2px 10px}
+.steps{margin:6px 0 0;padding-left:1.4em}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{border:1px solid var(--ai);background:var(--card);color:var(--ai);border-radius:6px;padding:8px 14px;font-weight:700;font-size:15px}
+.btn.main{background:var(--ai);color:var(--card)}
+.btn.danger{border-color:var(--shu);color:var(--shu)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media (max-width:860px){.work{grid-template-columns:minmax(0,1fr)}}
+.treebox{background:var(--card);border:1px solid var(--line);border-radius:6px;min-width:0}
+.treescroll{overflow:auto;padding:24px;max-height:72vh}
+.canvas{position:relative;margin:0 auto}
+.canvas svg{position:absolute;inset:0;overflow:visible}
+.canvas path{fill:none;stroke:var(--line);stroke-width:2}
+.pcard{position:absolute;width:176px;height:58px;display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--paper);border:1.5px solid var(--line);border-radius:5px;text-align:left;line-height:1.3}
+button.pcard:hover{border-color:var(--ai)}
+.pcard.sel{border-color:var(--ai);box-shadow:0 0 0 3px var(--ai-soft)}
+.pcard.hit{border-color:var(--ai);background:var(--ai-soft)}
+.pcard.other{border-style:dashed}
+.pcard.dead .av{filter:grayscale(1);opacity:.75}
+.av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--ai-soft);color:var(--ai);display:grid;place-items:center;font-family:var(--disp);font-size:20px;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.tx{min-width:0;flex:1}
+.nm{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb{font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seal{position:absolute;top:-9px;right:-9px;width:30px;height:30px;border-radius:50%;border:2px solid var(--shu);color:var(--shu);background:var(--card);font-family:var(--disp);font-size:11px;font-weight:700;display:grid;place-items:center;transform:rotate(-8deg)}
+.loose{border-top:1px solid var(--line);padding:12px 16px;font-size:14px;color:var(--sub)}
+.loose .btn{font-size:13px;padding:4px 10px;margin:4px 6px 0 0}
+.empty{padding:36px 20px;text-align:center}
+.empty h2{font-family:var(--disp);font-size:22px;margin:0 0 8px}
+.empty p{margin:0 auto 14px;max-width:34em;color:var(--sub)}
+.empty .btns{justify-content:center}
+#detail{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
+#detail .big{width:96px;height:96px;font-size:44px;margin-bottom:10px}
+#detail h2{font-family:var(--disp);font-size:22px;margin:0}
+#detail .yomi{font-size:13px;color:var(--sub)}
+#detail dl{margin:12px 0;display:grid;grid-template-columns:7.5em 1fr;gap:4px 12px;font-size:14px}
+#detail .memo-b{background:var(--paper);border-radius:5px;padding:8px 10px;margin:6px 0;font-size:14px}
+#detail .memo-b .who{font-size:12.5px;color:var(--sub);font-weight:700}
+#detail .memo-b p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#detail dt{color:var(--sub)}#detail dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#detail h3{font-size:13px;color:var(--sub);margin:16px 0 6px;font-weight:700}
+#detail .hint{font-size:13px;color:var(--sub);margin:6px 0 0}
+</style>
+<main>
+<section id="tab-tree">
+  <div id="notices"></div>
+  <div class="work">
+    <div class="treebox"><div id="tree" class="treescroll"><div class="empty"><p>読みこんでいます…</p></div></div><div id="loose" class="loose" hidden></div></div>
+    <aside id="detail" aria-live="polite"><p class="hint">家系図の人を押すと、ここに、その人のことが出ます。</p></aside>
+  </div>
+</section>
+
+<style>
+.narrow{max-width:44em}
+.narrow h2{font-family:var(--disp);font-size:22px;margin:0 0 6px}
+.narrow p{margin:6px 0}
+.field{display:grid;gap:4px;margin:10px 0}
+.field label,.field legend{font-size:14px;font-weight:700}
+.field small{color:var(--sub);font-size:12.5px}
+input[type=text],input[type=number],input[type=date],textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:var(--card)}
+textarea{min-height:110px;resize:vertical}
+.entry{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-top:10px}
+.entry time{font-size:13px;color:var(--sub);font-weight:700}
+.entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 8px}
+.entry .btn{font-size:13px;padding:3px 10px}
+table.can{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+table.can th,table.can td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+table.can th{background:var(--ai-soft);width:9em}
+</style>
+<section id="tab-journal" hidden>
+  <div class="narrow">
+    <h2>日誌・残したい言葉</h2>
+    <p id="j-lead">100年あとの親戚に読んでもらいたいことを、ここに書いて残します。</p>
+    <div class="field"><label for="j-date">日付</label><input type="date" id="j-date" style="max-width:12em"></div>
+    <div class="field"><label for="j-text">書くこと</label><textarea id="j-text" placeholder="例：きょうは母の誕生日。昔、豊橋で食べたちくわの話をした。"></textarea></div>
+    <button class="btn main" id="j-add" type="button">日誌に残す</button>
+    <div id="j-list"></div>
+  </div>
+</section>
+
+<style>
+.field select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.pubcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin:10px 0 6px;max-width:420px}
+.pubcard .pn{font-family:var(--disp);font-size:24px;margin:0}
+.pubcard .ps{color:var(--sub);margin:2px 0 0}
+.pubcard .pw{margin:12px 0;border-left:4px solid var(--ai);background:var(--ai-soft);padding:10px 12px;border-radius:0 6px 6px 0}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:700;margin:12px 0}
+.check input{width:22px;height:22px;flex:none;margin-top:3px}
+.small{font-size:14px;color:var(--sub)}
+h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px;border-top:1px solid var(--line)}
+</style>
+<section id="tab-letter" hidden>
+  <div class="narrow">
+    <h2>子孫へのメッセージ</h2>
+    <p id="l-lead"></p>
+    <div id="l-got"></div>
+    <h3 class="sec">メッセージを書く</h3>
+    <div class="field"><label for="l-to">だれに届けますか</label><select id="l-to"></select></div>
+    <div class="field" id="l-name-box" hidden><label for="l-name">届ける人の名前や続柄</label><input type="text" id="l-name" placeholder="例：息子の、最初の子ども"></div>
+    <div class="field"><label for="l-date">いつ届けますか</label><input type="date" id="l-date" style="max-width:12em"></div>
+    <div class="field"><label for="l-text">メッセージ</label><textarea id="l-text" placeholder="例：二十歳、おめでとう。あなたが生まれる前に、このメッセージを書いています。"></textarea></div>
+    <p class="err" id="l-err"></p>
+    <button class="btn main" id="l-add" type="button">このメッセージを残す</button>
+    <p class="small">この試しの版では、メッセージを残すところまでできます。決めた日に相手へ届ける仕組みは、これから作ります。</p>
+    <h3 class="sec">記録の面倒を見る親戚</h3>
+    <p>あなたが亡くなったあとに、あなたの記録を見守る親戚を、1人決めておけます。メッセージを届ける相手が会員でない時は、この親戚に知らせます。</p>
+    <div class="field"><label for="l-keeper">記録の面倒を見る親戚</label><select id="l-keeper"></select></div>
+    <h3 class="sec">あなたが残したメッセージ</h3>
+    <div id="l-list"></div>
+  </div>
+</section>
+
+<section id="tab-pub" hidden>
+  <div class="narrow">
+    <h2>検索に出るページ</h2>
+    <p id="p-lead"></p>
+    <label class="check"><input type="checkbox" id="p-on"><span>自分のページを、グーグルの検索に出す</span></label>
+    <div class="field"><label for="p-word">ひとこと</label><input type="text" id="p-word" maxlength="80" placeholder="例：○○市出身です。親戚の人は、見つけたら声をかけてね"></div>
+    <button class="btn main" id="p-save" type="button">この内容で決める</button>
+    <p class="small" id="p-state"></p>
+    <h3 class="sec">グーグルの検索から来た人に見えるページ</h3>
+    <div id="p-view"></div>
+    <p class="small">このページに出るのは、あなたの名前、生まれた年、出身地、ひとことだけです。生まれた月日、写真、家系図、思い出は出ません。あなたが家系図に入れた親戚の名前も出ません。</p>
+    <h3 class="sec">名前でさがす</h3>
+    <p>自分の名前や、親戚の名前を打つと、その名前の人を家系図に入れている会員がいるかどうかが分かります。だれの家系図かは、その会員が認めるまで見えません。</p>
+    <div class="field"><label for="p-q">さがす名前</label><input type="text" id="p-q" placeholder="例：佐藤 トメ"></div>
+    <button class="btn" id="p-find" type="button">この名前でさがす</button>
+    <div id="p-res"></div>
+  </div>
+</section>
+
+<section id="tab-about" hidden>
+  <div class="narrow">
+    <h2>この試しの版でできること</h2>
+    <p>これは、Familetterの本番の置き場所で動く、最初の試しの版です。あなたが登録した内容は、日本（東京）の置き場所に保存されます。あなたが登録した内容を読めるのは、あなただけです。</p>
+    <table class="can">
+      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する。写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。日誌を残す。子孫へのメッセージを残す。</td></tr>
+      <tr><th>まだできない</th><td>親戚の家系図とつながること。子孫へのメッセージを、決めた日に相手へ届けること。自分のページを、グーグルの検索に出すこと。この3つは、これから作ります。</td></tr>
+    </table>
+  </div>
+</section>
+</main>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(10,20,20,.55);display:grid;place-items:start center;overflow:auto;padding:24px 16px;z-index:10}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;width:min(100%,460px)}
+.sheet h2{font-family:var(--disp);font-size:21px;margin:0 0 4px}
+.sheet .lead{font-size:14px;color:var(--sub);margin:0 0 8px}
+.radio{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:var(--shu);font-size:14px;font-weight:700;min-height:1.4em;margin:6px 0 0}
+.ph{display:flex;align-items:center;gap:12px}
+</style>
+<div id="modal" hidden></div>
+<style>
+#gate{position:fixed;inset:0;background:var(--paper);z-index:20;overflow:auto;padding:32px 16px;display:grid;place-items:start center}
+#gate .sheet{width:min(100%,480px);margin-top:4vh}
+#gate h1{font-family:var(--disp);font-size:30px;margin:0 0 4px}
+#gate h2{margin-top:14px}
+#gate .lead{font-size:15px}
+#gate input[type=email],#gate input[type=tel],#gate input[type=text]{width:100%;font:inherit;font-size:18px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+#gate .btn{margin-top:12px}
+#gate .linkbtn{background:none;border:none;color:var(--ai);text-decoration:underline;font:inherit;padding:0;margin-top:14px;cursor:pointer}
+#me-mail{font-size:14px;color:var(--sub)}
+</style>
+<div id="gate">
+  <div class="sheet">
+    <h1>Familetter</h1>
+    <div id="g-load"><p class="lead">読みこんでいます…</p></div>
+    <div id="g-mail" hidden>
+      <h2>入会とログイン</h2>
+      <p class="lead">メールアドレスを打って、「メールを送る」を押してください。届いたメールのリンクを押すと、入会とログインができます。パスワードは作りません。</p>
+      <div class="field"><label for="g-email">メールアドレス</label><input type="email" id="g-email" autocomplete="email" placeholder="例：taro@example.com"></div>
+      <button class="btn main" id="g-send" type="button">メールを送る</button>
+    </div>
+    <div id="g-sent" hidden>
+      <h2>メールを送りました</h2>
+      <p class="lead" id="g-sent-text"></p>
+      <p class="lead">メールが届かない時は、迷惑メールのフォルダも見てください。</p>
+      <button class="linkbtn" id="g-again" type="button">メールアドレスを打ち直す</button>
+    </div>
+    <div id="g-ask" hidden>
+      <h2>メールアドレスを、もう一度打ってください</h2>
+      <p class="lead">メールのリンクを、メールを送った時とは別のスマホやパソコンで開いた時は、確かめのために、メールアドレスをもう一度打ちます。</p>
+      <div class="field"><label for="g-email2">メールアドレス</label><input type="email" id="g-email2" autocomplete="email"></div>
+      <button class="btn main" id="g-ask-ok" type="button">このメールアドレスで進む</button>
+    </div>
+    <div id="g-phone" hidden>
+      <h2>携帯電話の番号を登録します</h2>
+      <p class="lead">新しいスマホやパソコンからログインする時に、この携帯電話に届く番号で、あなた本人かを確かめます。日本の携帯電話の番号を打ってください。</p>
+      <div class="field"><label for="g-tel">携帯電話の番号</label><input type="tel" id="g-tel" autocomplete="tel" placeholder="例：09012345678"></div>
+      <button class="btn main" id="g-tel-send" type="button">この番号に、確かめの番号を送る</button>
+    </div>
+    <div id="g-code" hidden>
+      <h2>携帯電話に届いた番号を打ってください</h2>
+      <p class="lead" id="g-code-text"></p>
+      <div class="field"><label for="g-otp">届いた6けたの番号</label><input type="text" id="g-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+      <button class="btn main" id="g-code-ok" type="button">この番号で確かめる</button>
+      <div><button class="linkbtn" id="g-code-back" type="button">最初からやり直す</button></div>
+    </div>
+    <p class="err" id="g-err"></p>
+    <div id="recaptcha-box"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r)=>(r||document).querySelector(s);
+function el(tag,props){
+  const e=document.createElement(tag);props=props||{};
+  for(const k in props){const v=props[k];
+    if(k==='class')e.className=v;else if(k==='text')e.textContent=v;
+    else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);
+    else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v);}
+  for(let i=2;i<arguments.length;i++){const c=arguments[i];
+    (Array.isArray(c)?c:[c]).forEach(x=>{if(x==null||x===false)return;e.append(x.nodeType?x:document.createTextNode(String(x)));});}
+  return e;
+}
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const norm=s=>(s||'').replace(/[\s　]/g,'');
+
+/* ---------- データ ---------- */
+const S={people:{},links:{},journal:{},letters:{},meta:{self:{}}};
+let db=null,assets=null,ready=false,memory=false;
+let viewer='me',selected=null,tab='tree',needCenter=true,candHit=null;
+const other=u=>u==='me'?'cousin':'me';
+const selfRec=u=>S.people[(S.meta.self||{})[u]]||null;
+const userName=u=>{const r=selfRec(u);return r?r.name:(u==='me'?'あなた':'いとこ役');};
+const own=u=>Object.values(S.people).filter(p=>p.owner===u);
+
+function banner(t){const b=$('#banner');b.hidden=!t;b.textContent=t||'';}
+function fail(e){banner('保存できませんでした。もう一度ためしてください。（'+((e&&e.code)||'原因不明')+'）');}
+async function commit(changes){
+  changes.forEach(c=>{if(c.col==='meta'){S.meta=c.data;}else if(c.data)S[c.col][c.id]=c.data;else delete S[c.col][c.id];});
+  render();
+  if(!db)return;
+  for(const c of changes){
+    try{
+      if(c.col==='meta')await db.doc('meta/app').set(c.data);
+      else if(c.data)await db.collection(c.col).doc(c.id).set(c.data);
+      else await db.collection(c.col).doc(c.id).delete();
+    }catch(e){fail(e);}
+  }
+}
+
+/* ---------- 家系図のつながり ---------- */
+function linkOf(u,v){return Object.values(S.links).find(l=>(l.from===u&&l.to===v)||(l.from===v&&l.to===u))||null;}
+function buildGraph(u,merged){
+  const l=linkOf(u,other(u));const joined=merged&&l&&l.status==='accepted';
+  const users=joined?['me','cousin']:[u];
+  const uf={};const find=x=>{while(uf[x]!==x)x=uf[x];return x;};
+  const ids=Object.keys(S.people).filter(id=>users.indexOf(S.people[id].owner)>=0);
+  ids.forEach(id=>uf[id]=id);
+  if(joined)(l.pairs||[]).forEach(p=>{
+    if(!uf[p.a]||!uf[p.b])return;const ra=find(p.a),rb=find(p.b);if(ra===rb)return;
+    if(S.people[rb].owner===u)uf[ra]=rb;else uf[rb]=ra;});
+  const nodes=new Map();
+  ids.forEach(id=>{const c=find(id);
+    if(!nodes.has(c))nodes.set(c,{id:c,rec:S.people[c],ids:[],owners:new Set(),parents:new Set(),spouses:new Set(),children:new Set()});
+    const n=nodes.get(c);n.ids.push(id);n.owners.add(S.people[id].owner);});
+  ids.forEach(id=>{const c=find(id),n=nodes.get(c),r=S.people[id];
+    (r.parents||[]).forEach(p=>{if(uf[p]){const pc=find(p);if(pc!==c)n.parents.add(pc);}});
+    (r.spouses||[]).forEach(s=>{if(uf[s]){const sc=find(s);if(sc!==c){n.spouses.add(sc);nodes.get(sc).spouses.add(c);}}});});
+  nodes.forEach(n=>n.parents.forEach(p=>nodes.get(p).children.add(n.id)));
+  const sr=(S.meta.self||{})[u];
+  return {nodes:nodes,self:sr&&uf[sr]?find(sr):null,find:x=>uf[x]?find(x):null,viewer:u};
+}
+
+/* ---------- 続柄 ---------- */
+function ancestors(g,id){const m=new Map([[id,0]]),q=[id];
+  while(q.length){const x=q.shift();g.nodes.get(x).parents.forEach(p=>{if(!m.has(p)){m.set(p,m.get(x)+1);q.push(p);}});}
+  return m;}
+function blood(g,from,x){
+  const A=ancestors(g,from),B=ancestors(g,x);let best=null;
+  B.forEach((d,c)=>{if(A.has(c)){const u=A.get(c);if(!best||u+d<best[0]+best[1])best=[u,d];}});
+  return best;}
+function pick(sex,m,f,n){return sex==='m'?m:sex==='f'?f:n;}
+function bloodName(u,d,sex){
+  const k=u+','+d;
+  const T={'1,0':['父','母','親'],'2,0':['祖父','祖母','祖父母'],'3,0':['曽祖父','曽祖母','曽祖父母'],'4,0':['高祖父','高祖母','高祖父母'],
+    '0,1':['息子','娘','子'],'0,2':['孫','孫','孫'],'0,3':['ひ孫','ひ孫','ひ孫'],
+    '1,1':['兄弟','姉妹','きょうだい'],'2,1':['おじ','おば','おじ・おば'],'1,2':['おい','めい','おい・めい'],
+    '2,2':['いとこ','いとこ','いとこ'],'3,1':['大おじ','大おば','大おじ・大おば'],'1,3':['きょうだいの孫','きょうだいの孫','きょうだいの孫'],
+    '3,2':['親のいとこ','親のいとこ','親のいとこ'],'2,3':['いとこの子','いとこの子','いとこの子'],'3,3':['はとこ','はとこ','はとこ']};
+  if(T[k])return pick(sex,T[k][0],T[k][1],T[k][2]);
+  if(d===0)return u+'代前の先祖';
+  if(u===0)return d+'代あとの子孫';
+  return '遠い親戚';
+}
+function relLabel(g,x){
+  const s=g.self;if(!s||!g.nodes.has(s))return '';
+  if(x===s)return '本人';
+  const n=g.nodes.get(x),sex=n.rec.sex;
+  let b=blood(g,s,x);if(b)return bloodName(b[0],b[1],sex);
+  if(g.nodes.get(s).spouses.has(x))return pick(sex,'夫','妻','配偶者');
+  for(const sp of n.spouses){b=blood(g,s,sp);if(b)return bloodName(b[0],b[1],g.nodes.get(sp).rec.sex)+'の'+pick(sex,'夫','妻','配偶者');}
+  for(const sp of g.nodes.get(s).spouses){b=blood(g,sp,x);if(b)return '配偶者の'+bloodName(b[0],b[1],sex);}
+  return '親戚';
+}
+function years(r){
+  if(r.dead)return r.dy?(r.by||'？')+'〜'+r.dy+'年':(r.by?r.by+'年生まれ・故人':'故人');
+  return r.by?r.by+'年生まれ':'';
+}
+
+/* ---------- 家系図の並べ方 ---------- */
+const W=176,H=58,GAP=26,STEP=W+GAP,ROWH=H+70;
+function layout(g,focus){
+  const N=g.nodes;if(!N.size)return null;
+  if(!focus||!N.has(focus))focus=N.keys().next().value;
+  const gen=new Map([[focus,0]]),q=[focus];
+  while(q.length){const id=q.shift(),n=N.get(id),gg=gen.get(id);
+    const push=(x,v)=>{if(!gen.has(x)){gen.set(x,v);q.push(x);}};
+    n.spouses.forEach(s=>push(s,gg));n.parents.forEach(p=>push(p,gg-1));n.children.forEach(c=>push(c,gg+1));}
+  let min=0;gen.forEach(v=>{if(v<min)min=v;});
+  const rows=[];gen.forEach((v,id)=>{const r=v-min;(rows[r]=rows[r]||[]).push(id);});
+  for(let i=0;i<rows.length;i++)rows[i]=rows[i]||[];
+  const rowOf=id=>gen.get(id)-min;
+  const inRow=(set,r)=>Array.from(set).filter(i=>gen.has(i)&&rowOf(i)===r);
+  const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+  const ix=new Map();rows.forEach(r=>r.forEach((id,i)=>ix.set(id,i)));
+  function reorder(r,dir){
+    const row=rows[r],key=new Map(),real=new Set();let last=-1,k=0;
+    row.forEach(id=>{const n=N.get(id);const nb=inRow(dir<0?n.parents:n.children,r+dir);
+      if(nb.length){last=mean(nb.map(i=>ix.get(i)));k=0;key.set(id,last);real.add(id);}else{k++;key.set(id,last+k*0.001);}});
+    if(dir<0){const adj=new Map();row.forEach(id=>{if(!real.has(id))return;inRow(N.get(id).spouses,r).forEach(s=>{if(real.has(s)&&key.get(s)!==key.get(id))adj.set(id,key.get(s)>key.get(id)?0.3:-0.3);});});adj.forEach((d,id)=>key.set(id,key.get(id)+d));}
+    const sorted=row.map((id,i)=>[id,i]).sort((a,b)=>key.get(a[0])-key.get(b[0])||a[1]-b[1]).map(a=>a[0]);
+    const out=[],done=new Set();
+    sorted.forEach(id=>{if(done.has(id))return;out.push(id);done.add(id);
+      inRow(N.get(id).spouses,r).forEach(s=>{if(!done.has(s)){out.push(s);done.add(s);}});});
+    rows[r]=out;out.forEach((id,i)=>ix.set(id,i));
+  }
+  for(let it=0;it<4;it++){
+    for(let r=rows.length-2;r>=0;r--)reorder(r,1);
+    for(let r=1;r<rows.length;r++)reorder(r,-1);
+  }
+  const X=new Map();rows.forEach(r=>r.forEach((id,i)=>X.set(id,i*STEP)));
+  function follow(row,want){
+    for(let i=row.length-2;i>=0;i--)if(!want.has(row[i])&&want.has(row[i+1])&&N.get(row[i]).spouses.has(row[i+1]))want.set(row[i],want.get(row[i+1])-STEP);
+    for(let i=1;i<row.length;i++)if(!want.has(row[i])&&want.has(row[i-1])&&N.get(row[i]).spouses.has(row[i-1]))want.set(row[i],want.get(row[i-1])+STEP);
+  }
+  function shove(r,want){let prev=-Infinity;rows[r].forEach(id=>{const w=want.has(id)?want.get(id):X.get(id);const v=Math.max(w,prev+STEP);X.set(id,v);prev=v;});}
+  function families(r){const fam=new Map();
+    rows[r].forEach(id=>{const ps=inRow(N.get(id).parents,r-1);if(!ps.length)return;const k=ps.slice().sort().join('|');
+      if(!fam.has(k))fam.set(k,{ps:ps,kids:[]});fam.get(k).kids.push(id);});
+    return Array.from(fam.values());}
+  function down(r){const want=new Map(),row=rows[r];
+    families(r).forEach(f=>{const pc=mean(f.ps.map(p=>X.get(p)));const idx=f.kids.map(k=>row.indexOf(k));const mid=(idx[0]+idx[idx.length-1])/2;
+      f.kids.forEach((k,i)=>want.set(k,pc+(idx[i]-mid)*STEP));});
+    follow(row,want);shove(r,want);}
+  function up(r){const want=new Map(),row=rows[r];
+    row.forEach((id,i)=>{const kids=inRow(N.get(id).children,r+1);if(!kids.length)return;
+      const xs=kids.map(k=>X.get(k));const cc=(Math.min.apply(null,xs)+Math.max.apply(null,xs))/2;
+      const co=[row[i-1],row[i+1]].find(o=>o&&kids.some(k=>N.get(k).parents.has(o)));
+      want.set(id,co?cc+(row.indexOf(co)<i?STEP/2:-STEP/2):cc);});
+    follow(row,want);shove(r,want);}
+  for(let it=0;it<3;it++){
+    for(let r=rows.length-2;r>=0;r--)up(r);
+    for(let r=1;r<rows.length;r++)down(r);
+  }
+  let minX=Infinity,maxX=-Infinity;X.forEach(v=>{if(v<minX)minX=v;if(v>maxX)maxX=v;});
+  const pos=new Map();rows.forEach((row,r)=>row.forEach(id=>pos.set(id,{x:X.get(id)-minX+12,y:r*ROWH+12})));
+  /* 線 */
+  const paths=[],seen=new Set();
+  const marry=(a,b,dbl)=>{const k=[a,b].sort().join('|');if(seen.has(k))return;seen.add(k);
+    const pa=pos.get(a),pb=pos.get(b);if(!pa||!pb||pa.y!==pb.y)return;
+    const L=pa.x<pb.x?pa:pb,R=pa.x<pb.x?pb:pa,y=L.y+H/2;
+    if(dbl){paths.push('M'+(L.x+W)+' '+(y-3)+'H'+R.x);paths.push('M'+(L.x+W)+' '+(y+3)+'H'+R.x);}
+    else paths.push('M'+(L.x+W)+' '+y+'H'+R.x);};
+  pos.forEach((p,id)=>N.get(id).spouses.forEach(s=>marry(id,s,true)));
+  for(let r=1;r<rows.length;r++)families(r).forEach((f,fi)=>{
+    const ps=f.ps.slice().sort((a,b)=>pos.get(a).x-pos.get(b).x);let jx,jy;
+    if(ps.length>=2){marry(ps[0],ps[1],false);jx=(pos.get(ps[0]).x+pos.get(ps[1]).x)/2+W/2;jy=pos.get(ps[0]).y+H/2;}
+    else{jx=pos.get(ps[0]).x+W/2;jy=pos.get(ps[0]).y+H;}
+    const bus=pos.get(ps[0]).y+H+22+(fi%3)*10;
+    paths.push('M'+jx+' '+jy+'V'+bus);
+    f.kids.forEach(k=>{const p=pos.get(k);paths.push('M'+jx+' '+bus+'H'+(p.x+W/2)+'V'+p.y);});
+  });
+  const loose=[];N.forEach((n,id)=>{if(!pos.has(id))loose.push(id);});
+  return {pos:pos,paths:paths,loose:loose,w:maxX-minX+W+24,h:rows.length*ROWH-70+24};
+}
+function avatar(rec,cls){
+  const a=el('div',{class:'av'+(cls?' '+cls:'')});
+  if(rec.photo){const im=el('img',{alt:'',src:rec.photo});im.addEventListener('error',()=>{im.remove();a.textContent=(rec.name||'？').charAt(0);});a.append(im);}
+  else a.textContent=(rec.name||'？').charAt(0);
+  return a;
+}
+function drawTree(box,g,focus,opt){
+  opt=opt||{};box.textContent='';
+  const L=layout(g,focus);if(!L)return null;
+  const cv=el('div',{class:'canvas',style:'width:'+L.w+'px;height:'+L.h+'px'});
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('width',L.w);svg.setAttribute('height',L.h);svg.setAttribute('aria-hidden','true');
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',L.paths.join(''));svg.append(p);cv.append(svg);
+  L.pos.forEach((xy,id)=>{const n=g.nodes.get(id),r=n.rec;
+    let cls='pcard';if(r.dead)cls+=' dead';if(!n.owners.has(g.viewer))cls+=' other';
+    if(opt.selected===id)cls+=' sel';if(opt.hit&&n.ids.some(i=>opt.hit.has(i)))cls+=' hit';
+    const sub=[relLabel(g,id),years(r)].filter(Boolean).join('・');
+    const c=el(opt.onPick?'button':'div',{class:cls,style:'left:'+xy.x+'px;top:'+xy.y+'px',type:opt.onPick?'button':null,'data-id':id},
+      avatar(r),el('div',{class:'tx'},el('div',{class:'nm',text:r.name||'（名前なし）'}),el('div',{class:'sb',text:sub})),
+      id===g.self?el('span',{class:'seal',text:'本人','aria-hidden':'true'}):null);
+    if(opt.onPick)c.addEventListener('click',()=>opt.onPick(id));
+    cv.append(c);});
+  box.append(cv);return L;
+}
+
+/* ---------- 同じ人をさがす・思い出を見せ合う ---------- */
+function candidates(u,v){
+  const out=[],used=new Set();
+  own(u).forEach(a=>{if(!norm(a.name))return;
+    const b=own(v).find(b=>!used.has(b.id)&&norm(b.name)===norm(a.name)&&!(a.by&&b.by&&String(a.by)!==String(b.by))&&!(a.sex&&b.sex&&a.sex!==b.sex));
+    if(b){used.add(b.id);out.push({a:a.id,b:b.id});}});
+  return out;
+}
+/* あとから使い始めた人＝本人を登録したのが、あとの人 */
+function laterOf(){const a=selfRec('me'),b=selfRec('cousin');if(!a||!b)return null;return (a.ts||0)>(b.ts||0)?'me':'cousin';}
+/* 前の版の「pending」は、いまの「asked」と同じ */
+const stage=l=>l.status==='pending'?'asked':l.status;
+const mineIn=(pairs,u)=>(pairs||[]).map(p=>[p.a,p.b].find(i=>S.people[i]&&S.people[i].owner===u)).filter(Boolean);
+/* 相手の呼び方。あとから来た人には、先におった人が認めるまで、名前を出さない（自分の家系図にその名前がある時は出す） */
+function peerOf(l,u){
+  const p=other(u),named='「'+userName(p)+'」さん';
+  if(u===l.to||stage(l)==='approved'||stage(l)==='accepted')return named;
+  return (l.pairs||[]).some(x=>x.b===S.meta.self[p])?named:'相手の人';
+}
+function proofList(pairs,presenter,reader){
+  const gp=buildGraph(presenter,false),gr=buildGraph(reader,false);
+  return el('ul',{class:'proof'},(pairs||[]).map(p=>{
+    const pid=[p.a,p.b].find(i=>S.people[i]&&S.people[i].owner===presenter);
+    const rid=[p.a,p.b].find(i=>S.people[i]&&S.people[i].owner===reader);
+    if(!pid||!rid)return null;
+    const r=S.people[pid],facts=[years(r),r.place?'出身地・住んだ所：'+r.place:''].filter(Boolean).join('　');
+    return el('li',{},avatar(r),el('div',{class:'tx'},
+      el('div',{class:'nm',text:r.name}),
+      el('div',{class:'rel',text:'あなたの家系図では「'+(relLabel(gr,rid)||'登録した人')+'」。'+userName(presenter)+'さんの家系図では「'+(relLabel(gp,pid)||'登録した人')+'」。'}),
+      facts?el('div',{class:'rel',text:facts}):null,
+      el('p',{class:'memo'+(r.memo?'':' none'),text:r.memo||'（思い出は、書いてありません）'})));
+  }));
+}
+function quote(P,text){return text?el('div',{class:'msg'},el('div',{class:'who',text:P+'からの、ひとこと'}),el('p',{text:text})):null;}
+/* kind：'ask'＝あとから来た人が、先に思い出を書いて知らせを送る。'approve'＝先におった人が、認めて、自分も思い出を書く */
+function openPresent(kind,pairs,link){
+  const u=viewer,g=buildGraph(u,false),ids=mineIn(pairs,u);
+  const P=peerOf(link||{from:u,to:other(u),pairs:pairs,status:'asked'},u);
+  const m=$('#modal');m.textContent='';
+  const err=el('p',{class:'err',role:'alert'});
+  const boxes=ids.map((id,i)=>{const r=S.people[id];
+    const t=el('textarea',{id:'pr-'+i,placeholder:'例：市役所に勤めていた。子どものころ、海へ連れて行ってくれた。'});t.value=r.memo||'';
+    return {id:id,t:t,f:el('div',{class:'field'},el('label',{for:'pr-'+i,text:r.name+'（あなたの家系図の「'+(relLabel(g,id)||'登録した人')+'」）'}),t)};});
+  const msg=el('textarea',{id:'pr-msg',style:'min-height:70px'});
+  msg.value=(link&&(kind==='ask'?link.msgFrom:link.msgTo))||'';
+  const send=el('button',{class:'btn main',type:'button',text:kind==='approve'?'この内容で、親戚だと認める':link?'書き直した内容で送る':'この内容で、知らせを送る'});
+  send.addEventListener('click',()=>{
+    if(!boxes.some(b=>b.t.value.trim())){err.textContent='少なくとも1人について、思い出を書いてください。';if(boxes[0])boxes[0].t.focus();return;}
+    const ch=[];
+    boxes.forEach(b=>{const v=b.t.value.trim();if(v!==(S.people[b.id].memo||''))ch.push({col:'people',id:b.id,data:Object.assign(clone(S.people[b.id]),{memo:v})});});
+    const text=msg.value.trim();
+    if(kind==='approve')ch.push({col:'links',id:link.id,data:Object.assign(clone(link),{status:'approved',msgTo:text})});
+    else if(link)ch.push({col:'links',id:link.id,data:Object.assign(clone(link),{msgFrom:text})});
+    else{const id=uid('l');ch.push({col:'links',id:id,data:{id:id,from:u,to:other(u),pairs:pairs,status:'asked',msgFrom:text,ts:Date.now()}});}
+    closeModal();commit(ch);
+  });
+  m.append(el('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-labelledby':'pr-title'},
+    el('h2',{id:'pr-title',text:'相手に見せる思い出を書く'}),
+    el('p',{class:'lead',text:kind==='ask'
+      ?P+'は、あなたがここに書いたことを読んで、本当に親戚かを決めます。名前だけなら、親戚でない人でも書けます。勤め先や、いっしょに行った所など、親戚しか知らない思い出を書いてください。'
+      :P+'は、あなたがここに書いたことを読んで、本当にあなたかを確かめます。親戚しか知らない思い出を書いてください。'}),
+    el('p',{class:'lead',text:'ここに書いたことは、家系図の、その人の「思い出・ひとこと」に入ります。家系図がつながるまで、これを読めるのは'+P+'だけです。'}),
+    boxes.map(b=>b.f),
+    el('div',{class:'field'},el('label',{for:'pr-msg',text:'相手へのひとこと（なくてもよい）'}),msg),
+    err,el('div',{class:'btns'},send,el('button',{class:'btn',type:'button',text:'やめる',onclick:closeModal}))));
+  m.hidden=false;if(boxes[0])boxes[0].t.focus();
+}
+function reject(l,u,at){commit([{col:'links',id:l.id,data:Object.assign(clone(l),{status:'rejected',rejectedBy:u,rejectedAt:at})}]);}
+
+/* ---------- 画面を描く ---------- */
+function render(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+  ['tree','journal','letter','about'].forEach(t=>{$('#tab-'+t).hidden=t!==tab;});
+  if(!ready)return;
+  renderNotices();renderTree();renderDetail();renderJournal();renderLetter();renderPub();
+}
+function renderNotices(){
+  const box=$('#notices');box.textContent='';candHit=null;
+  const u=viewer,v=other(u);if(!selfRec(u)||!selfRec(v))return;
+  const l=linkOf(u,v);
+  const tip=t=>el('p',{class:'tip',text:'この見本では、右上の「'+$('#who-'+v).textContent+'」を押すと、'+t});
+  const quiet=(t,btn)=>box.append(el('div',{class:'notice quiet'},t,btn?' ':null,btn||null));
+  if(!l){
+    /* 「もしかして」は、あとから使い始めた人にだけ出る。見えるのは、自分の家系図だけ */
+    if(laterOf()!==u)return;
+    const c=candidates(u,v);if(!c.length)return;
+    const hit=c.find(p=>p.b===S.meta.self[v]),hn=hit?S.people[hit.a].name:'';
+    candHit=new Set(c.map(p=>p.a));
+    box.append(el('div',{class:'notice'},
+      el('h2',{text:hit?'もしかして、「'+hn+'」さんというのは、この人ではありませんか？':'もしかして、親戚の家系図ではありませんか？'}),
+      el('p',{text:'Familetterの中に、あなたの家系図と同じ名前の人が'+c.length+'人いる家系図が見つかりました。'+(hit?'その家系図を作ったのは、「'+hn+'」さんという人です。':'')}),
+      el('p',{text:'すぐ下の家系図は、あなたの家系図です。色の付いた人が、その家系図にもいる人です。相手の家系図は、つながるまで見えません。'}),
+      el('p',{text:'「そうです。親戚です」を押すと、色の付いた人について、知っていることや思い出を書く画面が出ます。相手の人は、それを読んで、本当に親戚かを決めます。'}),
+      el('div',{class:'btns'},
+        el('button',{class:'btn main',type:'button',text:'そうです。親戚です',onclick:()=>openPresent('ask',c,null)}),
+        el('button',{class:'btn',type:'button',text:'ちがいます',onclick:()=>{const id=uid('l');commit([{col:'links',id:id,data:{id:id,from:u,to:v,pairs:c,status:'rejected',rejectedBy:u,rejectedAt:'candidate',ts:Date.now()}}]);}}))));
+    return;
+  }
+  const st=stage(l),isLater=u===l.from,P=peerOf(l,u);
+  if(st==='asked'&&isLater){
+    box.append(el('div',{class:'notice'},
+      el('h2',{text:P+'に、知らせを送りました'}),
+      el('p',{text:P+'が、あなたの書いた思い出を読んで、本当に親戚かを決めます。決まると、ここに出ます。'}),
+      tip('相手の人に届いた知らせを見られます。'),
+      el('div',{class:'btns'},
+        el('button',{class:'btn',type:'button',text:'書いた思い出を直す',onclick:()=>openPresent('ask',l.pairs||[],l)}),
+        el('button',{class:'btn',type:'button',text:'知らせを取り消す',onclick:()=>commit([{col:'links',id:l.id,data:null}])}))));
+  }else if(st==='asked'){
+    box.append(el('div',{class:'notice'},
+      el('h2',{text:P+'が、Familetterを使い始めました'}),
+      el('p',{text:P+'は、あなたを「親戚」だと言っています。下は、あなたの家系図にもいる人について、'+P+'が書いたことです。親戚しか知らないことが書いてあるかを読んで、本当に親戚かを決めてください。'}),
+      quote(P,l.msgFrom),
+      proofList(l.pairs,l.from,u),
+      el('p',{text:'「間違いない。親戚です」を押すと、あなたも思い出を書く画面が出ます。'+P+'は、それを読んで、本当にあなたかを確かめます。2人とも認めると、家系図がつながります。'}),
+      el('div',{class:'btns'},
+        el('button',{class:'btn main',type:'button',text:'間違いない。親戚です',onclick:()=>openPresent('approve',l.pairs||[],l)}),
+        el('button',{class:'btn',type:'button',text:'知らない人です',onclick:()=>reject(l,u,'asked')}))));
+  }else if(st==='approved'&&isLater){
+    box.append(el('div',{class:'notice'},
+      el('h2',{text:P+'が、あなたを親戚だと認めました'}),
+      el('p',{text:'下は、あなたの家系図にもいる人について、'+P+'が書いたことです。読んで、本当に'+P+'かを確かめてください。'}),
+      quote(P,l.msgTo),
+      proofList(l.pairs,l.to,u),
+      el('div',{class:'btns'},
+        el('button',{class:'btn main',type:'button',text:'間違いない。家系図をつなげる',onclick:()=>{needCenter=true;commit([{col:'links',id:l.id,data:Object.assign(clone(l),{status:'accepted'})}]);}}),
+        el('button',{class:'btn',type:'button',text:'ちがう人です',onclick:()=>reject(l,u,'approved')}))));
+  }else if(st==='approved'){
+    box.append(el('div',{class:'notice'},
+      el('h2',{text:P+'に、あなたの書いた思い出を見せました'}),
+      el('p',{text:P+'も認めると、2人の家系図がつながります。'}),
+      tip(P+'に届いた知らせを見られます。')));
+  }else if(st==='accepted'){
+    quiet(P+'の家系図と、つながっています。点線のわくの人は、'+P+'が登録した人です。');
+  }else{
+    const by=l.rejectedBy||l.from,at=l.rejectedAt||'candidate';
+    if(by===u){
+      const back={asked:'asked',approved:'approved'}[at];
+      quiet(at==='candidate'?'「もしかして」に、「ちがいます」と答えました。':P+'とは、つながらないと答えました。',
+        el('button',{class:'btn small',type:'button',text:'答えを取り消す',onclick:()=>commit([{col:'links',id:l.id,data:back?Object.assign(clone(l),{status:back,rejectedBy:null,rejectedAt:null}):null}])}));
+    }else if(isLater)quiet(P+'は、親戚ではないと答えました。');
+    else if(at!=='candidate')quiet(P+'は、家系図をつなげるのをやめました。');
+  }
+}
+function renderTree(){
+  const box=$('#tree'),lo=$('#loose');lo.hidden=true;lo.textContent='';
+  if(!selfRec(viewer)){
+    box.textContent='';
+    if(viewer==='me'){
+      box.append(el('div',{class:'empty'},el('h2',{text:'はじめに、あなた自身を登録します'}),
+        el('p',{text:'あなたを登録すると、あなたが真ん中の家系図が始まります。そのあと、父、母、祖父母、いとこ…と足していきます。'}),
+        el('div',{class:'btns'},el('button',{class:'btn main',type:'button',text:'自分を登録する',onclick:()=>openForm('self',null)}))));
+    }else{
+      box.append(el('div',{class:'empty'},el('h2',{text:'いとこ役になって、試します'}),
+        el('p',{text:'ここは、あなたのいとこが、Familetterを使い始めたときの画面です。いとこ役の家系図を作ると、あなたの家系図と同じ人がいるかを、自動でさがします。'}),
+        el('div',{class:'btns'},
+          el('button',{class:'btn main',type:'button',text:'いとこ役の家系図を、自動で作る',onclick:genCousin}),
+          el('button',{class:'btn',type:'button',text:'いとこ役の本人から、自分で登録する',onclick:()=>openForm('self',null)})),
+        el('p',{class:'err',id:'gen-err'})));
+    }
+    return;
+  }
+  const g=buildGraph(viewer,true);
+  if(selected&&!g.nodes.has(selected))selected=g.find(selected);
+  const sc=box.scrollLeft,st=box.scrollTop;
+  const L=drawTree(box,g,g.self,{selected:selected,hit:candHit,onPick:id=>{selected=id;render();}});
+  if(needCenter&&L&&L.pos.has(g.self)){needCenter=false;const p=L.pos.get(g.self);box.scrollLeft=p.x+24+W/2-box.clientWidth/2;box.scrollTop=p.y-box.clientHeight/2+H;}
+  else{box.scrollLeft=sc;box.scrollTop=st;}
+  if(L&&L.loose.length){lo.hidden=false;lo.append('家系図に、まだつながっていない人：',
+    L.loose.map(id=>el('button',{class:'btn',type:'button',text:g.nodes.get(id).rec.name,onclick:()=>{selected=id;render();}})));}
+}
+function renderDetail(){
+  const box=$('#detail');box.textContent='';
+  const g=buildGraph(viewer,true);
+  if(!selected||!g.nodes.has(selected)){box.append(el('p',{class:'hint',text:selfRec(viewer)?'家系図の人を押すと、ここに、その人のことが出ます。そこから、その人の父、母、配偶者、子、兄弟姉妹を足せます。':'まだ、だれも登録されていません。'}));return;}
+  const n=g.nodes.get(selected),r=n.rec,mine=r.owner===viewer;
+  box.append(avatar(r,'big'),el('h2',{text:r.name}));if(r.kana)box.append(el('div',{class:'yomi',text:r.kana}));
+  const dl=el('dl');const add=(k,v)=>{if(v)dl.append(el('dt',{text:k}),el('dd',{text:v}));};
+  add('続柄',relLabel(g,selected));add('性別',r.sex==='m'?'男':r.sex==='f'?'女':'');
+  add('生まれた年',r.by?r.by+'年':'');if(r.dead)add('亡くなった年',r.dy?r.dy+'年':'亡くなっている（年は未登録）');
+  add('出身地・住んだ所',r.place);
+  add('登録した人',n.owners.size>1?'あなたと'+userName(other(viewer))+'さんの両方':mine?'あなた':userName(r.owner)+'さん');
+  box.append(dl);
+  const memos=(n.ids.length>1?n.ids.map(i=>S.people[i]):[r]).filter(x=>x&&x.memo);
+  if(memos.length){box.append(el('h3',{text:'思い出・ひとこと'}));
+    memos.forEach(x=>box.append(el('div',{class:'memo-b'},n.ids.length>1?el('div',{class:'who',text:(x.owner===viewer?'あなた':userName(x.owner)+'さん')+'が書いた'}):null,el('p',{text:x.memo}))));}
+  if(!mine){box.append(el('p',{class:'hint',text:'この人は、'+userName(r.owner)+'さんが登録した人です。直せるのは、'+userName(r.owner)+'さんだけです。'}));return;}
+  const ps=(r.parents||[]).map(i=>S.people[i]).filter(Boolean);
+  const hasF=ps.some(p=>p.sex==='m'),hasM=ps.some(p=>p.sex==='f'),full=ps.length>=2;
+  box.append(el('h3',{text:'この人の親戚を足す'}),el('div',{class:'btns'},
+    !full&&!hasF?el('button',{class:'btn',type:'button',text:'父を足す',onclick:()=>openForm('father',r.id)}):null,
+    !full&&!hasM?el('button',{class:'btn',type:'button',text:'母を足す',onclick:()=>openForm('mother',r.id)}):null,
+    el('button',{class:'btn',type:'button',text:'配偶者を足す',onclick:()=>openForm('spouse',r.id)}),
+    el('button',{class:'btn',type:'button',text:'子を足す',onclick:()=>openForm('child',r.id)}),
+    el('button',{class:'btn',type:'button',text:'兄弟姉妹を足す',disabled:!ps.length,onclick:()=>openForm('sibling',r.id)})));
+  if(!ps.length)box.append(el('p',{class:'hint',text:'兄弟姉妹を足すには、先に、この人の父か母を足してください。'}));
+  box.append(el('h3',{text:'この人の登録'}),el('div',{class:'btns'},
+    el('button',{class:'btn',type:'button',text:'この人の登録を直す',onclick:()=>openForm('edit',r.id)}),
+    r.id===S.meta.self[viewer]?null:el('button',{class:'btn danger',type:'button',text:'この人を消す',onclick:()=>removePerson(r.id)})));
+}
+function renderJournal(){
+  $('#j-lead').textContent=userName(viewer)+'さんの日誌です。100年あとの親戚に読んでもらいたいことを、ここに書いて残します。';
+  const box=$('#j-list');box.textContent='';
+  Object.values(S.journal).filter(j=>j.owner===viewer).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.ts-a.ts).forEach(j=>{
+    box.append(el('div',{class:'entry'},el('time',{text:(j.date||'').replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日')}),el('p',{text:j.text}),
+      el('button',{class:'btn danger',type:'button',text:'この日誌を消す',onclick:async()=>{if(await ask('この日誌を消します。元にもどせません。','消す'))commit([{col:'journal',id:j.id,data:null}]);}})));});
+}
+
+/* ---------- 子孫へのメッセージ ---------- */
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const jdate=t=>(t||'').replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日');
+function isSelfOf(id,u){
+  const me=(S.meta.self||{})[u];if(!id||!me)return false;if(id===me)return true;
+  const l=linkOf('me','cousin');
+  return !!(l&&stage(l)==='accepted'&&(l.pairs||[]).some(p=>[p.a,p.b].includes(id)&&[p.a,p.b].includes(me)));
+}
+function fillSelect(sel,list,first,keep){
+  const cur=keep!=null?keep:sel.value;sel.textContent='';
+  first.forEach(o=>sel.append(el('option',{value:o[0],text:o[1]})));
+  list.forEach(r=>sel.append(el('option',{value:r.id,text:r.name})));
+  sel.value=[...sel.options].some(o=>o.value===cur)?cur:first[0][0];
+}
+function renderLetter(){
+  const me=selfRec(viewer),o=other(viewer);
+  $('#l-lead').textContent=userName(viewer)+'さんが、子孫や親戚にあてて残すメッセージです。メッセージは、'+userName(viewer)+'さんが決めた日に、'+userName(viewer)+'さんが決めた人へ届きます。';
+  const rel=own(viewer).filter(r=>!me||r.id!==me.id).filter(r=>!r.dead);
+  fillSelect($('#l-to'),rel,[['','届ける人を選んでください'],['*','家系図にまだいない人（これから生まれる孫など）']]);
+  $('#l-name-box').hidden=$('#l-to').value!=='*';
+  fillSelect($('#l-keeper'),rel,[['','まだ決めていません']],((S.meta.keeper||{})[viewer])||'');
+  if(!$('#l-date').value)$('#l-date').value=today();
+  const got=$('#l-got');got.textContent='';
+  Object.values(S.letters).filter(x=>x.owner===o&&(x.date||'')<=today()).sort((a,b)=>b.ts-a.ts).forEach(x=>{
+    const direct=isSelfOf(x.toId,viewer),keep=!direct&&isSelfOf((S.meta.keeper||{})[o],viewer);
+    if(!direct&&!keep)return;
+    got.append(el('div',{class:'notice'},
+      el('strong',{text:direct?userName(o)+'さんから、あなたにメッセージが届きました。':userName(o)+'さんから、「'+x.toName+'」さんあてのメッセージを預かっています。'}),
+      el('p',{class:'small',text:'届ける日　'+jdate(x.date)+(direct?'':'　あなたは、'+userName(o)+'さんが決めた「記録の面倒を見る親戚」です。「'+x.toName+'」さんに、このメッセージを伝えてください。')}),
+      el('div',{class:'msg'},el('p',{text:x.text}))));
+  });
+  const box=$('#l-list');box.textContent='';
+  const mine=Object.values(S.letters).filter(x=>x.owner===viewer).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.ts-b.ts);
+  if(!mine.length)box.append(el('p',{class:'small',text:'まだ、残したメッセージはありません。'}));
+  mine.forEach(x=>{
+    box.append(el('div',{class:'entry'},el('time',{text:'「'+x.toName+'」さんへ　届ける日　'+jdate(x.date)}),el('p',{text:x.text}),
+      el('button',{class:'btn danger',type:'button',text:'このメッセージを消す',onclick:async()=>{if(await ask('このメッセージを消します。元にもどせません。','消す'))commit([{col:'letters',id:x.id,data:null}]);}})));
+  });
+}
+/* ---------- 検索に出るページ ---------- */
+let pubDraft=null,pubFor=null;
+function pubOf(u){return ((S.meta.pub||{})[u])||{on:false,word:''};}
+function pubCard(u,word){
+  const r=selfRec(u);if(!r)return el('p',{class:'small',text:'先に「家系図」で、自分を登録してください。'});
+  return el('div',{class:'pubcard'},el('p',{class:'pn',text:r.name}),
+    el('p',{class:'ps',text:[r.by?r.by+'年生まれ':'',r.place?r.place+'出身':''].filter(Boolean).join('　')||'生まれた年と出身地は、まだ登録されていません'}),
+    word?el('div',{class:'pw'},el('p',{text:word,style:'margin:0'})):null,
+    el('button',{class:'btn main',type:'button',disabled:true,text:'声をかける'}),
+    el('p',{class:'small',text:'「声をかける」を押した人は、会員になって、自分がだれかと、'+r.name+'さんとの思い出を書いて送ります。'+r.name+'さんが本物の親戚だと認めるまで、2人は言葉を送りあえません。'}));
+}
+function renderPub(){
+  const cur=pubOf(viewer);
+  if(pubFor!==viewer){pubFor=viewer;$('#p-on').checked=!!cur.on;$('#p-word').value=cur.word||'';$('#p-res').textContent='';$('#p-q').value='';}
+  $('#p-lead').textContent=userName(viewer)+'さんのページを、グーグルの検索に出すかどうかを、'+userName(viewer)+'さんが決めます。出すと決めた時だけ、名前で検索した人が、このページを見つけられます。';
+  $('#p-state').textContent=cur.on?'いまの決まり　'+userName(viewer)+'さんのページを、グーグルの検索に出します。':'いまの決まり　'+userName(viewer)+'さんのページは、グーグルの検索に出しません。';
+  const v=$('#p-view');v.textContent='';
+  if($('#p-on').checked)v.append(pubCard(viewer,$('#p-word').value.trim()));
+  else v.append(el('p',{class:'small',text:'「自分のページを、グーグルの検索に出す」に印を付けると、ここに、出るページが見えます。印を付けない間は、グーグルの検索には何も出ません。'}));
+}
+function findName(){
+  const q=norm($('#p-q').value),box=$('#p-res');box.textContent='';
+  if(!q){$('#p-q').focus();return;}
+  const o=other(viewer),n=own(o).some(r=>norm(r.name)===q)?1:0;
+  const l=linkOf('me','cousin');
+  if(!n){box.append(el('p',{text:'この名前の人を家系図に入れている会員は、まだいません。'}));return;}
+  if(l&&stage(l)==='accepted'){box.append(el('p',{text:'この名前の人は、家系図がつながった「'+userName(o)+'」さんの家系図にいます。'}));return;}
+  box.append(el('div',{class:'notice'},el('strong',{text:'この名前の人を家系図に入れている会員が、1人います。'}),
+    el('p',{class:'small',text:'だれの家系図かは、その会員が認めるまで見えません。あなたの家系図にも同じ人がいると、「家系図」の画面に「もしかして」の知らせが出て、そこから思い出を書いて送れます。'}),
+    el('div',{class:'btns'},el('button',{class:'btn',type:'button',text:'「家系図」の画面を開く',onclick:()=>{tab='tree';render();}}))));
+}
+
+/* ---------- 小さな画面（登録・確かめ） ---------- */
+function closeModal(){const m=$('#modal');m.hidden=true;m.textContent='';}
+function ask(text,ok){return new Promise(res=>{const m=$('#modal');m.textContent='';
+  m.append(el('div',{class:'sheet',role:'dialog','aria-modal':'true'},el('p',{text:text}),el('div',{class:'btns'},
+    el('button',{class:'btn danger',type:'button',text:ok,onclick:()=>{closeModal();res(true);}}),
+    el('button',{class:'btn',type:'button',text:'やめる',onclick:()=>{closeModal();res(false);}}))));m.hidden=false;});}
+async function shrink(file){
+  const bmp=await createImageBitmap(file);const s=Math.min(1,640/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',0.85));
+}
+const TITLES={self:'自分を登録する',father:'父を足す',mother:'母を足す',spouse:'配偶者を足す',child:'子を足す',sibling:'兄弟姉妹を足す',edit:'登録を直す'};
+function openForm(kind,targetId){
+  const T=targetId?S.people[targetId]:null,old=kind==='edit'?T:null;
+  const init=old||{sex:kind==='father'?'m':kind==='mother'?'f':''};
+  let photoBlob=null,photoId=init.photo||null;
+  const m=$('#modal');m.textContent='';
+  const f=(id,label,input,small)=>el('div',{class:'field'},el('label',{for:id,text:label}),input,small?el('small',{text:small}):null);
+  const name=el('input',{type:'text',id:'f-name',value:init.name||'',autocomplete:'off'});
+  const kana=el('input',{type:'text',id:'f-kana',value:init.kana||'',autocomplete:'off'});
+  const sexBox=el('div',{class:'radio'},[['m','男'],['f','女'],['','書かない']].map(o=>el('label',{},el('input',{type:'radio',name:'f-sex',id:'f-sex-'+(o[0]||'n'),value:o[0],checked:(init.sex||'')===o[0]}),' '+o[1])));
+  const by=el('input',{type:'number',id:'f-by',value:init.by||'',min:'1500',max:'2100',inputmode:'numeric'});
+  const dead=el('input',{type:'checkbox',id:'f-dead',checked:!!init.dead});
+  const dy=el('input',{type:'number',id:'f-dy',value:init.dy||'',min:'1500',max:'2100',inputmode:'numeric'});
+  const dyField=f('f-dy','亡くなった年（西暦）',dy,'分からなければ、空のままでかまいません。');dyField.hidden=!init.dead;
+  dead.addEventListener('change',()=>{dyField.hidden=!dead.checked;});
+  const place=el('input',{type:'text',id:'f-place',value:init.place||'',autocomplete:'off'});
+  const memo=el('textarea',{id:'f-memo'});memo.value=init.memo||'';
+  const err=el('p',{class:'err',role:'alert'});
+  /* もう一人の親 */
+  let coSel=null;
+  if(kind==='child'){const sps=(T.spouses||[]).map(i=>S.people[i]).filter(Boolean);
+    if(sps.length){coSel=el('select',{id:'f-co'},sps.map(s=>el('option',{value:s.id,text:s.name})),el('option',{value:'',text:'登録しない'}));}}
+  /* 写真 */
+  let photoField=null;
+  if(assets){
+    const pv=el('div',{class:'av',style:'width:64px;height:64px'});
+    if(photoId)pv.append(el('img',{alt:'',src:photoId}));
+    const file=el('input',{type:'file',id:'f-photo',accept:'image/jpeg,image/png,image/webp,image/gif'});
+    file.addEventListener('change',async()=>{const fl=file.files[0];if(!fl)return;
+      try{photoBlob=await shrink(fl);pv.textContent='';pv.append(el('img',{alt:'',src:URL.createObjectURL(photoBlob)}));err.textContent='';}
+      catch(e){photoBlob=null;err.textContent='この写真は読めませんでした。JPEGかPNGの写真をえらんでください。';}});
+    photoField=el('div',{class:'field'},el('label',{for:'f-photo',text:'写真'}),el('div',{class:'ph'},pv,file),el('small',{text:'写真は、小さくしてから保存します。'}));
+  }else photoField=el('p',{class:'lead',text:'いまは、写真を付けられません。'});
+  const save=el('button',{class:'btn main',type:'button',text:kind==='edit'?'保存する':'登録する'});
+  save.addEventListener('click',async()=>{
+    if(!norm(name.value)){err.textContent='「氏名」を書いてください。';name.focus();return;}
+    save.disabled=true;err.textContent='';
+    if(photoBlob&&assets){try{const up=await assets.upload(photoBlob,{type:'image/jpeg'});photoId=up.id;}
+      catch(e){err.textContent='写真を保存できませんでした。写真なしで登録するには、もう一度「'+save.textContent+'」を押してください。';photoBlob=null;save.disabled=false;return;}}
+    const sexEl=document.querySelector('input[name="f-sex"]:checked');
+    const data={name:name.value.trim(),kana:kana.value.trim(),sex:sexEl?sexEl.value:'',by:by.value.trim(),dead:dead.checked,dy:dead.checked?dy.value.trim():'',place:place.value.trim(),memo:memo.value.trim(),photo:photoId||''};
+    closeModal();savePerson(kind,targetId,data,coSel?coSel.value:null);
+  });
+  m.append(el('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-labelledby':'f-title'},
+    el('h2',{id:'f-title',text:TITLES[kind]}),
+    T&&kind!=='edit'?el('p',{class:'lead',text:'「'+T.name+'」さんの'+TITLES[kind].replace('を足す','')+'を登録します。'}):null,
+    f('f-name','氏名',name,'姓と名のあいだに空白を入れても、入れなくてもかまいません。'),
+    f('f-kana','よみ（ひらがな）',kana),
+    el('div',{class:'field'},el('div',{style:'font-size:14px;font-weight:700',text:'性別'}),sexBox),
+    el('div',{class:'row2'},f('f-by','生まれた年（西暦）',by),el('div',{class:'field'},el('label',{for:'f-dead',text:'亡くなっている'}),el('div',{},dead,' はい'))),
+    dyField,
+    coSel?f('f-co','もう一人の親',coSel):null,
+    f('f-place','出身地・住んだ所',place),
+    f('f-memo','思い出・ひとこと',memo),
+    photoField,err,
+    el('div',{class:'btns'},save,el('button',{class:'btn',type:'button',text:'やめる',onclick:closeModal}))));
+  m.hidden=false;name.focus();
+}
+function savePerson(kind,targetId,data,co){
+  const ch=[];const P=id=>{let c=ch.find(x=>x.col==='people'&&x.id===id);if(!c){c={col:'people',id:id,data:clone(S.people[id])};ch.push(c);}return c.data;};
+  if(kind==='edit'){ch.push({col:'people',id:targetId,data:Object.assign(clone(S.people[targetId]),data)});selected=targetId;return commit(ch);}
+  const id=uid('p');const rec=Object.assign({id:id,owner:viewer,parents:[],spouses:[],ts:Date.now()},data);
+  ch.push({col:'people',id:id,data:rec});
+  if(kind==='self'){const meta=clone(S.meta);meta.self=meta.self||{};meta.self[viewer]=id;ch.push({col:'meta',data:meta});needCenter=true;}
+  else{
+    const T=S.people[targetId];
+    if(kind==='father'||kind==='mother'){
+      const before=(T.parents||[]).slice().sort().join('|');
+      own(viewer).filter(p=>(p.parents||[]).slice().sort().join('|')===before&&(before||p.id===targetId)).forEach(p=>{P(p.id).parents.push(id);});
+      (T.parents||[]).forEach(o=>{if(S.people[o]){rec.spouses.push(o);P(o).spouses.push(id);}});
+    }else if(kind==='spouse'){rec.spouses.push(targetId);P(targetId).spouses.push(id);}
+    else if(kind==='child'){rec.parents.push(targetId);if(co)rec.parents.push(co);}
+    else if(kind==='sibling'){rec.parents=(T.parents||[]).slice();}
+  }
+  selected=id;return commit(ch);
+}
+async function removePerson(id){
+  const r=S.people[id];if(!r)return;
+  if(!await ask('「'+r.name+'」さんの登録を消します。元にもどせません。','消す'))return;
+  const ch=[{col:'people',id:id,data:null}];
+  own(r.owner).forEach(p=>{if(p.id===id)return;
+    if((p.parents||[]).indexOf(id)>=0||(p.spouses||[]).indexOf(id)>=0){const d=clone(p);d.parents=(d.parents||[]).filter(x=>x!==id);d.spouses=(d.spouses||[]).filter(x=>x!==id);ch.push({col:'people',id:p.id,data:d});}});
+  if(r.photo&&assets){try{await assets.delete(r.photo);}catch(e){}}
+  selected=null;commit(ch);
+}
+
+/* ---------- いとこ役の見本 ---------- */
+function genCousin(){
+  const say=t=>{const e=$('#gen-err');if(e)e.textContent=t;};
+  const me=selfRec('me');
+  if(!me)return say('先に、右上の「あなたの画面」で、自分を登録してください。');
+  const par=(me.parents||[]).map(i=>S.people[i]).filter(Boolean).find(p=>(p.parents||[]).some(i=>S.people[i]));
+  if(!par)return say('先に、右上の「'+$('#who-me').textContent+'」で、父か母と、その親（祖父か祖母）を登録してください。いとことは、祖父母が同じだからです。');
+  const copy=(r,extra)=>Object.assign({id:uid('p'),owner:'cousin',parents:[],spouses:[],ts:Date.now(),name:r.name,kana:r.kana||'',sex:r.sex||'',by:r.by||'',dead:!!r.dead,dy:r.dy||'',place:'',memo:'',photo:''},extra||{});
+  const gps=par.parents.map(i=>S.people[i]).filter(Boolean).map(r=>copy(r));
+  if(gps.length===2){gps[0].spouses=[gps[1].id];gps[1].spouses=[gps[0].id];}
+  const gid=gps.map(x=>x.id);
+  const parC=copy(par,{parents:gid.slice()});
+  const meC=copy(me,{parents:[parC.id]});
+  const uncle=copy({name:'おじ（見本）',sex:'m'},{parents:gid.slice(),sample:true});
+  const cz=copy({name:'いとこ（見本）'},{parents:[uncle.id],sample:true});
+  const meta=clone(S.meta);meta.self=meta.self||{};meta.self.cousin=cz.id;
+  needCenter=true;selected=null;
+  commit(gps.concat([parC,meC,uncle,cz]).map(r=>({col:'people',id:r.id,data:r})).concat([{col:'meta',data:meta}]));
+}
+async function resetCousin(){
+  if(!await ask('いとこ役の家系図と、つながりの記録を、全部消します。あなた自身の家系図は消えません。','全部消す'))return;
+  const ch=own('cousin').map(p=>({col:'people',id:p.id,data:null}))
+    .concat(Object.keys(S.links).map(id=>({col:'links',id:id,data:null})))
+    .concat(Object.values(S.journal).filter(j=>j.owner==='cousin').map(j=>({col:'journal',id:j.id,data:null})))
+    .concat(Object.values(S.letters).filter(j=>j.owner==='cousin').map(j=>({col:'letters',id:j.id,data:null})));
+  const meta=clone(S.meta);if(meta.self)delete meta.self.cousin;ch.push({col:'meta',data:meta});
+  selected=null;tab='tree';commit(ch);
+}
+
+/* ---------- 始まり ---------- */
+function setViewer(u){viewer=u;selected=null;needCenter=true;try{localStorage.setItem('gs-viewer',u);}catch(e){}render();}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;render();}));
+(function(){const d=new Date();$('#j-date').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
+$('#j-add').addEventListener('click',()=>{const t=$('#j-text').value.trim();if(!t){$('#j-text').focus();return;}
+  if(!selfRec(viewer)){banner('先に「家系図」で、自分を登録してください。');return;}
+  const id=uid('j');$('#j-text').value='';commit([{col:'journal',id:id,data:{id:id,owner:viewer,date:$('#j-date').value,text:t,ts:Date.now()}}]);});
+$('#l-to').addEventListener('change',()=>{$('#l-name-box').hidden=$('#l-to').value!=='*';});
+$('#l-add').addEventListener('click',()=>{
+  const err=$('#l-err');err.textContent='';
+  if(!selfRec(viewer)){err.textContent='先に「家系図」で、自分を登録してください。';return;}
+  const to=$('#l-to').value,t=$('#l-text').value.trim(),d=$('#l-date').value;
+  let name='';
+  if(to==='*')name=$('#l-name').value.trim();else if(to&&S.people[to])name=S.people[to].name;
+  if(!name){err.textContent='届ける人を選んでください。家系図にまだいない人の時は、名前や続柄を書いてください。';return;}
+  if(!d){err.textContent='届ける日を決めてください。';return;}
+  if(!t){err.textContent='メッセージを書いてください。';return;}
+  const id=uid('m');$('#l-text').value='';$('#l-name').value='';
+  commit([{col:'letters',id:id,data:{id:id,owner:viewer,toId:to==='*'?'':to,toName:name,date:d,text:t,ts:Date.now()}}]);
+});
+$('#l-keeper').addEventListener('change',()=>{const m=clone(S.meta);m.keeper=m.keeper||{};m.keeper[viewer]=$('#l-keeper').value;commit([{col:'meta',id:'app',data:m}]);});
+$('#p-on').addEventListener('change',renderPub);
+$('#p-word').addEventListener('input',renderPub);
+$('#p-save').addEventListener('click',()=>{
+  if(!selfRec(viewer)){banner('先に「家系図」で、自分を登録してください。');return;}
+  const m=clone(S.meta);m.pub=m.pub||{};m.pub[viewer]={on:$('#p-on').checked,word:$('#p-word').value.trim()};commit([{col:'meta',id:'app',data:m}]);});
+$('#p-find').addEventListener('click',findName);
+
+
+async function init(){
+  render();
+  try{const b=await window.__gsBackend;db=b.db;assets=b.assets;}catch(e){db=null;}
+  if(!db){banner('保存先につながりませんでした。画面を開き直してください。');return;}
+  const got={};let timer=setTimeout(()=>{if(!ready){ready=true;banner('保存してある内容を、まだ読みこめていません。しばらく待ってください。');render();}},10000);
+  const done=k=>{got[k]=1;if(got.people&&got.links&&got.journal&&got.letters&&got.meta){if(timer){clearTimeout(timer);timer=null;banner('');}ready=true;}render();};
+  const onErr=e=>{if(timer){clearTimeout(timer);timer=null;}ready=true;banner('保存先から読みこめませんでした。（'+((e&&e.code)||'原因不明')+'）画面を開き直してください。');render();};
+  ['people','links','journal','letters'].forEach(col=>db.collection(col).limit(1000).onSnapshot(snap=>{
+    const o={};snap.docs.forEach(d=>{const v=clone(d.data());v.id=d.id;o[d.id]=v;});S[col]=o;done(col);},onErr));
+  db.doc('meta/app').onSnapshot(snap=>{S.meta=snap.exists?clone(snap.data()):{self:{}};if(!S.meta.self)S.meta.self={};done('meta');},onErr);
+}
+init();
+})();
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,signOut,multiFactor,PhoneAuthProvider,PhoneMultiFactorGenerator,RecaptchaVerifier,getMultiFactorResolver} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot,query,limit} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getStorage,ref,uploadBytes,getDownloadURL,deleteObject} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
+const app=initializeApp({apiKey:"AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo",authDomain:"gosenzosama-sns.firebaseapp.com",projectId:"gosenzosama-sns",storageBucket:"gosenzosama-sns.firebasestorage.app",messagingSenderId:"437212787290",appId:"1:437212787290:web:593e1d6fb188440079de63"});
+const auth=getAuth(app);auth.languageCode='ja';
+const fs=getFirestore(app),st=getStorage(app);
+const $=s=>document.querySelector(s);
+const SCREENS=['load','mail','sent','ask','phone','code'];
+function show(n){SCREENS.forEach(x=>{$('#g-'+x).hidden=x!==n;});$('#g-err').textContent='';}
+const MSG={'auth/invalid-email':'メールアドレスの形が正しくありません。打ち直してください。','auth/invalid-action-code':'このリンクは、もう使えません。リンクは1回しか使えません。もう一度、メールを送ってください。','auth/expired-action-code':'このリンクは、期限が切れました。もう一度、メールを送ってください。','auth/invalid-verification-code':'番号が違います。携帯電話に届いた6けたの番号を、もう一度打ってください。','auth/code-expired':'番号の期限が切れました。最初からやり直してください。','auth/invalid-phone-number':'携帯電話の番号の形が正しくありません。例のように、数字だけで打ってください。','auth/too-many-requests':'試した回数が多すぎます。しばらく待ってから、もう一度ためしてください。','auth/operation-not-allowed':'この国の電話番号には、番号を送れません。日本の携帯電話の番号を打ってください。','auth/network-request-failed':'インターネットにつながりませんでした。もう一度ためしてください。','auth/requires-recent-login':'確かめのために、もう一度ログインが要ります。ログアウトして、メールのリンクから入り直してください。','auth/second-factor-already-in-use':'この携帯電話の番号は、もう登録されています。','auth/unverified-email':'メールアドレスの確かめが済んでいません。メールのリンクから入り直してください。'};
+function fail(e){console.error(e);$('#g-err').textContent=(MSG[e&&e.code]||'うまくいきませんでした。もう一度ためしてください。')+'（'+((e&&e.code)||'原因不明')+'）';}
+let verifier=null;
+function recaptcha(){if(verifier){try{verifier.clear();}catch(e){}}$('#recaptcha-box').innerHTML='<div id="recaptcha-in"></div>';verifier=new RecaptchaVerifier(auth,'recaptcha-in',{size:'invisible'});return verifier;}
+function jpPhone(v){v=(v||'').replace(/[^0-9+]/g,'');if(v.startsWith('+81'))return v;if(/^0[789]0[0-9]{8}$/.test(v))return '+81'+v.slice(1);return null;}
+const here=()=>location.origin+location.pathname;
+let step=null; /* {kind:'enroll'|'signin', vid, resolver} */
+
+$('#g-send').addEventListener('click',async()=>{const m=$('#g-email').value.trim();if(!m){$('#g-email').focus();return;}
+  $('#g-send').disabled=true;
+  try{await sendSignInLinkToEmail(auth,m,{url:here(),handleCodeInApp:true});try{localStorage.setItem('gs-mail',m);}catch(e){}
+    $('#g-sent-text').textContent='「'+m+'」あてに、Familetterからメールを送りました。メールを開いて、メールの中のリンクを押してください。';show('sent');}
+  catch(e){fail(e);}
+  $('#g-send').disabled=false;});
+$('#g-again').addEventListener('click',()=>show('mail'));
+$('#g-code-back').addEventListener('click',async()=>{step=null;if(auth.currentUser&&!multiFactor(auth.currentUser).enrolledFactors.length)show('phone');else{try{await signOut(auth);}catch(e){}show('mail');}});
+$('#logout').addEventListener('click',async()=>{await signOut(auth);location.replace(here());});
+
+async function finishLink(mail){
+  show('load');
+  try{await signInWithEmailLink(auth,mail,location.href);try{localStorage.removeItem('gs-mail');}catch(e){}history.replaceState(null,'',here());}
+  catch(e){
+    if(e.code==='auth/multi-factor-auth-required'){
+      try{const resolver=getMultiFactorResolver(auth,e);const hint=resolver.hints.find(h=>h.factorId===PhoneMultiFactorGenerator.FACTOR_ID);
+        const vid=await new PhoneAuthProvider(auth).verifyPhoneNumber({multiFactorHint:hint,session:resolver.session},recaptcha());
+        step={kind:'signin',vid,resolver};try{localStorage.removeItem('gs-mail');}catch(_){}
+        $('#g-code-text').textContent='登録してある携帯電話（'+(hint.phoneNumber||'')+'）に、ショートメッセージで6けたの番号を送りました。';show('code');$('#g-otp').value='';$('#g-otp').focus();}
+      catch(e2){history.replaceState(null,'',here());show('mail');fail(e2);}
+    }else{history.replaceState(null,'',here());show('mail');fail(e);}
+  }
+}
+$('#g-ask-ok').addEventListener('click',()=>{const m=$('#g-email2').value.trim();if(m)finishLink(m);});
+$('#g-tel-send').addEventListener('click',async()=>{const p=jpPhone($('#g-tel').value);if(!p){fail({code:'auth/invalid-phone-number'});return;}
+  $('#g-tel-send').disabled=true;$('#g-err').textContent='';
+  try{const session=await multiFactor(auth.currentUser).getSession();
+    const vid=await new PhoneAuthProvider(auth).verifyPhoneNumber({phoneNumber:p,session},recaptcha());
+    step={kind:'enroll',vid};$('#g-code-text').textContent='「'+$('#g-tel').value.trim()+'」に、ショートメッセージで6けたの番号を送りました。';show('code');$('#g-otp').value='';$('#g-otp').focus();}
+  catch(e){fail(e);}
+  $('#g-tel-send').disabled=false;});
+$('#g-code-ok').addEventListener('click',async()=>{const c=$('#g-otp').value.trim();if(!c||!step)return;
+  $('#g-code-ok').disabled=true;$('#g-err').textContent='';
+  try{const assertion=PhoneMultiFactorGenerator.assertion(PhoneAuthProvider.credential(step.vid,c));
+    if(step.kind==='enroll'){await multiFactor(auth.currentUser).enroll(assertion,'携帯電話');step=null;enter(auth.currentUser);}
+    else{await step.resolver.resolveSignIn(assertion);step=null;history.replaceState(null,'',here());}
+  }catch(e){fail(e);}
+  $('#g-code-ok').disabled=false;});
+
+let entered=false,resolveBackend;window.__gsBackend=new Promise(r=>{resolveBackend=r;});
+function enter(user){
+  if(entered)return;entered=true;
+  const base='users/'+user.uid;
+  const snapOf=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
+  const db={
+    collection:c=>({limit:n=>({onSnapshot:(ok,ng)=>onSnapshot(query(collection(fs,base+'/'+c),limit(n)),s=>ok({docs:s.docs.map(snapOf)}),ng)}),
+      doc:id=>({set:data=>setDoc(doc(fs,base+'/'+c+'/'+id),data),delete:()=>deleteDoc(doc(fs,base+'/'+c+'/'+id))})}),
+    doc:p=>({set:data=>setDoc(doc(fs,base+'/'+p),data),onSnapshot:(ok,ng)=>onSnapshot(doc(fs,base+'/'+p),d=>ok(snapOf(d)),ng)})
+  };
+  const assets={
+    upload:async blob=>{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);const r=ref(st,base+'/photos/'+id+'.jpg');await uploadBytes(r,blob,{contentType:'image/jpeg'});return {id:await getDownloadURL(r)};},
+    delete:async url=>{try{await deleteObject(ref(st,url));}catch(e){}}
+  };
+  $('#me-mail').textContent=user.email||'';$('#logout').hidden=false;$('#gate').hidden=true;
+  resolveBackend({db,assets});
+}
+onAuthStateChanged(auth,user=>{
+  if(step)return;
+  if(user){if(multiFactor(user).enrolledFactors.length)enter(user);else show('phone');return;}
+  if(entered){location.replace(here());return;}
+  if(isSignInWithEmailLink(auth,location.href)){let m=null;try{m=localStorage.getItem('gs-mail');}catch(e){}
+    if(m)finishLink(m);else show('ask');return;}
+  show('mail');
+});
+</script>
+</body>
+</html>
