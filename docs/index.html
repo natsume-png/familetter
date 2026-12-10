@@ -101,6 +101,10 @@ button.pcard:hover{border-color:var(--ai)}
 .empty .btns{justify-content:center}
 #detail{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
 #detail .big{width:96px;height:96px;font-size:44px;margin-bottom:10px}
+#detail .phbtn{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+#detail .phbtn .btn{font-size:13px;padding:4px 10px}
+#detail .phbtn .hint{flex-basis:100%;margin:0}
+#detail .phbtn .hint:empty{display:none}
 #detail h2{font-family:var(--disp);font-size:22px;margin:0}
 #detail .yomi{font-size:13px;color:var(--sub)}
 #detail dl{margin:12px 0;display:grid;grid-template-columns:7.5em 1fr;gap:4px 12px;font-size:14px}
@@ -142,7 +146,7 @@ table.can th{background:var(--ai-soft);width:9em}
     <h2>日誌・残したい言葉</h2>
     <p id="j-lead">100年あとの親戚に読んでもらいたいことを、ここに書いて残します。</p>
     <div class="field"><label for="j-date">日付</label><input type="date" id="j-date" style="max-width:12em"></div>
-    <div class="field"><label for="j-text">書くこと</label><textarea id="j-text" placeholder="例：きょうは母の誕生日。昔、豊橋で食べたちくわの話をした。"></textarea></div>
+    <div class="field"><label for="j-text">書くこと</label><textarea id="j-text" placeholder="例：きょうは母の誕生日。子どものころに母が作ってくれた、おはぎの話をした。"></textarea></div>
     <button class="btn main" id="j-add" type="button">日誌に残す</button>
     <div id="j-list"></div>
   </div>
@@ -202,9 +206,9 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
 <section id="tab-about" hidden>
   <div class="narrow">
     <h2>この試しの版でできること</h2>
-    <p>これは、Familetterの本番の置き場所で動く、最初の試しの版です。あなたが登録した内容は、日本（東京）の置き場所に保存されます。あなたが登録した内容を読めるのは、あなただけです。</p>
+    <p>これは、Familetterの本番の置き場所で動く、最初の試しの版です。あなたが登録した内容は、日本（東京）の置き場所に保存されます。あなたが登録した内容は、あなたがログインした時だけ見られます。ほかの会員と、会員でない人は、見られません。Familetterを運営する会社の係の人は、故障を直す時などに、保存された内容を見ることができます。</p>
     <table class="can">
-      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する。写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。日誌を残す。子孫へのメッセージを残す。</td></tr>
+      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。日誌を残す。子孫へのメッセージを残す。</td></tr>
       <tr><th>まだできない</th><td>親戚の家系図とつながること。子孫へのメッセージを、決めた日に相手へ届けること。自分のページを、グーグルの検索に出すこと。この3つは、これから作ります。</td></tr>
     </table>
   </div>
@@ -215,6 +219,8 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
 #modal{position:fixed;inset:0;background:rgba(10,20,20,.55);display:grid;place-items:start center;overflow:auto;padding:24px 16px;z-index:10}
 .sheet{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;width:min(100%,460px)}
 .sheet h2{font-family:var(--disp);font-size:21px;margin:0 0 4px}
+.sheet.wide{width:min(100%,700px)}
+.bigphoto{display:block;max-width:100%;max-height:70vh;margin:10px auto;border-radius:6px}
 .sheet .lead{font-size:14px;color:var(--sub);margin:0 0 8px}
 .radio{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -303,6 +309,8 @@ let viewer='me',selected=null,tab='tree',needCenter=true,candHit=null;
 const other=u=>u==='me'?'cousin':'me';
 const selfRec=u=>S.people[(S.meta.self||{})[u]]||null;
 const userName=u=>{const r=selfRec(u);return r?r.name:(u==='me'?'あなた':'いとこ役');};
+/* 名前に「さん」を付ける。本人をまだ登録していない時は「あなた」のまま */
+const san=u=>selfRec(u)?userName(u)+'さん':userName(u);
 const own=u=>Object.values(S.people).filter(p=>p.owner===u);
 
 function banner(t){const b=$('#banner');b.hidden=!t;b.textContent=t||'';}
@@ -310,14 +318,16 @@ function fail(e){banner('保存できませんでした。もう一度ためし�
 async function commit(changes){
   changes.forEach(c=>{if(c.col==='meta'){S.meta=c.data;}else if(c.data)S[c.col][c.id]=c.data;else delete S[c.col][c.id];});
   render();
-  if(!db)return;
+  if(!db)return true;
+  let okAll=true;
   for(const c of changes){
     try{
       if(c.col==='meta')await db.doc('meta/app').set(c.data);
       else if(c.data)await db.collection(c.col).doc(c.id).set(c.data);
       else await db.collection(c.col).doc(c.id).delete();
-    }catch(e){fail(e);}
+    }catch(e){fail(e);okAll=false;}
   }
+  return okAll;
 }
 
 /* ---------- 家系図のつながり ---------- */
@@ -629,7 +639,7 @@ function renderTree(){
     box.textContent='';
     if(viewer==='me'){
       box.append(el('div',{class:'empty'},el('h2',{text:'はじめに、あなた自身を登録します'}),
-        el('p',{text:'あなたを登録すると、あなたが真ん中の家系図が始まります。そのあと、父、母、祖父母、いとこ…と足していきます。'}),
+        el('p',{text:'あなたを登録すると、あなたが真ん中の家系図が始まります。そのあと、家族、父、母、祖父、祖母、いとこ…と足していきます。あなたにも、足した人の1人1人にも、写真を付けられます。'}),
         el('div',{class:'btns'},el('button',{class:'btn main',type:'button',text:'自分を登録する',onclick:()=>openForm('self',null)}))));
     }else{
       box.append(el('div',{class:'empty'},el('h2',{text:'いとこ役になって、試します'}),
@@ -653,9 +663,11 @@ function renderTree(){
 function renderDetail(){
   const box=$('#detail');box.textContent='';
   const g=buildGraph(viewer,true);
-  if(!selected||!g.nodes.has(selected)){box.append(el('p',{class:'hint',text:selfRec(viewer)?'家系図の人を押すと、ここに、その人のことが出ます。そこから、その人の父、母、配偶者、子、兄弟姉妹を足せます。':'まだ、だれも登録されていません。'}));return;}
+  if(!selected||!g.nodes.has(selected)){box.append(el('p',{class:'hint',text:selfRec(viewer)?'家系図の人を押すと、ここに、その人のことが出ます。そこから、その人の写真を付けられます。その人の父、母、配偶者、子、兄弟姉妹も足せます。':'まだ、だれも登録されていません。'}));return;}
   const n=g.nodes.get(selected),r=n.rec,mine=r.owner===viewer;
-  box.append(avatar(r,'big'),el('h2',{text:r.name}));if(r.kana)box.append(el('div',{class:'yomi',text:r.kana}));
+  box.append(avatar(r,'big'));
+  const pr=photoRow(r,mine);if(pr)box.append(pr);
+  box.append(el('h2',{text:r.name}));if(r.kana)box.append(el('div',{class:'yomi',text:r.kana}));
   const dl=el('dl');const add=(k,v)=>{if(v)dl.append(el('dt',{text:k}),el('dd',{text:v}));};
   add('続柄',relLabel(g,selected));add('性別',r.sex==='m'?'男':r.sex==='f'?'女':'');
   add('生まれた年',r.by?r.by+'年':'');if(r.dead)add('亡くなった年',r.dy?r.dy+'年':'亡くなっている（年は未登録）');
@@ -669,18 +681,56 @@ function renderDetail(){
   const ps=(r.parents||[]).map(i=>S.people[i]).filter(Boolean);
   const hasF=ps.some(p=>p.sex==='m'),hasM=ps.some(p=>p.sex==='f'),full=ps.length>=2;
   box.append(el('h3',{text:'この人の親戚を足す'}),el('div',{class:'btns'},
-    !full&&!hasF?el('button',{class:'btn',type:'button',text:'父を足す',onclick:()=>openForm('father',r.id)}):null,
-    !full&&!hasM?el('button',{class:'btn',type:'button',text:'母を足す',onclick:()=>openForm('mother',r.id)}):null,
+    !full&&!hasF?el('button',{class:'btn',type:'button',text:'父を足す'+parentTag(g,selected,'m'),onclick:()=>openForm('father',r.id)}):null,
+    !full&&!hasM?el('button',{class:'btn',type:'button',text:'母を足す'+parentTag(g,selected,'f'),onclick:()=>openForm('mother',r.id)}):null,
     el('button',{class:'btn',type:'button',text:'配偶者を足す',onclick:()=>openForm('spouse',r.id)}),
     el('button',{class:'btn',type:'button',text:'子を足す',onclick:()=>openForm('child',r.id)}),
     el('button',{class:'btn',type:'button',text:'兄弟姉妹を足す',disabled:!ps.length,onclick:()=>openForm('sibling',r.id)})));
   if(!ps.length)box.append(el('p',{class:'hint',text:'兄弟姉妹を足すには、先に、この人の父か母を足してください。'}));
+  if(selected===g.self)box.append(el('p',{class:'hint',text:'祖父や祖母を足す時は、先に、父か母を足します。そのあと、家系図の父か母を押すと、「父を足す（あなたの祖父）」と「母を足す（あなたの祖母）」が出ます。'}));
   box.append(el('h3',{text:'この人の登録'}),el('div',{class:'btns'},
     el('button',{class:'btn',type:'button',text:'この人の登録を直す',onclick:()=>openForm('edit',r.id)}),
     r.id===S.meta.self[viewer]?null:el('button',{class:'btn danger',type:'button',text:'この人を消す',onclick:()=>removePerson(r.id)})));
 }
+/* 家系図の人 x の父や母が、あなたから見てだれに当たるか。x があなたの父・母・祖父・祖母…の時だけ書く */
+function parentTag(g,x,sex){
+  if(!g||!g.self||!g.nodes.has(g.self)||!x||!g.nodes.has(x)||x===g.self)return '';
+  const b=blood(g,g.self,x);
+  if(!b||b[1]!==0||b[0]<1)return '';
+  return '（あなたの'+bloodName(b[0]+1,0,sex)+'）';
+}
+/* 写真を大きく見る */
+function showPhoto(r){
+  const m=$('#modal');m.textContent='';
+  m.append(el('div',{class:'sheet wide',role:'dialog','aria-modal':'true','aria-label':r.name+'さんの写真'},
+    el('h2',{text:r.name}),
+    el('img',{class:'bigphoto',alt:r.name+'さんの写真',src:r.photo}),
+    el('div',{class:'btns'},el('button',{class:'btn',type:'button',text:'閉じる',onclick:closeModal}))));
+  m.hidden=false;
+}
+/* 右の欄の、写真のボタン。写真を大きく見る。自分が登録した人なら、写真を付ける・替える */
+function photoRow(r,mine){
+  const row=el('div',{class:'phbtn'});
+  if(r.photo)row.append(el('button',{class:'btn',type:'button',text:'写真を大きく見る',onclick:()=>showPhoto(r)}));
+  if(!mine||!assets)return r.photo?row:null;
+  const msg=el('p',{class:'hint',role:'status'});
+  const file=el('input',{type:'file',id:'d-photo',accept:'image/jpeg,image/png,image/webp,image/gif',hidden:true});
+  const btn=el('button',{class:'btn',type:'button',text:r.photo?'写真を替える':'写真を付ける',onclick:()=>file.click()});
+  const stop=t=>{msg.textContent=t;btn.disabled=false;file.value='';};
+  file.addEventListener('change',async()=>{const fl=file.files[0];if(!fl)return;
+    btn.disabled=true;msg.textContent='写真を保存しています…';
+    let blob=null,url='';
+    try{blob=await shrink(fl);}catch(e){return stop('この写真は読めませんでした。JPEGかPNGの写真をえらんでください。');}
+    try{url=(await assets.upload(blob,{type:'image/jpeg'})).id;}catch(e){return stop('写真を保存できませんでした。もう一度ためしてください。（'+((e&&e.code)||'原因不明')+'）');}
+    const cur=S.people[r.id];if(!cur){try{await assets.delete(url);}catch(e){}return;}
+    const oldUrl=cur.photo||'';
+    const done=await commit([{col:'people',id:r.id,data:Object.assign(clone(cur),{photo:url})}]);
+    if(done&&oldUrl&&oldUrl!==url){try{await assets.delete(oldUrl);}catch(e){}}
+  });
+  row.append(btn,file,msg);return row;
+}
 function renderJournal(){
-  $('#j-lead').textContent=userName(viewer)+'さんの日誌です。100年あとの親戚に読んでもらいたいことを、ここに書いて残します。';
+  $('#j-lead').textContent=san(viewer)+'の日誌です。100年あとの親戚に読んでもらいたいことを、ここに書いて残します。';
   const box=$('#j-list');box.textContent='';
   Object.values(S.journal).filter(j=>j.owner===viewer).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.ts-a.ts).forEach(j=>{
     box.append(el('div',{class:'entry'},el('time',{text:(j.date||'').replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日')}),el('p',{text:j.text}),
@@ -703,7 +753,7 @@ function fillSelect(sel,list,first,keep){
 }
 function renderLetter(){
   const me=selfRec(viewer),o=other(viewer);
-  $('#l-lead').textContent=userName(viewer)+'さんが、子孫や親戚にあてて残すメッセージです。メッセージは、'+userName(viewer)+'さんが決めた日に、'+userName(viewer)+'さんが決めた人へ届きます。';
+  $('#l-lead').textContent=san(viewer)+'が、子孫や親戚にあてて残すメッセージです。メッセージは、'+san(viewer)+'が決めた日に、'+san(viewer)+'が決めた人へ届きます。';
   const rel=own(viewer).filter(r=>!me||r.id!==me.id).filter(r=>!r.dead);
   fillSelect($('#l-to'),rel,[['','届ける人を選んでください'],['*','家系図にまだいない人（これから生まれる孫など）']]);
   $('#l-name-box').hidden=$('#l-to').value!=='*';
@@ -740,8 +790,8 @@ function pubCard(u,word){
 function renderPub(){
   const cur=pubOf(viewer);
   if(pubFor!==viewer){pubFor=viewer;$('#p-on').checked=!!cur.on;$('#p-word').value=cur.word||'';$('#p-res').textContent='';$('#p-q').value='';}
-  $('#p-lead').textContent=userName(viewer)+'さんのページを、グーグルの検索に出すかどうかを、'+userName(viewer)+'さんが決めます。出すと決めた時だけ、名前で検索した人が、このページを見つけられます。';
-  $('#p-state').textContent=cur.on?'いまの決まり　'+userName(viewer)+'さんのページを、グーグルの検索に出します。':'いまの決まり　'+userName(viewer)+'さんのページは、グーグルの検索に出しません。';
+  $('#p-lead').textContent=san(viewer)+'のページを、グーグルの検索に出すかどうかを、'+san(viewer)+'が決めます。出すと決めた時だけ、名前で検索した人が、このページを見つけられます。';
+  $('#p-state').textContent=cur.on?'いまの決まり　'+san(viewer)+'のページを、グーグルの検索に出します。':'いまの決まり　'+san(viewer)+'のページは、グーグルの検索に出しません。';
   const v=$('#p-view');v.textContent='';
   if($('#p-on').checked)v.append(pubCard(viewer,$('#p-word').value.trim()));
   else v.append(el('p',{class:'small',text:'「自分のページを、グーグルの検索に出す」に印を付けると、ここに、出るページが見えます。印を付けない間は、グーグルの検索には何も出ません。'}));
@@ -771,6 +821,7 @@ async function shrink(file){
   return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',0.85));
 }
 const TITLES={self:'自分を登録する',father:'父を足す',mother:'母を足す',spouse:'配偶者を足す',child:'子を足す',sibling:'兄弟姉妹を足す',edit:'登録を直す'};
+function upTag(targetId,sex){const g=buildGraph(viewer,true);return parentTag(g,g.find(targetId),sex);}
 function openForm(kind,targetId){
   const T=targetId?S.people[targetId]:null,old=kind==='edit'?T:null;
   const init=old||{sex:kind==='father'?'m':kind==='mother'?'f':''};
@@ -801,7 +852,7 @@ function openForm(kind,targetId){
     file.addEventListener('change',async()=>{const fl=file.files[0];if(!fl)return;
       try{photoBlob=await shrink(fl);pv.textContent='';pv.append(el('img',{alt:'',src:URL.createObjectURL(photoBlob)}));err.textContent='';}
       catch(e){photoBlob=null;err.textContent='この写真は読めませんでした。JPEGかPNGの写真をえらんでください。';}});
-    photoField=el('div',{class:'field'},el('label',{for:'f-photo',text:'写真'}),el('div',{class:'ph'},pv,file),el('small',{text:'写真は、小さくしてから保存します。'}));
+    photoField=el('div',{class:'field'},el('label',{for:'f-photo',text:'写真'}),el('div',{class:'ph'},pv,file),el('small',{text:(kind==='self'||(old&&old.id===(S.meta.self||{})[viewer])?'あなた':'この人')+'の写真を、1枚付けられます。写真は、小さくしてから保存します。'}));
   }else photoField=el('p',{class:'lead',text:'いまは、写真を付けられません。'});
   const save=el('button',{class:'btn main',type:'button',text:kind==='edit'?'保存する':'登録する'});
   save.addEventListener('click',async()=>{
@@ -811,11 +862,13 @@ function openForm(kind,targetId){
       catch(e){err.textContent='写真を保存できませんでした。写真なしで登録するには、もう一度「'+save.textContent+'」を押してください。';photoBlob=null;save.disabled=false;return;}}
     const sexEl=document.querySelector('input[name="f-sex"]:checked');
     const data={name:name.value.trim(),kana:kana.value.trim(),sex:sexEl?sexEl.value:'',by:by.value.trim(),dead:dead.checked,dy:dead.checked?dy.value.trim():'',place:place.value.trim(),memo:memo.value.trim(),photo:photoId||''};
-    closeModal();savePerson(kind,targetId,data,coSel?coSel.value:null);
+    const oldPhoto=old?(old.photo||''):'';
+    closeModal();const done=await savePerson(kind,targetId,data,coSel?coSel.value:null);
+    if(done&&oldPhoto&&oldPhoto!==data.photo&&assets){try{await assets.delete(oldPhoto);}catch(e){}}
   });
   m.append(el('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-labelledby':'f-title'},
     el('h2',{id:'f-title',text:TITLES[kind]}),
-    T&&kind!=='edit'?el('p',{class:'lead',text:'「'+T.name+'」さんの'+TITLES[kind].replace('を足す','')+'を登録します。'}):null,
+    T&&kind!=='edit'?el('p',{class:'lead',text:'「'+T.name+'」さんの'+TITLES[kind].replace('を足す','')+(kind==='father'||kind==='mother'?upTag(targetId,kind==='father'?'m':'f'):'')+'を登録します。'}):null,
     f('f-name','氏名',name,'姓と名のあいだに空白を入れても、入れなくてもかまいません。'),
     f('f-kana','よみ（ひらがな）',kana),
     el('div',{class:'field'},el('div',{style:'font-size:14px;font-weight:700',text:'性別'}),sexBox),
@@ -1007,9 +1060,24 @@ function enter(user){
   $('#me-mail').textContent=user.email||'';$('#logout').hidden=false;$('#gate').hidden=true;
   resolveBackend({db,assets});
 }
-onAuthStateChanged(auth,user=>{
+/* 別のタブで入会やログインをした時は、携帯電話の登録が済んでいるかを、保存先に聞き直してから、出す画面を決める */
+let checking=false;
+async function recheck(){
+  if(entered||step||checking||document.visibilityState!=='visible')return;
+  const u=auth.currentUser;if(!u)return;
+  checking=true;
+  try{await u.reload();if(!entered&&!step&&auth.currentUser===u&&multiFactor(u).enrolledFactors.length)enter(u);}catch(e){}
+  checking=false;
+}
+document.addEventListener('visibilitychange',recheck);window.addEventListener('focus',recheck);
+onAuthStateChanged(auth,async user=>{
   if(step)return;
-  if(user){if(multiFactor(user).enrolledFactors.length)enter(user);else show('phone');return;}
+  if(user){
+    if(multiFactor(user).enrolledFactors.length){enter(user);return;}
+    try{await user.reload();}catch(e){}
+    if(entered||step||auth.currentUser!==user)return;
+    if(multiFactor(user).enrolledFactors.length)enter(user);else show('phone');
+    return;}
   if(entered){location.replace(here());return;}
   if(isSignInWithEmailLink(auth,location.href)){let m=null;try{m=localStorage.getItem('gs-mail');}catch(e){}
     if(m)finishLink(m);else show('ask');return;}

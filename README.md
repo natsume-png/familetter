@@ -11,7 +11,12 @@
 
 ## 試験
 
-`tests/test_login_and_save.py` は、ログインと保存の流れを、にせものの Firebase（`tests/fb/`）で確かめる試験です。
+`tests/test_login_and_save.py` は、次の流れを、にせものの Firebase（`tests/fb/`）で確かめる試験です。
 本物の Firebase には、つなぎません。
+
+- 入会、ログイン、ログアウト
+- 自分、父、母、祖父、祖母、配偶者の登録と、1人1人の写真
+- 日誌と、子孫へのメッセージの保存
+- ブラウザのタブを2つ開いている時の、入会とログイン
 
     python3 tests/test_login_and_save.py

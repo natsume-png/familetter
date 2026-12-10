@@ -5,7 +5,18 @@ const save = s => localStorage.setItem(LS, JSON.stringify(s));
 const err = (code, extra) => Object.assign(new Error(code), { code }, extra || {});
 const listeners = [];
 const authObj = { currentUser: null, languageCode: null };
-const mkUser = email => { const u = load().users[email]; return { uid: u.uid, email, emailVerified: true }; };
+// 本物と同じく、携帯電話の登録の情報は、利用者の物に写しを持つ。写しが新しくなるのは、reload() を呼んだ時と、登録した時だけ。
+// stale が true の時は、別のタブから伝わってきた利用者。本物と同じく、携帯電話の登録の情報は、reload() を呼ぶまで空のまま。
+const mkUser = (email, stale) => {
+  const u = load().users[email];
+  const user = { uid: u.uid, email, emailVerified: true, _factors: stale ? [] : u.factors.slice() };
+  user.reload = async () => {
+    const now = load(); const me = now.users[email];
+    if (!me || now.current !== email) throw err('auth/user-token-expired');
+    user._factors = me.factors.slice(); log('reloads', email);
+  };
+  return user;
+};
 function notify() { listeners.slice().forEach(cb => { try { cb(authObj.currentUser); } catch (e) { console.error(e); } }); }
 const log = (k, v) => { window['__' + k] = (window['__' + k] || []).concat([v]); };
 
@@ -34,11 +45,12 @@ export async function signInWithEmailLink(auth, email, url) {
 export async function signOut(auth) { const s = load(); s.current = null; save(s); authObj.currentUser = null; notify(); }
 export function multiFactor(user) {
   return {
-    get enrolledFactors() { const u = load().users[user.email]; return u ? u.factors : []; },
+    get enrolledFactors() { return user._factors || []; },
     getSession: async () => { if (window.__fake_recent_login_needed) throw err('auth/requires-recent-login'); return { kind: 'session' }; },
     enroll: async (assertion, name) => {
       if (assertion.cred.code !== '123456') throw err('auth/invalid-verification-code');
       const s = load(); s.users[user.email].factors.push({ factorId: 'phone', displayName: name, phoneNumber: assertion.cred.vid.phone }); save(s);
+      user._factors = s.users[user.email].factors.slice();
       log('enrolled', { email: user.email, phone: assertion.cred.vid.phone, name });
     }
   };
@@ -74,3 +86,12 @@ export function getMultiFactorResolver(auth, error) {
     }
   };
 }
+
+// 別のタブでログインやログアウトをした時。本物と同じく、人が替わった時だけ、聞き手を呼ぶ。
+window.addEventListener('storage', ev => {
+  if (ev.key !== LS) return;
+  const cur = load().current; const was = authObj.currentUser ? authObj.currentUser.email : null;
+  if (cur === was) return;
+  authObj.currentUser = cur ? mkUser(cur, true) : null;
+  notify();
+});
