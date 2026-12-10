@@ -8,3 +8,10 @@
 - `firestore.rules`：データの置き場所（Firestore）を守る決まり
 - `storage.rules`：写真の置き場所（Cloud Storage）を守る決まり
 - `firebase.json`、`.firebaserc`：Firebase（グーグルの置き場所）へ置くための設定
+
+## 試験
+
+`tests/test_login_and_save.py` は、ログインと保存の流れを、にせものの Firebase（`tests/fb/`）で確かめる試験です。
+本物の Firebase には、つなぎません。
+
+    python3 tests/test_login_and_save.py
