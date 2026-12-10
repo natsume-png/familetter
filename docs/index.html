@@ -260,6 +260,7 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
       <p class="lead">新しいスマホやパソコンからログインする時に、この携帯電話に届く番号で、あなた本人かを確かめます。日本の携帯電話の番号を打ってください。</p>
       <div class="field"><label for="g-tel">携帯電話の番号</label><input type="tel" id="g-tel" autocomplete="tel" placeholder="例：09012345678"></div>
       <button class="btn main" id="g-tel-send" type="button">この番号に、確かめの番号を送る</button>
+      <div><button class="linkbtn" id="g-phone-back" type="button">メールアドレスを打つ所からやり直す</button></div>
     </div>
     <div id="g-code" hidden>
       <h2>携帯電話に届いた番号を打ってください</h2>
@@ -273,6 +274,10 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
   </div>
 </div>
 
+<script>
+window.__gsBackend=new Promise(function(r){window.__gsBackendResolve=r;});
+setTimeout(function(){if(!window.__gsModuleStarted){var e=document.getElementById('g-err');if(e)e.textContent='読みこめませんでした。インターネットにつながっているかを確かめて、この画面を開き直してください。';}},15000);
+</script>
 <script>
 (function(){
 "use strict";
@@ -929,12 +934,13 @@ import {getAuth,onAuthStateChanged,sendSignInLinkToEmail,isSignInWithEmailLink,s
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot,query,limit} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {getStorage,ref,uploadBytes,getDownloadURL,deleteObject} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 const app=initializeApp({apiKey:"AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo",authDomain:"gosenzosama-sns.firebaseapp.com",projectId:"gosenzosama-sns",storageBucket:"gosenzosama-sns.firebasestorage.app",messagingSenderId:"437212787290",appId:"1:437212787290:web:593e1d6fb188440079de63"});
+window.__gsModuleStarted=true;
 const auth=getAuth(app);auth.languageCode='ja';
 const fs=getFirestore(app),st=getStorage(app);
 const $=s=>document.querySelector(s);
 const SCREENS=['load','mail','sent','ask','phone','code'];
 function show(n){SCREENS.forEach(x=>{$('#g-'+x).hidden=x!==n;});$('#g-err').textContent='';}
-const MSG={'auth/invalid-email':'メールアドレスの形が正しくありません。打ち直してください。','auth/invalid-action-code':'このリンクは、もう使えません。リンクは1回しか使えません。もう一度、メールを送ってください。','auth/expired-action-code':'このリンクは、期限が切れました。もう一度、メールを送ってください。','auth/invalid-verification-code':'番号が違います。携帯電話に届いた6けたの番号を、もう一度打ってください。','auth/code-expired':'番号の期限が切れました。最初からやり直してください。','auth/invalid-phone-number':'携帯電話の番号の形が正しくありません。例のように、数字だけで打ってください。','auth/too-many-requests':'試した回数が多すぎます。しばらく待ってから、もう一度ためしてください。','auth/operation-not-allowed':'この国の電話番号には、番号を送れません。日本の携帯電話の番号を打ってください。','auth/network-request-failed':'インターネットにつながりませんでした。もう一度ためしてください。','auth/requires-recent-login':'確かめのために、もう一度ログインが要ります。ログアウトして、メールのリンクから入り直してください。','auth/second-factor-already-in-use':'この携帯電話の番号は、もう登録されています。','auth/unverified-email':'メールアドレスの確かめが済んでいません。メールのリンクから入り直してください。'};
+const MSG={'auth/invalid-email':'メールアドレスの形が正しくありません。打ち直してください。','auth/invalid-action-code':'このリンクは、もう使えません。リンクは1回しか使えません。もう一度、メールを送ってください。','auth/expired-action-code':'このリンクは、期限が切れました。もう一度、メールを送ってください。','auth/invalid-verification-code':'番号が違います。携帯電話に届いた6けたの番号を、もう一度打ってください。','auth/code-expired':'番号の期限が切れました。最初からやり直してください。','auth/invalid-phone-number':'携帯電話の番号の形が正しくありません。例のように、数字だけで打ってください。','auth/too-many-requests':'試した回数が多すぎます。しばらく待ってから、もう一度ためしてください。','auth/operation-not-allowed':'この国の電話番号には、番号を送れません。日本の携帯電話の番号を打ってください。','auth/network-request-failed':'インターネットにつながりませんでした。もう一度ためしてください。','auth/requires-recent-login':'確かめのために、もう一度ログインが要ります。下の「メールアドレスを打つ所からやり直す」を押して、メールのリンクから入り直してください。','auth/second-factor-already-in-use':'この携帯電話の番号は、もう登録されています。','auth/unverified-email':'メールアドレスの確かめが済んでいません。メールのリンクから入り直してください。'};
 function fail(e){console.error(e);$('#g-err').textContent=(MSG[e&&e.code]||'うまくいきませんでした。もう一度ためしてください。')+'（'+((e&&e.code)||'原因不明')+'）';}
 let verifier=null;
 function recaptcha(){if(verifier){try{verifier.clear();}catch(e){}}$('#recaptcha-box').innerHTML='<div id="recaptcha-in"></div>';verifier=new RecaptchaVerifier(auth,'recaptcha-in',{size:'invisible'});return verifier;}
@@ -950,6 +956,7 @@ $('#g-send').addEventListener('click',async()=>{const m=$('#g-email').value.trim
   $('#g-send').disabled=false;});
 $('#g-again').addEventListener('click',()=>show('mail'));
 $('#g-code-back').addEventListener('click',async()=>{step=null;if(auth.currentUser&&!multiFactor(auth.currentUser).enrolledFactors.length)show('phone');else{try{await signOut(auth);}catch(e){}show('mail');}});
+$('#g-phone-back').addEventListener('click',async()=>{step=null;try{await signOut(auth);}catch(e){}show('mail');});
 $('#logout').addEventListener('click',async()=>{await signOut(auth);location.replace(here());});
 
 async function finishLink(mail){
@@ -962,7 +969,8 @@ async function finishLink(mail){
         step={kind:'signin',vid,resolver};try{localStorage.removeItem('gs-mail');}catch(_){}
         $('#g-code-text').textContent='登録してある携帯電話（'+(hint.phoneNumber||'')+'）に、ショートメッセージで6けたの番号を送りました。';show('code');$('#g-otp').value='';$('#g-otp').focus();}
       catch(e2){history.replaceState(null,'',here());show('mail');fail(e2);}
-    }else{history.replaceState(null,'',here());show('mail');fail(e);}
+    }else if(e.code==='auth/invalid-email'){show('ask');$('#g-err').textContent='メールアドレスが違います。メールを送った時に打ったメールアドレスを、もう一度打ってください。（auth/invalid-email）';}
+    else{history.replaceState(null,'',here());show('mail');fail(e);}
   }
 }
 $('#g-ask-ok').addEventListener('click',()=>{const m=$('#g-email2').value.trim();if(m)finishLink(m);});
@@ -977,19 +985,20 @@ $('#g-code-ok').addEventListener('click',async()=>{const c=$('#g-otp').value.tri
   $('#g-code-ok').disabled=true;$('#g-err').textContent='';
   try{const assertion=PhoneMultiFactorGenerator.assertion(PhoneAuthProvider.credential(step.vid,c));
     if(step.kind==='enroll'){await multiFactor(auth.currentUser).enroll(assertion,'携帯電話');step=null;enter(auth.currentUser);}
-    else{await step.resolver.resolveSignIn(assertion);step=null;history.replaceState(null,'',here());}
+    else{const cred=await step.resolver.resolveSignIn(assertion);step=null;history.replaceState(null,'',here());enter((cred&&cred.user)||auth.currentUser);}
   }catch(e){fail(e);}
   $('#g-code-ok').disabled=false;});
 
-let entered=false,resolveBackend;window.__gsBackend=new Promise(r=>{resolveBackend=r;});
+let entered=false;const resolveBackend=window.__gsBackendResolve;
 function enter(user){
   if(entered)return;entered=true;
   const base='users/'+user.uid;
   const snapOf=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
+  const plain=o=>JSON.parse(JSON.stringify(o));
   const db={
     collection:c=>({limit:n=>({onSnapshot:(ok,ng)=>onSnapshot(query(collection(fs,base+'/'+c),limit(n)),s=>ok({docs:s.docs.map(snapOf)}),ng)}),
-      doc:id=>({set:data=>setDoc(doc(fs,base+'/'+c+'/'+id),data),delete:()=>deleteDoc(doc(fs,base+'/'+c+'/'+id))})}),
-    doc:p=>({set:data=>setDoc(doc(fs,base+'/'+p),data),onSnapshot:(ok,ng)=>onSnapshot(doc(fs,base+'/'+p),d=>ok(snapOf(d)),ng)})
+      doc:id=>({set:data=>setDoc(doc(fs,base+'/'+c+'/'+id),plain(data)),delete:()=>deleteDoc(doc(fs,base+'/'+c+'/'+id))})}),
+    doc:p=>({set:data=>setDoc(doc(fs,base+'/'+p),plain(data)),onSnapshot:(ok,ng)=>onSnapshot(doc(fs,base+'/'+p),d=>ok(snapOf(d)),ng)})
   };
   const assets={
     upload:async blob=>{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);const r=ref(st,base+'/photos/'+id+'.jpg');await uploadBytes(r,blob,{contentType:'image/jpeg'});return {id:await getDownloadURL(r)};},
