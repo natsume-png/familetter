@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 HTML = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'docs', 'index.html')
 FB = os.path.join(HERE, 'fb') + os.sep
+IMG = os.path.join(os.path.dirname(os.path.abspath(HTML)), 'img') + os.sep
 ORIGIN = 'https://natsume-png.github.io'
 APP = ORIGIN + '/familetter/'
 OUT = os.path.join(HERE, 'out') + os.sep
@@ -28,8 +29,13 @@ def route(r):
     if u.startswith('https://www.gstatic.com/firebasejs/10.14.1/'):
         name = u.rsplit('/', 1)[1]
         return r.fulfill(status=200, content_type='text/javascript', body=open(FB + name, encoding='utf-8').read())
-    if u.split('?')[0] == APP or u.split('?')[0] == APP + 'index.html':
+    if u.split('?')[0].split('#')[0] == APP or u.split('?')[0].split('#')[0] == APP + 'index.html':
         return r.fulfill(status=200, content_type='text/html; charset=utf-8', body=open(HTML, encoding='utf-8').read())
+    if u.split('?')[0].split('#')[0].startswith(APP + 'img/'):
+        f = IMG + u.split('?')[0].split('#')[0].rsplit('/', 1)[1]
+        if os.path.exists(f):
+            return r.fulfill(status=200, content_type='image/png' if f.endswith('.png') else 'image/jpeg', body=open(f, 'rb').read())
+        return r.fulfill(status=404, body='')
     if u.startswith('https://firebasestorage.googleapis.com/'):
         return r.fulfill(status=200, content_type='image/jpeg', body=JPEG)
     if 'fonts.googleapis.com' in u or 'fonts.gstatic.com' in u:
@@ -50,10 +56,39 @@ with sync_playwright() as p:
     banner = lambda: pg.evaluate("()=>{const b=document.getElementById('banner');return b.hidden?'':b.textContent}")
     fs = lambda: json.loads(pg.evaluate("()=>localStorage.getItem('__fake_fs')||'{}'"))
     wait = lambda ms=250: pg.wait_for_timeout(ms)
+    # 画面の切りかえの記録。landing＝トップページ、gate＝入会とログインの画面、app＝ログインしたあとの画面
+    ctx.add_init_script("""window.__views=[];(function watch(){const d=document.documentElement;
+      if(!d){new MutationObserver((m,o)=>{if(document.documentElement){o.disconnect();watch();}}).observe(document,{childList:true});return;}
+      const push=()=>window.__views.push(d.getAttribute('data-view'));if(d.hasAttribute('data-view'))push();
+      new MutationObserver(push).observe(d,{attributes:true,attributeFilter:['data-view']});})();""")
+    view_of = lambda page: page.evaluate("()=>document.documentElement.getAttribute('data-view')")
+    views_of = lambda page: page.evaluate("()=>window.__views")
+    seen = lambda page, sel: page.evaluate("(s)=>{const e=document.querySelector(s);return !!e&&e.offsetParent!==null}", sel)
+    top_page = lambda page: view_of(page) == 'landing' and seen(page, '#landing h1') and not seen(page, '#gate .sheet') and not seen(page, 'body>header.top') and not seen(page, 'body>main')
+    mail_page = lambda page: view_of(page) == 'gate' and seen(page, '#g-email') and not seen(page, '#landing')
+    def to_mail(page):
+        page.locator('#landing a', has_text='ログイン').click(); page.wait_for_timeout(250)
 
     # A. 初めて開く
     pg.goto(APP); wait(400)
-    ok('A1 最初はメールアドレスの画面', shown() == 'mail' and not gate_hidden(), shown())
+    ok('A0 最初はトップページ', top_page(pg) and set(views_of(pg)) == {'landing'}, [view_of(pg), views_of(pg)])
+    ok('A0b トップページの見出しと、3つのボタンがある', '家族は、' in pg.inner_text('#landing h1') and pg.locator('#landing a[href="#login"]').count() == 3, pg.locator('#landing a[href="#login"]').count())
+    ok('A0c トップページの写真とロゴが、13枚とも出る', pg.evaluate("()=>[...document.querySelectorAll('#landing img')].map(i=>i.complete&&i.naturalWidth>0)") == [True] * 13, pg.evaluate("()=>[...document.querySelectorAll('#landing img')].map(i=>[i.getAttribute('src'),i.naturalWidth])"))
+    ok('A0d トップページのいちばん下に、試しの版の説明がある', '試しの版' in pg.inner_text('#lp-note') and 'これから作ります' in pg.inner_text('#lp-note'), pg.inner_text('#lp-note'))
+    pg.locator('#landing a', has_text='ログイン').click(); wait()
+    ok('A1 「ログイン」を押すと、メールアドレスの画面が出る', shown() == 'mail' and not gate_hidden() and mail_page(pg) and pg.url == APP + '#login', [shown(), view_of(pg), pg.url])
+    ok('A1b メールアドレスの欄に、すぐ打てる', pg.evaluate("()=>document.activeElement&&document.activeElement.id") == 'g-email', pg.evaluate("()=>document.activeElement&&document.activeElement.id"))
+    pg.locator('#g-mail a.g-top').click(); wait()
+    ok('A1c 「トップページにもどる」を押すと、トップページにもどる', top_page(pg), [view_of(pg), pg.url])
+    pg.locator('#landing a', has_text='はじめる').first.click(); wait()
+    ok('A1d 「はじめる」を押すと、メールアドレスの画面が出る', mail_page(pg) and shown() == 'mail', [shown(), view_of(pg)])
+    pg.go_back(); wait()
+    ok('A1e ブラウザの「戻る」で、トップページにもどる', top_page(pg), [view_of(pg), pg.url])
+    pg.go_forward(); wait()
+    ok('A1f ブラウザの「進む」で、メールアドレスの画面にもどる', mail_page(pg), [view_of(pg), pg.url])
+    pg.go_back(); wait()
+    pg.locator('#landing a', has_text='自分から、家系図をはじめる').click(); wait()
+    ok('A1g 「自分から、家系図をはじめる」を押すと、メールアドレスの画面が出る', mail_page(pg) and shown() == 'mail', [shown(), view_of(pg)])
     ok('A2 ログイン前は「保存先につながりませんでした」が出ない', banner() == '', banner())
     pg.fill('#g-email', 'abc'); pg.click('#g-send'); wait()
     ok('A3 形のおかしいメールアドレスで言葉が出る', 'メールアドレスの形' in gerr(), gerr())
@@ -65,6 +100,7 @@ with sync_playwright() as p:
     # B. メールのリンクを押す（同じブラウザ）
     pg.goto(APP + '?apiKey=k&oobCode=c1&mode=signIn&lang=ja'); wait(500)
     ok('B1 初めての人は、携帯電話の番号の画面', shown() == 'phone', shown() + ' / ' + gerr())
+    ok('B1b メールのリンクから来た時は、トップページを出さない', 'landing' not in views_of(pg) and view_of(pg) == 'gate', views_of(pg))
     ok('B2 アドレスから、リンクの文字が消える', pg.url == APP, pg.url)
 
     # C. 携帯電話の番号
@@ -78,7 +114,7 @@ with sync_playwright() as p:
     pg.fill('#g-otp', '000000'); pg.click('#g-code-ok'); wait()
     ok('D1 違う番号で言葉が出る', '番号が違います' in gerr() and shown() == 'code', gerr())
     pg.fill('#g-otp', '123456'); pg.click('#g-code-ok'); wait(500)
-    ok('D2 入会できて、ログインの画面が消える', gate_hidden(), shown() + ' / ' + gerr())
+    ok('D2 入会できて、ログインの画面が消える', gate_hidden() and view_of(pg) == 'app' and not seen(pg, '#landing') and seen(pg, 'body>header.top'), shown() + ' / ' + gerr())
     ok('D3 上にメールアドレスと「ログアウトする」が出る', pg.inner_text('#me-mail') == 'taro@example.com' and pg.is_visible('#logout'))
     ok('D4 注意の帯が出ていない', banner() == '', banner())
 
@@ -106,7 +142,8 @@ with sync_playwright() as p:
 
     # G. 開き直す
     pg.goto(APP); wait(600)
-    ok('G1 開き直しても、ログインしたまま', gate_hidden(), shown())
+    ok('G1 開き直しても、ログインしたまま', gate_hidden() and view_of(pg) == 'app', shown())
+    ok('G1b ログインしている人が開き直した時は、トップページを出さない', 'landing' not in views_of(pg), views_of(pg))
     ok('G2 開き直しても、2人が出る', pg.locator('#tree .pcard').count() == 2, pg.locator('#tree .pcard').count())
     ok('G3 注意の帯が出ていない', banner() == '', banner())
 
@@ -123,10 +160,11 @@ with sync_playwright() as p:
 
     # I. ログアウト
     pg.click('#logout'); wait(600)
-    ok('I1 ログアウトすると、メールアドレスの画面にもどる', shown() == 'mail' and not gate_hidden(), shown())
+    ok('I1 ログアウトすると、トップページにもどる', top_page(pg) and set(views_of(pg)) == {'landing'}, [view_of(pg), views_of(pg)])
     ok('I2 ログアウトしたあとは、家系図が見えない', pg.locator('#tree .pcard').count() == 0, pg.locator('#tree .pcard').count())
 
     # J. 2回目のログイン（携帯電話の番号で確かめる）
+    to_mail(pg)
     pg.fill('#g-email', 'taro@example.com'); pg.click('#g-send'); wait()
     pg.goto(APP + '?apiKey=k&oobCode=c2&mode=signIn&lang=ja'); wait(500)
     ok('J1 2回目は、すぐ番号を打つ画面になる', shown() == 'code' and '+819012345678' in pg.inner_text('#g-code-text'), shown() + ' / ' + gerr())
@@ -138,6 +176,7 @@ with sync_playwright() as p:
 
     # K. リンクを、別のブラウザで開いた時（メールアドレスを打ち直す）
     pg.click('#logout'); wait(500)
+    to_mail(pg)
     pg.fill('#g-email', 'taro@example.com'); pg.click('#g-send'); wait()
     pg.evaluate("()=>localStorage.removeItem('gs-mail')")
     pg.goto(APP + '?apiKey=k&oobCode=c3&mode=signIn&lang=ja'); wait(500)
@@ -147,7 +186,7 @@ with sync_playwright() as p:
     pg.fill('#g-email2', 'taro@example.com'); pg.click('#g-ask-ok'); wait(500)
     ok('K3 正しいメールアドレスで、番号を打つ画面へ進む', shown() == 'code', shown() + ' / ' + gerr())
     pg.click('#g-code-back'); wait(400)
-    ok('K4 「最初からやり直す」で、メールアドレスの画面にもどる', shown() == 'mail', shown())
+    ok('K4 「最初からやり直す」で、メールアドレスの画面にもどる', shown() == 'mail' and mail_page(pg), [shown(), view_of(pg)])
 
     # L. 写真つきの人を消す
     pg.fill('#g-email', 'taro@example.com'); pg.click('#g-send'); wait()
@@ -164,11 +203,12 @@ with sync_playwright() as p:
 
     # M. 別の会員は、ほかの会員の内容を読めない（にせものの決まりで確かめる）
     pg.click('#logout'); wait(500)
+    to_mail(pg)
     pg.fill('#g-email', 'jiro@example.com'); pg.click('#g-send'); wait()
     pg.goto(APP + '?apiKey=k&oobCode=c5&mode=signIn&lang=ja'); wait(500)
     ok('M1 別の人は、携帯電話の番号の画面から始まる', shown() == 'phone', shown() + ' / ' + gerr())
     pg.click('#g-phone-back'); wait(400)
-    ok('M2 「メールアドレスを打つ所からやり直す」で、メールアドレスの画面にもどる', shown() == 'mail', shown())
+    ok('M2 「メールアドレスを打つ所からやり直す」で、メールアドレスの画面にもどる', shown() == 'mail' and mail_page(pg), [shown(), view_of(pg)])
     pg.fill('#g-email', 'jiro@example.com'); pg.click('#g-send'); wait()
     pg.goto(APP + '?apiKey=k&oobCode=c6&mode=signIn&lang=ja'); wait(500)
     pg.fill('#g-tel', '08011112222'); pg.click('#g-tel-send'); wait()
@@ -257,6 +297,12 @@ with sync_playwright() as p:
     ok('Q1 写真が新しくなり、前の写真は消える', after != before and len(dels()) == n_del + 1, {'before': before, 'after': after, 'deleted': dels()})
     pg.goto(APP); wait(600)
     ok('Q2 開き直しても、5人と5枚の写真が出る', pg.locator('#tree .pcard').count() == 5 and pg.locator('#tree .pcard .av img').count() == 5, [pg.locator('#tree .pcard').count(), pg.locator('#tree .pcard .av img').count()])
+    # 前の版のページでログインしたままの人（「前にログインした」のしるしがないブラウザ）が開いた時
+    spots = lambda: pg.evaluate("()=>[...document.querySelectorAll('#tree .pcard')].map(e=>{const b=e.getBoundingClientRect();return [Math.round(b.left),Math.round(b.top),Math.round(b.width),Math.round(b.height)]})")
+    before = spots()
+    pg.evaluate("()=>{localStorage.removeItem('fl-in');window.scrollTo(0,0)}"); pg.goto(APP); wait(700)
+    ok('Q3 しるしがないブラウザでも、ログインしたあとの画面へ進み、家系図の札の場所が同じ', view_of(pg) == 'app' and views_of(pg)[0] == 'landing' and spots() == before and len(before) == 5 and all(b[2] > 0 for b in before), [views_of(pg), before, spots()])
+    ok('Q4 ログインしたあとは、「前にログインした」のしるしが付く', pg.evaluate("()=>localStorage.getItem('fl-in')") == '1')
 
     # R. 別のタブで入会やログインをした時（タブAとタブB）
     pg.click('#logout'); wait(500)
@@ -266,6 +312,7 @@ with sync_playwright() as p:
     shown_b = lambda: pb.evaluate("()=>['load','mail','sent','ask','phone','code'].filter(x=>!document.getElementById('g-'+x).hidden).join(',')")
     gate_b = lambda: pb.evaluate("()=>document.getElementById('gate').hidden")
     pb.goto(APP); pb.wait_for_timeout(400)
+    to_mail(pb)
     pb.fill('#g-email', 'saburo@example.com'); pb.click('#g-send'); pb.wait_for_timeout(300)
     ok('R1 タブBは「メールを送りました」の画面', shown_b() == 'sent', shown_b())
     pg.goto(APP + '?apiKey=k&oobCode=c7&mode=signIn&lang=ja'); wait(600)
@@ -279,13 +326,35 @@ with sync_playwright() as p:
     pb.bring_to_front(); pb.evaluate("()=>window.dispatchEvent(new Event('focus'))"); pb.wait_for_timeout(500)
     ok('R6 タブBにもどると、タブBもアプリの画面へ進む', gate_b() and pb.inner_text('#me-mail') == 'saburo@example.com', shown_b())
     pg.bring_to_front(); pg.click('#logout'); wait(600); pb.wait_for_timeout(500)
-    ok('R7 タブAでログアウトすると、タブBもメールアドレスの画面にもどる', shown_b() == 'mail' and not gate_b(), shown_b())
+    ok('R7 タブAでログアウトすると、タブBもトップページにもどる', top_page(pb) and top_page(pg), [view_of(pb), view_of(pg)])
+    to_mail(pb)
     pb.fill('#g-email', 'saburo@example.com'); pb.click('#g-send'); pb.wait_for_timeout(300)
     pg.goto(APP + '?apiKey=k&oobCode=c8&mode=signIn&lang=ja'); wait(600)
     ok('R8 2回目のログイン。タブAは、番号を打つ画面', shown() == 'code', shown() + ' / ' + gerr())
     pg.fill('#g-otp', '123456'); pg.click('#g-code-ok'); wait(700); pb.wait_for_timeout(500)
     ok('R9 タブAでログインすると、タブBは、携帯電話の登録の画面を出さずに、アプリの画面へ進む', gate_hidden() and gate_b(), shown() + ' / ' + shown_b())
     pb.close()
+
+    # S. トップページを、スマホの幅で開く
+    pg.click('#logout'); wait(600)
+    ps = ctx.new_page(); ps.set_viewport_size({'width': 390, 'height': 844})
+    ps.on('pageerror', lambda e: logs.append('PAGEERR(S) ' + str(e)))
+    ps.on('console', lambda m: m.type == 'error' and logs.append('CONSOLE(S) ' + m.text))
+    ps.goto(APP); ps.wait_for_timeout(500)
+    ok('S1 スマホの幅でも、最初はトップページ', top_page(ps), view_of(ps))
+    ok('S2 スマホの幅では、横にはみ出さない', ps.evaluate("()=>document.documentElement.scrollWidth") == 390, ps.evaluate("()=>document.documentElement.scrollWidth"))
+    ok('S3 スマホの幅では、メニューが消えて、「ログイン」と「はじめる」が残る', not seen(ps, '#landing nav') and seen(ps, '#landing header a[href="#login"]'), '')
+    ok('S4 スマホの幅では、文、家系図の絵、写真3枚が、縦に並ぶ', ps.evaluate("()=>{const a=document.querySelector('.lp-lc').getBoundingClientRect(),b=document.querySelector('.lp-hero>div:last-child').getBoundingClientRect(),t=[...document.querySelectorAll('.lp-tiles>div')].map(e=>e.getBoundingClientRect());return a.bottom<=b.top+1&&b.bottom<=t[0].top+1&&t[0].bottom<=t[1].top+1&&t[1].bottom<=t[2].top+1}"), '')
+    ps.screenshot(path=OUT + 'top_phone.png', full_page=True)
+    ps.locator('#landing a', has_text='自分から、家系図をはじめる').click(); ps.wait_for_timeout(300)
+    ok('S5 スマホの幅でも、ボタンからメールアドレスの画面へ進む', mail_page(ps), view_of(ps))
+    ps.close()
+
+    # T. アドレスの最後に #login を付けて開くと、メールアドレスの画面から始まる
+    pg.goto('about:blank'); pg.goto(APP + '#login'); wait(500)
+    ok('T1 #login を付けて開くと、メールアドレスの画面から始まる', mail_page(pg) and shown() == 'mail' and 'landing' not in views_of(pg), [view_of(pg), shown(), views_of(pg)])
+    pg.goto('about:blank'); pg.goto(APP); wait(500)
+    pg.screenshot(path=OUT + 'top_pc.png', full_page=True)
 
     expected = ('auth/invalid-email', 'auth/invalid-phone-number', 'auth/invalid-verification-code')
     real = [l for l in logs if not any(x in l for x in expected)]
