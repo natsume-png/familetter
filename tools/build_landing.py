@@ -48,7 +48,7 @@ def card(key, x0, y0, x1, y1, alt, pos='center'):
 
 def tile(k, key, anchor, ratio, alt, label, icon, left, width, font):
     return (f'<div id="{anchor}" style="position: relative; container-type: inline-size; overflow: hidden">'
-            f'<img src="{IMG}{key}.jpg" alt="{alt}" loading="lazy" decoding="async" style="display: block; width: 100%; height: auto; aspect-ratio: {ratio}">'
+            f'<img src="{IMG}{key}.jpg" alt="{alt}" decoding="async" style="display: block; width: 100%; height: auto; aspect-ratio: {ratio}">'
             f'<div style="position: absolute; left: {left}%; top: 67.9%; width: {width}%; height: 23.5%; box-sizing: border-box; border-radius: 999px; background: #fdfcfb; '
             f'box-shadow: 0 {T(k, 0.6)} {T(k, 1.6)} rgba(30,60,60,0.18); padding-bottom: {T(k, 1)}; display: flex; align-items: center; justify-content: center; gap: {T(k, 2.2)}; '
             f'font-family: {MARU}; font-weight: 700; font-size: {T(k, font)}; letter-spacing: 0.06em; color: {INK}; white-space: nowrap">'
