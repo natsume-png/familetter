@@ -30,6 +30,20 @@ def cq(p): return f'calc(var(--s) * {p / 9.36:.3f})'
 def U(p): return f'calc(var(--u) * {p / 15.36:.3f})'
 def T(k, v): return f'calc(var(--t{k}) * {v})'
 
+# 字の大きさ。画面の幅に合わせて変わる。
+# Windows のブラウザは、字の大きさが 20.6 ピクセルのような半端な数の時に、1文字の幅を 21 ピクセルのように丸める。
+# そのままだと、行の長さが、Windows と、Mac やスマホとで変わる。
+# そこで、新しいブラウザでは、字の大きさを 1 ピクセル刻みにそろえる（round）。古いブラウザは、1つめの書き方を使う。
+def FU(lo, p, hi):
+    v = U(p)
+    return f'font-size: clamp({lo}px, {v}, {hi}px); font-size: clamp({lo}px, round({v}, 1px), {hi}px)'
+def FS(p):
+    v = cq(p)
+    return f'font-size: max(10px, {v}); font-size: max(10px, round({v}, 1px))'
+def FT(k, v):
+    t = T(k, v)
+    return f'font-size: {t}; font-size: round({t}, 1px)'
+
 IMG = 'img/'
 MIN = "'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif"
 MARU = "'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif"
@@ -46,12 +60,12 @@ def card(key, x0, y0, x1, y1, alt, pos='center'):
             f'<img src="{IMG}{key}.jpg" alt="{alt}" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: {pos}"></div>')
 
 
-def tile(k, key, anchor, ratio, alt, label, icon, left, width, font):
+def tile(k, key, anchor, ratio, alt, label, icon, left, width, font, gap):
     return (f'<div id="{anchor}" style="position: relative; container-type: inline-size; overflow: hidden">'
             f'<img src="{IMG}{key}.jpg" alt="{alt}" decoding="async" style="display: block; width: 100%; height: auto; aspect-ratio: {ratio}">'
             f'<div style="position: absolute; left: {left}%; top: 67.9%; width: {width}%; height: 23.5%; box-sizing: border-box; border-radius: 999px; background: #fdfcfb; '
             f'box-shadow: 0 {T(k, 0.6)} {T(k, 1.6)} rgba(30,60,60,0.18); padding-bottom: {T(k, 1)}; display: flex; align-items: center; justify-content: center; gap: {T(k, 2.2)}; '
-            f'font-family: {MARU}; font-weight: 700; font-size: {T(k, font)}; letter-spacing: 0.06em; color: {INK}; white-space: nowrap">'
+            f'font-family: {MARU}; font-weight: 700; {FT(k, font)}; letter-spacing: {gap}em; color: {INK}; white-space: nowrap">'
             f'<svg viewBox="0 0 24 24" fill="none" stroke="#ee7d5c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 1.35em; height: 1.35em; flex: none">{icon}</svg>'
             f'<span>{label}</span></div></div>')
 
@@ -66,24 +80,24 @@ HEADER = f'''<header style="background: #ffffff; border-bottom: 1px solid #d9ebf
 <div style="{WRAP}">
 <div style="box-sizing: border-box; min-height: clamp(56px, {U(76)}, 76px); padding: 4px max(12px, {U(18)}) 8px max(16px, {U(67)}); display: flex; align-items: center; flex-wrap: wrap; column-gap: {U(20)}; row-gap: 6px">
 <a href="#landing" style="flex: none; min-width: {U(288)}; display: flex; align-items: center; text-decoration: none"><img src="{IMG}logo.png" alt="Familetter（ファミレター）" decoding="async" style="display: block; width: max(min(calc(var(--u) * 38), 150px), {U(250)}); height: auto; aspect-ratio: 626 / 115"></a>
-<nav class="lp-nav" aria-label="おもなメニュー" style="position: relative; top: {U(-3)}; margin-left: {U(80)}; display: flex; align-items: center; gap: {U(23)}; font-size: clamp(13px, {U(21)}, 21px); font-weight: 500; letter-spacing: 0.03em; white-space: nowrap">
+<nav class="lp-nav" aria-label="おもなメニュー" style="position: relative; top: {U(-3)}; margin-left: {U(80)}; display: flex; align-items: center; gap: {U(23)}; {FU(13, 21, 21)}; font-weight: 500; letter-spacing: 0.03em; white-space: nowrap">
 <a href="#lp-photos" {MENU}>家族の写真</a>{SLASH}
 <a href="#lp-tree" {MENU}>家系図</a>{SLASH}
 <a href="#lp-message" {MENU}>メッセージ</a>{SLASH}
 <a href="#lp-message" {MENU}>未来への手紙</a>
 </nav>
 <div style="margin-left: auto; display: flex; align-items: center; gap: max(6px, {U(14)})">
-<a href="{LOGIN}" class="lp-btn" style="display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 0 max(12px, {U(27)}) {U(3)}; border: 1.5px solid {INK}; border-radius: 999px; font-size: clamp(13px, {U(17)}, 17px); font-weight: 500; letter-spacing: 0.03em; color: {INK}; text-decoration: none; white-space: nowrap">ログイン</a>
-<a href="{LOGIN}" class="lp-btn" style="display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 0 max(12px, {U(27)}) {U(4)}; border-radius: 999px; background: {CORAL}; font-size: clamp(13px, {U(19.5)}, 19.5px); font-weight: 700; letter-spacing: 0.06em; color: #ffffff; text-decoration: none; white-space: nowrap">はじめる</a>
+<a href="{LOGIN}" class="lp-btn" style="display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 0 max(12px, {U(27)}) {U(3)}; border: 1.5px solid {INK}; border-radius: 999px; {FU(13, 17, 17)}; font-weight: 500; letter-spacing: 0.03em; color: {INK}; text-decoration: none; white-space: nowrap">ログイン</a>
+<a href="{LOGIN}" class="lp-btn" style="display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 0 max(12px, {U(27)}) {U(4)}; border-radius: 999px; background: {CORAL}; {FU(13, 19, 19)}; font-weight: 700; letter-spacing: 0.09em; color: #ffffff; text-decoration: none; white-space: nowrap">はじめる</a>
 </div>
 </div>
 </div>
 </header>'''
 
 LEFT = f'''<div class="lp-lc" style="position: relative; z-index: 1; min-width: 0; box-sizing: border-box; padding: {U(70)} 0 {U(52)} max(20px, {U(39)}); display: flex; flex-direction: column; align-items: flex-start">
-<h1 style="margin: 0 0 0 {U(2)}; font-family: {MIN}; font-weight: 700; font-size: clamp(34px, {U(72)}, 72px); line-height: 1.25; letter-spacing: 0; font-feature-settings: 'palt'; white-space: nowrap; color: {INK}">家族は、<br>思っているより<br><span style="position: relative; display: inline-block">つながっている。<svg viewBox="0 0 255 23" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 3.06em; top: 101%; width: 3.55em; height: 0.32em; overflow: visible"><path d="M0 18.5C40 4 100 -0.5 140 0C180 1 220 6 254 12L254 13.2C220 8.5 180 4.5 140 3.6C100 3.5 40 8 0 22.5Z" fill="#fdae90"/></svg></span></h1>
-<p class="lp-nw" style="margin: max(26px, {U(58)}) 0 0; font-family: {MARU}; font-weight: 500; font-size: clamp(15px, {U(20.8)}, 20.8px); line-height: 1.66; letter-spacing: 0.09em; color: #2f3d3e">親戚と家系図をつなぎ、写真や近況を分かち合う。<br>親や祖父母の写真とあなたの手紙を、まだ見ぬ子孫へ。</p>
-<a href="{LOGIN}" class="lp-btn" style="margin: max(22px, {U(45)}) 0 0 {U(-4)}; display: inline-flex; align-items: center; justify-content: center; gap: 0.65em; box-sizing: border-box; width: {U(490)}; min-width: min(300px, 100%); max-width: 100%; padding: max(10px, {U(16.5)}) 1em max(14px, {U(22.5)}) calc(1em + {U(6)}); border-radius: 999px; background: linear-gradient(180deg, #137270, #106b69); box-shadow: 0 {U(7)} {U(18)} rgba(16,107,105,0.26); font-family: {MARU}; font-weight: 700; font-size: clamp(16px, {U(26)}, 26px); line-height: 1.3; letter-spacing: 0.05em; color: #ffffff; text-decoration: none; white-space: nowrap">自分から、家系図をはじめる<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 1.15em; height: 1.15em; flex: none"><path d="M3 12h18M14.5 5.5l6.5 6.5-6.5 6.5"/></svg></a>
+<h1 style="margin: 0 0 0 {U(2)}; font-family: {MIN}; font-weight: 700; {FU(34, 72, 72)}; line-height: 1.25; letter-spacing: 0; font-feature-settings: 'palt'; white-space: nowrap; color: {INK}">家族は、<br>思っているより<br><span style="position: relative; display: inline-block">つながっている。<svg viewBox="0 0 255 23" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 3.06em; top: 101%; width: 3.55em; height: 0.32em; overflow: visible"><path d="M0 18.5C40 4 100 -0.5 140 0C180 1 220 6 254 12L254 13.2C220 8.5 180 4.5 140 3.6C100 3.5 40 8 0 22.5Z" fill="#fdae90"/></svg></span></h1>
+<p class="lp-nw" style="margin: max(26px, {U(58)}) 0 0; font-family: {MARU}; font-weight: 500; {FU(15, 21, 21)}; line-height: 1.66; letter-spacing: 0.08em; color: #2f3d3e">親戚と家系図をつなぎ、写真や近況を分かち合う。<br>親や祖父母の写真とあなたの手紙を、まだ見ぬ子孫へ。</p>
+<a href="{LOGIN}" class="lp-btn" style="margin: max(22px, {U(45)}) 0 0 {U(-4)}; display: inline-flex; align-items: center; justify-content: center; gap: 0.65em; box-sizing: border-box; width: {U(490)}; min-width: min(300px, 100%); max-width: 100%; padding: max(10px, {U(16.5)}) 1em max(14px, {U(22.5)}) calc(1em + {U(6)}); border-radius: 999px; background: linear-gradient(180deg, #137270, #106b69); box-shadow: 0 {U(7)} {U(18)} rgba(16,107,105,0.26); font-family: {MARU}; font-weight: 700; {FU(16, 26, 26)}; line-height: 1.3; letter-spacing: 0.05em; color: #ffffff; text-decoration: none; white-space: nowrap">自分から、家系図をはじめる<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 1.15em; height: 1.15em; flex: none"><path d="M3 12h18M14.5 5.5l6.5 6.5-6.5 6.5"/></svg></a>
 </div>'''
 
 STAGE = f'''<div style="position: relative; z-index: 1; min-width: 0; aspect-ratio: {W} / {H}; container-type: inline-size; font-family: {MARU}">
@@ -100,13 +114,13 @@ STAGE = f'''<div style="position: relative; z-index: 1; min-width: 0; aspect-rat
 {card('hiking_family', 1268, 257, 1514, 411, '山を歩く親戚の家族の写真（見本）')}
 {card('glasses_family', 981, 480, 1219, 633, '父と子と母の写真（見本）')}
 <div style="position: absolute; left: {px(684)}; top: {py(455)}; width: {pw(234)}; aspect-ratio: 234 / 189; box-sizing: border-box; border: {cq(8)} solid #fccda3; border-radius: {cq(22)}; overflow: hidden; background: #fccda3; box-shadow: 0 0 0 {cq(3)} rgba(255,255,255,0.85), 0 {cq(10)} {cq(26)} rgba(52,110,130,0.26)"><img src="{IMG}you.jpg" alt="あなたの写真（見本）" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; border-radius: {cq(14)}"></div>
-<div style="position: absolute; left: {px(743)}; top: {py(620)}; width: {pw(114)}; height: {ph(40)}; border-radius: 999px; background: #fdcfac; box-shadow: 0 0 0 {cq(2)} rgba(255,255,255,0.7), 0 {cq(3)} {cq(8)} rgba(120,70,40,0.16); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: max(10px, {cq(19)}); letter-spacing: 0.06em; color: {INK}; white-space: nowrap">あなた</div>
-<div style="position: absolute; left: {px(1222)}; top: {py(165)}; width: {pw(202)}; height: {ph(75)}; border-radius: {cq(28)}; background: #feeee4; box-shadow: 0 0 0 {cq(2)} rgba(255,255,255,0.6), 0 {cq(4)} {cq(12)} rgba(120,70,40,0.1); box-sizing: border-box; padding: {cq(7)} 0 0 {cq(6)}; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; font-size: max(10px, {cq(19.5)}); line-height: 1.45; letter-spacing: 0.02em; color: {INK}; white-space: nowrap">親戚の家系図と<br>つながりました</div>
+<div style="position: absolute; left: {px(743)}; top: {py(620)}; width: {pw(114)}; height: {ph(40)}; border-radius: 999px; background: #fdcfac; box-shadow: 0 0 0 {cq(2)} rgba(255,255,255,0.7), 0 {cq(3)} {cq(8)} rgba(120,70,40,0.16); display: flex; align-items: center; justify-content: center; font-weight: 700; {FS(19)}; letter-spacing: 0.06em; color: {INK}; white-space: nowrap">あなた</div>
+<div style="position: absolute; left: {px(1222)}; top: {py(165)}; width: {pw(202)}; height: {ph(75)}; border-radius: {cq(28)}; background: #feeee4; box-shadow: 0 0 0 {cq(2)} rgba(255,255,255,0.6), 0 {cq(4)} {cq(12)} rgba(120,70,40,0.1); box-sizing: border-box; padding: {cq(7)} 0 0 {cq(6)}; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; {FS(20)}; line-height: 1.45; letter-spacing: 0.015em; color: {INK}; white-space: nowrap">親戚の家系図と<br>つながりました</div>
 <div aria-hidden="true" style="position: absolute; left: {px(1332)}; top: {py(239)}; width: {pw(26)}; height: {ph(18)}; background: #feeee4; clip-path: polygon(0 0, 100% 0, 46% 100%)"></div>
 <svg viewBox="0 0 50 48" fill="none" stroke="#fb9f7c" stroke-width="3" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: {px(1398)}; top: {py(132)}; width: {pw(50)}; height: {ph(48)}"><path d="M4 5.3L6 19.7M24.7 10L17 24M40 22L27.3 32M46.3 39.3L34 42.7"/></svg>
 <svg viewBox="0 0 70 78" aria-hidden="true" style="position: absolute; left: {px(770)}; top: {py(700)}; width: {pw(70)}; height: {ph(78)}"><rect width="70" height="78" rx="3" fill="#f3d9c9"/><path d="M0 3L48 39L0 75Z" fill="#f8e3d6"/><path d="M0 3L48 39L0 75" fill="none" stroke="#eec3a8" stroke-width="1.5"/></svg>
 <div style="position: absolute; left: {px(822)}; top: {py(676)}; width: {pw(405)}; height: {ph(101)}; border-radius: {cq(2)}; background: #faf4ea; box-shadow: 0 {cq(3)} {cq(10)} rgba(70,90,90,0.2)">
-<span style="position: absolute; left: 8.4%; top: 23%; font-family: {PEN}; font-weight: 600; font-size: max(10px, {cq(22)}); line-height: 1.2; letter-spacing: 0.09em; color: #104249; white-space: nowrap; transform: rotate(-3.5deg); transform-origin: left center">未来の家族へ</span>
+<span style="position: absolute; left: 8.4%; top: 23%; font-family: {PEN}; font-weight: 600; {FS(22)}; line-height: 1.2; letter-spacing: 0.09em; color: #104249; white-space: nowrap; transform: rotate(-3.5deg); transform-origin: left center">未来の家族へ</span>
 <span aria-hidden="true" style="position: absolute; left: 7%; top: 53%; width: 36%; height: {cq(3)}; border-radius: {cq(2)}; background: #d6e3bf; transform: rotate(-2.5deg); transform-origin: left center"></span>
 <span aria-hidden="true" style="position: absolute; left: 7%; top: 60%; width: 35%; border-top: {cq(2)} dotted #b3bfbc"></span>
 <span aria-hidden="true" style="position: absolute; left: 7%; top: 72%; width: 35%; border-top: {cq(2)} dotted #b3bfbc"></span>
@@ -115,15 +129,15 @@ STAGE = f'''<div style="position: relative; z-index: 1; min-width: 0; aspect-rat
 </div>
 <div style="position: absolute; left: {px(1039)}; top: {py(665)}; width: {pw(98)}; aspect-ratio: 98 / 102; box-sizing: border-box; border: {cq(5)} solid #fbfaf6; background: #fbfaf6; box-shadow: 0 {cq(4)} {cq(12)} rgba(60,70,70,0.28); transform: rotate(-6deg)"><img src="{IMG}old_house.jpg" alt="古い家の写真（見本）" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover"></div>
 <div style="position: absolute; left: {px(1122)}; top: {py(675)}; width: {pw(105)}; aspect-ratio: 105 / 107; box-sizing: border-box; border: {cq(5)} solid #fbfaf6; background: #fbfaf6; box-shadow: 0 {cq(4)} {cq(12)} rgba(60,70,70,0.28); transform: rotate(4deg)"><img src="{IMG}old_kids.jpg" alt="子ども2人の古い写真（見本）" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover"></div>
-<p style="position: absolute; right: {pw(31)}; top: {py(738)}; margin: 0; font-size: max(10px, {cq(15.6)}); line-height: 1.3; letter-spacing: 0.04em; color: #2f6a73; white-space: nowrap">家系図のイメージ</p>
+<p style="position: absolute; right: {pw(31)}; top: {py(738)}; margin: 0; {FS(16)}; line-height: 1.3; letter-spacing: 0.04em; color: #2f6a73; white-space: nowrap">家系図のイメージ</p>
 </div>'''
 
 TILES = f'''<section style="background: #ffffff">
 <div style="{WRAP}">
 <div class="lp-tiles" style="padding-top: {U(4)}">
-{tile(1, 'tile1', 'lp-tree', '1088 / 468', '桜の下で食卓を囲む親戚の写真（見本）', '親戚と出会う', ICON_PEOPLE, 2.94, 42.3, 4.01)}
-{tile(2, 'tile2', 'lp-photos', '998 / 468', 'アルバムを見る祖母と孫の写真（見本）', '写真を受け継ぐ', ICON_PHOTO, 2.2, 48.5, 4.37)}
-{tile(3, 'tile3', 'lp-message', '974 / 468', 'ビデオ通話で手を振る女性の写真（見本）', '想いを届ける', ICON_PLANE, 2.87, 46.6, 4.48)}
+{tile(1, 'tile1', 'lp-tree', '1088 / 468', '桜の下で食卓を囲む親戚の写真（見本）', '親戚と出会う', ICON_PEOPLE, 2.94, 42.3, 4.049, 0.075)}
+{tile(2, 'tile2', 'lp-photos', '998 / 468', 'アルバムを見る祖母と孫の写真（見本）', '写真を受け継ぐ', ICON_PHOTO, 2.2, 48.5, 4.214, 0.085)}
+{tile(3, 'tile3', 'lp-message', '974 / 468', 'ビデオ通話で手を振る女性の写真（見本）', '想いを届ける', ICON_PLANE, 2.87, 46.6, 4.317, 0.08)}
 </div>
 </div>
 </section>'''
@@ -131,7 +145,7 @@ TILES = f'''<section style="background: #ffffff">
 # いちばん下の小さい字。今できることと、これから作ることを、うそのないように書く。
 FOOTER = f'''<footer style="background: #ffffff; font-family: {MARU}">
 <div style="{WRAP}">
-<p id="lp-note" style="margin: 0; max-width: 62em; padding: 18px max(16px, {U(39)}) 28px; font-size: 13.5px; line-height: 1.8; letter-spacing: 0.03em; color: #4a5f61">Familetter（ファミレター）は、いま、試しの版です。自分と親戚の登録、写真、家系図、日誌、子孫へのメッセージを残すことは、いま使えます。親戚の家系図とつながること、親戚どうしでメッセージを送りあうこと、子孫へのメッセージを決めた日に届けることは、これから作ります。</p>
+<p id="lp-note" style="margin: 0; max-width: 62em; padding: 18px max(16px, {U(39)}) 28px; font-size: 14px; line-height: 1.8; letter-spacing: 0.03em; color: #4a5f61">Familetter（ファミレター）は、いま、試しの版です。自分と親戚の登録、写真、家系図、日誌、子孫へのメッセージを残すことは、いま使えます。親戚の家系図とつながること、親戚どうしでメッセージを送りあうこと、子孫へのメッセージを決めた日に届けることは、これから作ります。</p>
 </div>
 </footer>'''
 
