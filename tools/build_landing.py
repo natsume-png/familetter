@@ -145,7 +145,7 @@ TILES = f'''<section style="background: #ffffff">
 # いちばん下の小さい字。今できることと、これから作ることを、うそのないように書く。
 FOOTER = f'''<footer style="background: #ffffff; font-family: {MARU}">
 <div style="{WRAP}">
-<p id="lp-note" style="margin: 0; max-width: 62em; padding: 18px max(16px, {U(39)}) 28px; font-size: 14px; line-height: 1.8; letter-spacing: 0.03em; color: #4a5f61">Familetter（ファミレター）は、いま、試しの版です。自分と親戚の登録、写真、家系図、日誌、子孫へのメッセージを残すことは、いま使えます。親戚の家系図とつながること、親戚どうしでメッセージを送りあうこと、子孫へのメッセージを決めた日に届けることは、これから作ります。</p>
+<p id="lp-note" style="margin: 0; max-width: 62em; padding: 18px max(16px, {U(39)}) 28px; font-size: 14px; line-height: 1.8; letter-spacing: 0.03em; color: #4a5f61">Familetter（ファミレター）は、いま、試しの版です。自分と親戚の登録、写真、家系図、日誌、子孫へのメッセージを残すことは、いま使えます。親戚の家系図とつながること、親戚どうしでメッセージを送りあうこと、残したメッセージを相手が読めるようにすることは、これから作ります。</p>
 </div>
 </footer>'''
 

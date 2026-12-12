@@ -145,7 +145,7 @@ html[data-view="landing"] body{background:#fff}
 </section>
 <footer style="background: #ffffff; font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif">
 <div style="max-width: 1536px; margin: 0 auto; container-type: inline-size; container-name: lpw">
-<p id="lp-note" style="margin: 0; max-width: 62em; padding: 18px max(16px, calc(var(--u) * 2.539)) 28px; font-size: 14px; line-height: 1.8; letter-spacing: 0.03em; color: #4a5f61">Familetter（ファミレター）は、いま、試しの版です。自分と親戚の登録、写真、家系図、日誌、子孫へのメッセージを残すことは、いま使えます。親戚の家系図とつながること、親戚どうしでメッセージを送りあうこと、子孫へのメッセージを決めた日に届けることは、これから作ります。</p>
+<p id="lp-note" style="margin: 0; max-width: 62em; padding: 18px max(16px, calc(var(--u) * 2.539)) 28px; font-size: 14px; line-height: 1.8; letter-spacing: 0.03em; color: #4a5f61">Familetter（ファミレター）は、いま、試しの版です。自分と親戚の登録、写真、家系図、日誌、子孫へのメッセージを残すことは、いま使えます。親戚の家系図とつながること、親戚どうしでメッセージを送りあうこと、残したメッセージを相手が読めるようにすることは、これから作ります。</p>
 </div>
 </footer>
 </div>
@@ -241,11 +241,40 @@ button.pcard:hover{border-color:var(--ai)}
 #detail h3{font-size:13px;color:var(--sub);margin:16px 0 6px;font-weight:700}
 #detail .hint{font-size:13px;color:var(--sub);margin:6px 0 0}
 </style>
+<style>
+.canvas path.div{stroke-dasharray:7 5}
+.canvas text.xm{font-size:20px;font-weight:700;fill:var(--sub);text-anchor:middle;dominant-baseline:central;font-family:var(--body)}
+.lockchip{position:absolute;top:-9px;left:8px;font-size:11px;font-weight:700;line-height:17px;padding:0 6px;border-radius:3px;background:#4a3f5c;color:#fff}
+.legend{border-top:1px solid var(--line);padding:10px 16px;font-size:13.5px;color:var(--sub)}
+.legend p{margin:2px 0}
+.treetools{margin:0 0 12px}
+#flash{border-left:5px solid var(--ai);color:var(--ink);font-size:15px}
+.secret-b{display:inline-block;margin:6px 0 0;padding:2px 8px;border-radius:3px;background:#4a3f5c;color:#fff;font-size:13px;font-weight:700}
+.sprow{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:10px 0}
+.sprow .nm{white-space:normal;font-size:15px}
+.flabel{font-size:14px;font-weight:700}
+fieldset.kind{border:0;padding:0;margin:14px 0}
+fieldset.kind legend{font-size:14px;font-weight:700;padding:0;margin-bottom:6px}
+label.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:6px;margin:6px 0;background:var(--card);cursor:pointer}
+label.opt input{width:20px;height:20px;flex:none;margin-top:2px}
+label.opt b{display:block;font-size:15px}
+label.opt small{display:block;color:var(--sub);font-size:13px;font-weight:400}
+.entry .when{font-size:13.5px;color:var(--ai);font-weight:700;margin:2px 0}
+.krows{display:grid;gap:12px;margin:12px 0}
+.kcard{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--paper)}
+.kcard h3{margin:0;font-size:15px}
+.kcard .field{margin:6px 0}
+.kai{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:10px 0;background:var(--ai-soft)}
+.kai h3{margin:0 0 4px;font-size:15px}
+.sheet .small{font-size:13.5px;color:var(--sub)}
+</style>
 <main>
 <section id="tab-tree">
+  <div id="flash" class="notice quiet" role="status" hidden></div>
   <div id="notices"></div>
+  <div id="treetools" class="btns treetools" hidden></div>
   <div class="work">
-    <div class="treebox"><div id="tree" class="treescroll"><div class="empty"><p>読みこんでいます…</p></div></div><div id="loose" class="loose" hidden></div></div>
+    <div class="treebox"><div id="tree" class="treescroll"><div class="empty"><p>読みこんでいます…</p></div></div><div id="loose" class="loose" hidden></div><div id="legend" class="legend" hidden></div></div>
     <aside id="detail" aria-live="polite"><p class="hint">家系図の人を押すと、ここに、その人のことが出ます。</p></aside>
   </div>
 </section>
@@ -297,11 +326,15 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
     <h3 class="sec">メッセージを書く</h3>
     <div class="field"><label for="l-to">だれに届けますか</label><select id="l-to"></select></div>
     <div class="field" id="l-name-box" hidden><label for="l-name">届ける人の名前や続柄</label><input type="text" id="l-name" placeholder="例：息子の、最初の子ども"></div>
-    <div class="field"><label for="l-date">いつ届けますか</label><input type="date" id="l-date" style="max-width:12em"></div>
+    <fieldset class="field kind"><legend>いつから読めるようにしますか</legend>
+      <label class="opt"><input type="radio" name="l-kind" id="l-kind-now" value="now" checked><span><b>今から読めるメッセージ</b><small>あなたが生きているうちから、相手が読めます。</small></span></label>
+      <label class="opt"><input type="radio" name="l-kind" id="l-kind-later" value="later"><span><b>あと何年後かに公開するメッセージ</b><small>決めた年がくるまで、相手は読めません。あなたは、いつでも読めます。</small></span></label>
+      <div id="l-later" class="field" hidden><label for="l-years">何年後に公開しますか</label><select id="l-years"></select><p class="small" id="l-when"></p></div>
+    </fieldset>
     <div class="field"><label for="l-text">メッセージ</label><textarea id="l-text" placeholder="例：二十歳、おめでとう。あなたが生まれる前に、このメッセージを書いています。"></textarea></div>
     <p class="err" id="l-err"></p>
     <button class="btn main" id="l-add" type="button">このメッセージを残す</button>
-    <p class="small">この試しの版では、メッセージを残すところまでできます。決めた日に相手へ届ける仕組みは、これから作ります。</p>
+    <p class="small">この試しの版では、メッセージを残すところまでできます。相手が読めるようにする仕組みは、これから作ります。</p>
     <h3 class="sec">記録の面倒を見る親戚</h3>
     <p>あなたが亡くなったあとに、あなたの記録を見守る親戚を、1人決めておけます。メッセージを届ける相手が会員でない時は、この親戚に知らせます。</p>
     <div class="field"><label for="l-keeper">記録の面倒を見る親戚</label><select id="l-keeper"></select></div>
@@ -334,8 +367,8 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
     <h2>この試しの版でできること</h2>
     <p>これは、Familetterの本番の置き場所で動く、最初の試しの版です。あなたが登録した内容は、日本（東京）の置き場所に保存されます。あなたが登録した内容は、あなたがログインした時だけ見られます。ほかの会員と、会員でない人は、見られません。Familetterを運営する会社の係の人は、故障を直す時などに、保存された内容を見ることができます。</p>
     <table class="can">
-      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。日誌を残す。子孫へのメッセージを残す。</td></tr>
-      <tr><th>まだできない</th><td>親戚の家系図とつながること。子孫へのメッセージを、決めた日に相手へ届けること。自分のページを、グーグルの検索に出すこと。この3つは、これから作ります。</td></tr>
+      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する（名前だけでも登録できる）。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。配偶者を何人でも登録する（2人目の配偶者、離婚した人、同性の配偶者など）。親がわからないところに「×」の印を付ける。家系図の人に、秘密の印を付ける。戸籍を見ながら、家系図にまとめて入れる。日誌を残す。今から読めるメッセージと、あと何年後かに公開するメッセージを残す。</td></tr>
+      <tr><th>まだできない</th><td>親戚の家系図とつながること（2人が別々に登録した同じ人を、1人にまとめること）。親戚どうしで、メッセージを送りあうこと。残したメッセージを、相手が読めるようにすること。戸籍の写真を読んで、自動で書き写すこと。自分のページを、グーグルの検索に出すこと。秘密の印は、親戚の家系図とつながる仕組みができた時に、ほかの親戚に見せないために使います。</td></tr>
     </table>
   </div>
 </section>
@@ -440,6 +473,12 @@ const userName=u=>{const r=selfRec(u);return r?r.name:(u==='me'?'あなた':'い
 /* 名前に「さん」を付ける。本人をまだ登録していない時は「あなた」のまま */
 const san=u=>selfRec(u)?userName(u)+'さん':userName(u);
 const own=u=>Object.values(S.people).filter(p=>p.owner===u);
+/* 配偶者との関係。m＝結婚している、d＝離婚した、w＝死別した、u＝結婚はしていない。人の記録の sp に、相手ごとに入れる */
+const SPST={m:'結婚している',d:'離婚した',w:'死別した',u:'結婚はしていない'};
+const spSt=(a,b)=>{const r=S.people[a];return (r&&r.sp&&r.sp[b])||'m';};
+const spWord=(sex,st)=>st==='u'?'パートナー':(st==='d'?'元の':'')+pick(sex,'夫','妻','配偶者');
+let flashT=null;
+function flashMsg(t){const f=$('#flash');if(!f)return;f.textContent=t||'';f.hidden=!t;clearTimeout(flashT);if(t)flashT=setTimeout(()=>{f.hidden=true;},12000);}
 
 function banner(t){const b=$('#banner');b.hidden=!t;b.textContent=t||'';}
 function fail(e){banner('保存できませんでした。もう一度ためしてください。（'+((e&&e.code)||'原因不明')+'）');}
@@ -471,11 +510,11 @@ function buildGraph(u,merged){
     if(S.people[rb].owner===u)uf[ra]=rb;else uf[rb]=ra;});
   const nodes=new Map();
   ids.forEach(id=>{const c=find(id);
-    if(!nodes.has(c))nodes.set(c,{id:c,rec:S.people[c],ids:[],owners:new Set(),parents:new Set(),spouses:new Set(),children:new Set()});
+    if(!nodes.has(c))nodes.set(c,{id:c,rec:S.people[c],ids:[],owners:new Set(),parents:new Set(),spouses:new Set(),children:new Set(),spSt:new Map()});
     const n=nodes.get(c);n.ids.push(id);n.owners.add(S.people[id].owner);});
   ids.forEach(id=>{const c=find(id),n=nodes.get(c),r=S.people[id];
     (r.parents||[]).forEach(p=>{if(uf[p]){const pc=find(p);if(pc!==c)n.parents.add(pc);}});
-    (r.spouses||[]).forEach(s=>{if(uf[s]){const sc=find(s);if(sc!==c){n.spouses.add(sc);nodes.get(sc).spouses.add(c);}}});});
+    (r.spouses||[]).forEach(s=>{if(uf[s]){const sc=find(s);if(sc!==c){n.spouses.add(sc);nodes.get(sc).spouses.add(c);const st=(r.sp&&r.sp[s])||'m';n.spSt.set(sc,st);if(!nodes.get(sc).spSt.has(c))nodes.get(sc).spSt.set(c,st);}}});});
   nodes.forEach(n=>n.parents.forEach(p=>nodes.get(p).children.add(n.id)));
   const sr=(S.meta.self||{})[u];
   return {nodes:nodes,self:sr&&uf[sr]?find(sr):null,find:x=>uf[x]?find(x):null,viewer:u};
@@ -506,10 +545,13 @@ function relLabel(g,x){
   const s=g.self;if(!s||!g.nodes.has(s))return '';
   if(x===s)return '本人';
   const n=g.nodes.get(x),sex=n.rec.sex;
+  const st=(a,b)=>g.nodes.get(a).spSt.get(b)||'m';
   let b=blood(g,s,x);if(b)return bloodName(b[0],b[1],sex);
-  if(g.nodes.get(s).spouses.has(x))return pick(sex,'夫','妻','配偶者');
-  for(const sp of n.spouses){b=blood(g,s,sp);if(b)return bloodName(b[0],b[1],g.nodes.get(sp).rec.sex)+'の'+pick(sex,'夫','妻','配偶者');}
-  for(const sp of g.nodes.get(s).spouses){b=blood(g,sp,x);if(b)return '配偶者の'+bloodName(b[0],b[1],sex);}
+  if(g.nodes.get(s).spouses.has(x))return spWord(sex,st(s,x));
+  for(const sp of n.spouses){b=blood(g,s,sp);if(b)return bloodName(b[0],b[1],g.nodes.get(sp).rec.sex)+'の'+spWord(sex,st(sp,x));}
+  for(const sp of g.nodes.get(s).spouses){const w=spWord(g.nodes.get(sp).rec.sex,st(s,sp));
+    b=blood(g,sp,x);if(b)return w+'の'+bloodName(b[0],b[1],sex);
+    if(g.nodes.get(sp).spouses.has(x))return w+'の'+spWord(sex,st(sp,x));}
   return '親戚';
 }
 function years(r){
@@ -533,15 +575,30 @@ function layout(g,focus){
   const inRow=(set,r)=>Array.from(set).filter(i=>gen.has(i)&&rowOf(i)===r);
   const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
   const ix=new Map();rows.forEach(r=>r.forEach((id,i)=>ix.set(id,i)));
+  /* 結婚でつながる人たち（配偶者が2人いる人など）を、となり合うように並べる。並べ方を全部ためして、となり合う2人がいちばん多い並べ方を選ぶ */
+  function arrange(cl,pos0){
+    const byPos=cl.slice().sort((a,b)=>pos0.get(a)-pos0.get(b));
+    if(cl.length<=2||cl.length>7)return byPos;
+    const rank=new Map(byPos.map((id,i)=>[id,i])),sp=(a,b)=>N.get(a).spouses.has(b);
+    let best=byPos,bs=-1,bc=Infinity;
+    (function perm(a,k){
+      if(k===a.length){let s=0,c=0;for(let i=0;i<a.length;i++){if(i&&sp(a[i-1],a[i]))s++;c+=Math.abs(rank.get(a[i])-i);}
+        if(s>bs||(s===bs&&c<bc)){bs=s;bc=c;best=a.slice();}return;}
+      for(let i=k;i<a.length;i++){let t=a[k];a[k]=a[i];a[i]=t;perm(a,k+1);t=a[k];a[k]=a[i];a[i]=t;}
+    })(byPos.slice(),0);
+    return best;
+  }
   function reorder(r,dir){
     const row=rows[r],key=new Map(),real=new Set();let last=-1,k=0;
     row.forEach(id=>{const n=N.get(id);const nb=inRow(dir<0?n.parents:n.children,r+dir);
       if(nb.length){last=mean(nb.map(i=>ix.get(i)));k=0;key.set(id,last);real.add(id);}else{k++;key.set(id,last+k*0.001);}});
     if(dir<0){const adj=new Map();row.forEach(id=>{if(!real.has(id))return;inRow(N.get(id).spouses,r).forEach(s=>{if(real.has(s)&&key.get(s)!==key.get(id))adj.set(id,key.get(s)>key.get(id)?0.3:-0.3);});});adj.forEach((d,id)=>key.set(id,key.get(id)+d));}
     const sorted=row.map((id,i)=>[id,i]).sort((a,b)=>key.get(a[0])-key.get(b[0])||a[1]-b[1]).map(a=>a[0]);
+    const pos0=new Map(sorted.map((id,i)=>[id,i]));
     const out=[],done=new Set();
-    sorted.forEach(id=>{if(done.has(id))return;out.push(id);done.add(id);
-      inRow(N.get(id).spouses,r).forEach(s=>{if(!done.has(s)){out.push(s);done.add(s);}});});
+    sorted.forEach(id=>{if(done.has(id))return;const cl=[],st=[id];done.add(id);
+      while(st.length){const x=st.pop();cl.push(x);inRow(N.get(x).spouses,r).forEach(s=>{if(!done.has(s)){done.add(s);st.push(s);}});}
+      arrange(cl,pos0).forEach(x=>out.push(x));});
     rows[r]=out;out.forEach((id,i)=>ix.set(id,i));
   }
   for(let it=0;it<4;it++){
@@ -553,7 +610,13 @@ function layout(g,focus){
     for(let i=row.length-2;i>=0;i--)if(!want.has(row[i])&&want.has(row[i+1])&&N.get(row[i]).spouses.has(row[i+1]))want.set(row[i],want.get(row[i+1])-STEP);
     for(let i=1;i<row.length;i++)if(!want.has(row[i])&&want.has(row[i-1])&&N.get(row[i]).spouses.has(row[i-1]))want.set(row[i],want.get(row[i-1])+STEP);
   }
-  function shove(r,want){let prev=-Infinity;rows[r].forEach(id=>{const w=want.has(id)?want.get(id):X.get(id);const v=Math.max(w,prev+STEP);X.set(id,v);prev=v;});}
+  function shove(r,want){let prev=-Infinity;rows[r].forEach(id=>{const w=want.has(id)?want.get(id):X.get(id);const v=Math.max(w,prev+STEP);X.set(id,v);prev=v;});compact(r);}
+  /* となりに並んだ配偶者どうしのあいだが空いた時は、つめる。動かさないのは、上の段に親がいる人（いなければ、まん中の人） */
+  function compact(r){const row=rows[r];let i=0;
+    while(i<row.length){let j=i;while(j+1<row.length&&N.get(row[j]).spouses.has(row[j+1]))j++;
+      if(j>i){const ch=row.slice(i,j+1);let a=ch.findIndex(id=>inRow(N.get(id).parents,r-1).length);if(a<0)a=Math.floor(ch.length/2);
+        const ax=X.get(ch[a]);ch.forEach((id,k)=>X.set(id,ax+(k-a)*STEP));}
+      i=j+1;}}
   function families(r){const fam=new Map();
     rows[r].forEach(id=>{const ps=inRow(N.get(id).parents,r-1);if(!ps.length)return;const k=ps.slice().sort().join('|');
       if(!fam.has(k))fam.set(k,{ps:ps,kids:[]});fam.get(k).kids.push(id);});
@@ -573,25 +636,38 @@ function layout(g,focus){
     for(let r=1;r<rows.length;r++)down(r);
   }
   let minX=Infinity,maxX=-Infinity;X.forEach(v=>{if(v<minX)minX=v;if(v>maxX)maxX=v;});
-  const pos=new Map();rows.forEach((row,r)=>row.forEach(id=>pos.set(id,{x:X.get(id)-minX+12,y:r*ROWH+12})));
-  /* 線 */
-  const paths=[],seen=new Set();
-  const marry=(a,b,dbl)=>{const k=[a,b].sort().join('|');if(seen.has(k))return;seen.add(k);
+  /* 親がわからない（「×」の印の）人で、親がだれも登録されていない人は、カードの上に「×」を描く。いちばん上の段にいる時は、上に場所を空ける */
+  const xTop=id=>!!N.get(id).rec.px&&N.get(id).parents.size===0;
+  const top=(rows[0]||[]).some(xTop)?32:0;
+  const pos=new Map();rows.forEach((row,r)=>row.forEach(id=>pos.set(id,{x:X.get(id)-minX+12,y:r*ROWH+12+top})));
+  /* 線。結婚している2人と死別した2人は二重線、離婚した2人は点線の二重線、結婚していない2人は1本の線。間に別の人がいる2人は、カードの上で結ぶ */
+  const solid=[],dash=[],marks=[],seen=new Set();
+  const stOf=(a,b)=>N.get(a).spouses.has(b)?(N.get(a).spSt.get(b)||'m'):'u';
+  const between=(a,b)=>{const pa=pos.get(a),pb=pos.get(b),lo=Math.min(pa.x,pb.x),hi=Math.max(pa.x,pb.x);
+    return rows[rowOf(a)].some(id=>id!==a&&id!==b&&pos.get(id).x>lo&&pos.get(id).x<hi);};
+  const marry=(a,b)=>{const k=[a,b].sort().join('|');if(seen.has(k))return;seen.add(k);
     const pa=pos.get(a),pb=pos.get(b);if(!pa||!pb||pa.y!==pb.y)return;
-    const L=pa.x<pb.x?pa:pb,R=pa.x<pb.x?pb:pa,y=L.y+H/2;
-    if(dbl){paths.push('M'+(L.x+W)+' '+(y-3)+'H'+R.x);paths.push('M'+(L.x+W)+' '+(y+3)+'H'+R.x);}
-    else paths.push('M'+(L.x+W)+' '+y+'H'+R.x);};
-  pos.forEach((p,id)=>N.get(id).spouses.forEach(s=>marry(id,s,true)));
+    const L=pa.x<pb.x?pa:pb,R=pa.x<pb.x?pb:pa,st=stOf(a,b),P=st==='d'?dash:solid;
+    if(between(a,b)){P.push('M'+(L.x+W*0.75)+' '+L.y+'V'+(L.y-14)+'H'+(R.x+W*0.25)+'V'+R.y);return;}
+    const y=L.y+H/2;
+    if(st==='u')P.push('M'+(L.x+W)+' '+y+'H'+R.x);
+    else{P.push('M'+(L.x+W)+' '+(y-3)+'H'+R.x);P.push('M'+(L.x+W)+' '+(y+3)+'H'+R.x);}};
+  pos.forEach((p,id)=>N.get(id).spouses.forEach(s=>marry(id,s)));
   for(let r=1;r<rows.length;r++)families(r).forEach((f,fi)=>{
-    const ps=f.ps.slice().sort((a,b)=>pos.get(a).x-pos.get(b).x);let jx,jy;
-    if(ps.length>=2){marry(ps[0],ps[1],false);jx=(pos.get(ps[0]).x+pos.get(ps[1]).x)/2+W/2;jy=pos.get(ps[0]).y+H/2;}
-    else{jx=pos.get(ps[0]).x+W/2;jy=pos.get(ps[0]).y+H;}
-    const bus=pos.get(ps[0]).y+H+22+(fi%3)*10;
-    paths.push('M'+jx+' '+jy+'V'+bus);
-    f.kids.forEach(k=>{const p=pos.get(k);paths.push('M'+jx+' '+bus+'H'+(p.x+W/2)+'V'+p.y);});
+    const ps=f.ps.slice().sort((a,b)=>pos.get(a).x-pos.get(b).x),a=pos.get(ps[0]);let jx,jy;
+    if(ps.length>=2){const b=pos.get(ps[1]);marry(ps[0],ps[1]);jx=(a.x+b.x)/2+W/2;
+      if(between(ps[0],ps[1])){jy=a.y+H+10;solid.push('M'+(a.x+W/2)+' '+(a.y+H)+'V'+jy+'H'+(b.x+W/2)+'V'+(b.y+H));}
+      else jy=a.y+H/2;}
+    else{jx=a.x+W/2;jy=a.y+H;
+      /* 親が1人だけ登録されていて、もう1人の親がわからない子がいる時は、線の横に「×」を描く */
+      if(f.kids.some(k=>N.get(k).rec.px)){solid.push('M'+jx+' '+(jy+8)+'H'+(jx+15));marks.push({x:jx+24,y:jy+8});}}
+    const bus=a.y+H+22+(fi%3)*10;
+    solid.push('M'+jx+' '+jy+'V'+bus);
+    f.kids.forEach(k=>{const p=pos.get(k);solid.push('M'+jx+' '+bus+'H'+(p.x+W/2)+'V'+p.y);});
   });
+  pos.forEach((p,id)=>{if(xTop(id)){solid.push('M'+(p.x+W/2)+' '+p.y+'V'+(p.y-12));marks.push({x:p.x+W/2,y:p.y-23});}});
   const loose=[];N.forEach((n,id)=>{if(!pos.has(id))loose.push(id);});
-  return {pos:pos,paths:paths,loose:loose,w:maxX-minX+W+24,h:rows.length*ROWH-70+24};
+  return {pos:pos,solid:solid,dash:dash,marks:marks,loose:loose,w:maxX-minX+W+24,h:rows.length*ROWH-70+24+top};
 }
 function avatar(rec,cls){
   const a=el('div',{class:'av'+(cls?' '+cls:'')});
@@ -602,21 +678,33 @@ function avatar(rec,cls){
 function drawTree(box,g,focus,opt){
   opt=opt||{};box.textContent='';
   const L=layout(g,focus);if(!L)return null;
+  const NS='http://www.w3.org/2000/svg';
   const cv=el('div',{class:'canvas',style:'width:'+L.w+'px;height:'+L.h+'px'});
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const svg=document.createElementNS(NS,'svg');
   svg.setAttribute('width',L.w);svg.setAttribute('height',L.h);svg.setAttribute('aria-hidden','true');
-  const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',L.paths.join(''));svg.append(p);cv.append(svg);
+  const path=(d,cls)=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);if(cls)p.setAttribute('class',cls);svg.append(p);};
+  path(L.solid.join(''));if(L.dash.length)path(L.dash.join(''),'div');
+  L.marks.forEach(m=>{const t=document.createElementNS(NS,'text');t.setAttribute('x',m.x);t.setAttribute('y',m.y);t.setAttribute('class','xm');t.textContent='×';svg.append(t);});
+  cv.append(svg);
+  const sec=secretSet(g);
   L.pos.forEach((xy,id)=>{const n=g.nodes.get(id),r=n.rec;
     let cls='pcard';if(r.dead)cls+=' dead';if(!n.owners.has(g.viewer))cls+=' other';
     if(opt.selected===id)cls+=' sel';if(opt.hit&&n.ids.some(i=>opt.hit.has(i)))cls+=' hit';
     const sub=[relLabel(g,id),years(r)].filter(Boolean).join('・');
     const c=el(opt.onPick?'button':'div',{class:cls,style:'left:'+xy.x+'px;top:'+xy.y+'px',type:opt.onPick?'button':null,'data-id':id},
       avatar(r),el('div',{class:'tx'},el('div',{class:'nm',text:r.name||'（名前なし）'}),el('div',{class:'sb',text:sub})),
-      id===g.self?el('span',{class:'seal',text:'本人','aria-hidden':'true'}):null);
+      id===g.self?el('span',{class:'seal',text:'本人','aria-hidden':'true'}):null,
+      sec.has(id)?el('span',{class:'lockchip',text:'秘密'}):null);
     if(opt.onPick)c.addEventListener('click',()=>opt.onPick(id));
     cv.append(c);});
-  box.append(cv);return L;
+  box.append(cv);L.secret=sec;return L;
 }
+/* 秘密の印。秘密にした人と、その子どもや孫 */
+function secretSet(g){const s=new Set(),q=[];g.nodes.forEach((n,id)=>{if(n.rec.secret){s.add(id);q.push(id);}});
+  while(q.length){const x=q.shift();g.nodes.get(x).children.forEach(c=>{if(!s.has(c)){s.add(c);q.push(c);}});}return s;}
+/* id を秘密にしている元の人（id 自身か、id のいちばん近い先祖） */
+function secretRoot(g,id){const n=g.nodes.get(id);if(!n)return null;if(n.rec.secret)return id;
+  let best=null;ancestors(g,id).forEach((d,a)=>{if(a!==id&&g.nodes.get(a).rec.secret&&(!best||d<best[1]))best=[a,d];});return best?best[0]:null;}
 
 /* ---------- 同じ人をさがす・思い出を見せ合う ---------- */
 function candidates(u,v){
@@ -762,7 +850,9 @@ function renderNotices(){
   }
 }
 function renderTree(){
-  const box=$('#tree'),lo=$('#loose');lo.hidden=true;lo.textContent='';
+  const box=$('#tree'),lo=$('#loose'),lg=$('#legend'),tl=$('#treetools');lo.hidden=true;lo.textContent='';lg.hidden=true;lg.textContent='';tl.textContent='';
+  tl.hidden=!selfRec(viewer);
+  if(selfRec(viewer))tl.append(el('button',{class:'btn',type:'button',id:'k-open',text:'戸籍を見ながら、家系図にまとめて入れる',onclick:openKoseki}));
   if(!selfRec(viewer)){
     box.textContent='';
     if(viewer==='me'){
@@ -787,6 +877,13 @@ function renderTree(){
   else{box.scrollLeft=sc;box.scrollTop=st;}
   if(L&&L.loose.length){lo.hidden=false;lo.append('家系図に、まだつながっていない人：',
     L.loose.map(id=>el('button',{class:'btn',type:'button',text:g.nodes.get(id).rec.name,onclick:()=>{selected=id;render();}})));}
+  /* 家系図の印の説明。家系図にある印だけを書く */
+  if(L){const t=[];let un=false;g.nodes.forEach(n=>n.spSt.forEach(v=>{if(v==='u')un=true;}));
+    if(L.marks.length)t.push('「×」は、その人の親が、わからないという印です。');
+    if(L.secret&&L.secret.size)t.push('「秘密」の札は、秘密にしている人と、その子どもや孫です。');
+    if(L.dash.length)t.push('点線の二重線は、離婚した2人です。');
+    if(un)t.push('1本の線は、結婚していない2人です。');
+    if(t.length){lg.hidden=false;t.forEach(x=>lg.append(el('p',{text:x})));}}
 }
 function renderDetail(){
   const box=$('#detail');box.textContent='';
@@ -796,10 +893,14 @@ function renderDetail(){
   box.append(avatar(r,'big'));
   const pr=photoRow(r,mine);if(pr)box.append(pr);
   box.append(el('h2',{text:r.name}));if(r.kana)box.append(el('div',{class:'yomi',text:r.kana}));
+  const sr=secretRoot(g,selected);
+  if(sr)box.append(el('p',{class:'secret-b',text:sr===selected?'この人は、秘密にしています。':'「'+g.nodes.get(sr).rec.name+'」さんを秘密にしているので、この人も秘密です。'}));
   const dl=el('dl');const add=(k,v)=>{if(v)dl.append(el('dt',{text:k}),el('dd',{text:v}));};
   add('続柄',relLabel(g,selected));add('性別',r.sex==='m'?'男':r.sex==='f'?'女':'');
   add('生まれた年',r.by?r.by+'年':'');if(r.dead)add('亡くなった年',r.dy?r.dy+'年':'亡くなっている（年は未登録）');
   add('出身地・住んだ所',r.place);
+  const sps=(r.spouses||[]).map(i=>S.people[i]).filter(Boolean);
+  add('配偶者',sps.map((s,i)=>(sps.length>1?(i+1)+'人目　':'')+s.name+'（'+SPST[spSt(r.id,s.id)]+'）').join('\n'));
   add('登録した人',n.owners.size>1?'あなたと'+userName(other(viewer))+'さんの両方':mine?'あなた':userName(r.owner)+'さん');
   box.append(dl);
   const memos=(n.ids.length>1?n.ids.map(i=>S.people[i]):[r]).filter(x=>x&&x.memo);
@@ -808,14 +909,29 @@ function renderDetail(){
   if(!mine){box.append(el('p',{class:'hint',text:'この人は、'+userName(r.owner)+'さんが登録した人です。直せるのは、'+userName(r.owner)+'さんだけです。'}));return;}
   const ps=(r.parents||[]).map(i=>S.people[i]).filter(Boolean);
   const hasF=ps.some(p=>p.sex==='m'),hasM=ps.some(p=>p.sex==='f'),full=ps.length>=2;
+  const B=(t,f,dis)=>el('button',{class:'btn',type:'button',text:t,disabled:!!dis,onclick:f});
   box.append(el('h3',{text:'この人の親戚を足す'}),el('div',{class:'btns'},
-    !full&&!hasF?el('button',{class:'btn',type:'button',text:'父を足す'+parentTag(g,selected,'m'),onclick:()=>openForm('father',r.id)}):null,
-    !full&&!hasM?el('button',{class:'btn',type:'button',text:'母を足す'+parentTag(g,selected,'f'),onclick:()=>openForm('mother',r.id)}):null,
-    el('button',{class:'btn',type:'button',text:'配偶者を足す',onclick:()=>openForm('spouse',r.id)}),
-    el('button',{class:'btn',type:'button',text:'子を足す',onclick:()=>openForm('child',r.id)}),
-    el('button',{class:'btn',type:'button',text:'兄弟姉妹を足す',disabled:!ps.length,onclick:()=>openForm('sibling',r.id)})));
+    full?null:B((hasF?'父をもう1人足す':'父を足す')+parentTag(g,selected,'m'),()=>openForm('father',r.id)),
+    full?null:B((hasM?'母をもう1人足す':'母を足す')+parentTag(g,selected,'f'),()=>openForm('mother',r.id)),
+    B(sps.length?(sps.length+1)+'人目の配偶者を足す':'配偶者を足す',()=>openForm('spouse',r.id)),
+    B('子を足す',()=>openForm('child',r.id)),
+    B('兄弟姉妹を足す',()=>openForm('sibling',r.id),!ps.length)));
   if(!ps.length)box.append(el('p',{class:'hint',text:'兄弟姉妹を足すには、先に、この人の父か母を足してください。'}));
   if(selected===g.self)box.append(el('p',{class:'hint',text:'祖父や祖母を足す時は、先に、父か母を足します。そのあと、家系図の父か母を押すと、「父を足す（あなたの祖父）」と「母を足す（あなたの祖母）」が出ます。'}));
+  if(sps.length)box.append(el('h3',{text:'配偶者'}),el('div',{class:'btns'},B(sps.length>1?'配偶者の順番と、関係（結婚している、離婚した など）を直す':'配偶者との関係（結婚している、離婚した など）を直す',()=>openSpouses(r.id))));
+  if(!full){
+    box.append(el('h3',{text:'わからないところ'}));
+    if(r.px)box.append(el('p',{class:'hint',text:ps.length?'この人の、もう1人の親は、わからない、という印を付けています。家系図では「×」で表します。':'この人の親は、わからない、という印を付けています。家系図では「×」で表します。'}),el('div',{class:'btns'},B('「×」の印を外す',()=>setFlag(r.id,'px',false))));
+    else box.append(el('div',{class:'btns'},B(ps.length?'もう1人の親は、わからない（「×」を付ける）':'この人の親は、わからない（「×」を付ける）',()=>setFlag(r.id,'px',true))));
+  }
+  /* 秘密の印は、本人と、本人の先祖（父、母、祖父、祖母…）には付けない */
+  if(selected!==g.self&&!(g.self&&ancestors(g,g.self).has(selected))){
+    const why='秘密にすると、親戚の家系図とつながった時にも、この人と、この人の子どもや孫は、ほかの親戚には見えません。見えるのは、あなたと、この人本人と、この人の子どもや孫だけです。';
+    box.append(el('h3',{text:'秘密'}));
+    if(r.secret)box.append(el('p',{class:'hint',text:why}),el('div',{class:'btns'},B('秘密にするのをやめる',()=>setFlag(r.id,'secret',false))));
+    else if(sr)box.append(el('p',{class:'hint',text:'この人を秘密にするのをやめるには、家系図の「'+g.nodes.get(sr).rec.name+'」さんを押して、「秘密にするのをやめる」を押してください。'}));
+    else box.append(el('p',{class:'hint',text:why}),el('div',{class:'btns'},B('この人を秘密にする',()=>setFlag(r.id,'secret',true))));
+  }
   box.append(el('h3',{text:'この人の登録'}),el('div',{class:'btns'},
     el('button',{class:'btn',type:'button',text:'この人の登録を直す',onclick:()=>openForm('edit',r.id)}),
     r.id===S.meta.self[viewer]?null:el('button',{class:'btn danger',type:'button',text:'この人を消す',onclick:()=>removePerson(r.id)})));
@@ -879,28 +995,41 @@ function fillSelect(sel,list,first,keep){
   list.forEach(r=>sel.append(el('option',{value:r.id,text:r.name})));
   sel.value=[...sel.options].some(o=>o.value===cur)?cur:first[0][0];
 }
+const LYEARS=[1,3,5,10,15,20,25,30,35,40,45,50,60,70,80,90,100];
+function addYears(iso,n){const a=iso.split('-').map(Number);const dt=new Date(a[0]+n,a[1]-1,a[2]);if(dt.getMonth()!==a[1]-1)dt.setDate(0);
+  return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');}
+const ageAt=(iso,by)=>by&&/^\d{4}/.test(String(iso))?Number(String(iso).slice(0,4))-Number(by):null;
+function showWhen(){const me=selfRec(viewer),n=Number($('#l-years').value||30),d=addYears(today(),n),a=me?ageAt(d,me.by):null;
+  $('#l-when').textContent='公開するのは、'+jdate(d)+'です。'+(a!=null?'あなたが'+a+'歳の時です。':'「家系図」で、あなたの生まれた年を登録すると、あなたが何歳の時かが出ます。');}
+function fillYears(){const me=selfRec(viewer),sel=$('#l-years'),cur=sel.value||'30';sel.textContent='';
+  LYEARS.forEach(n=>{const a=me?ageAt(addYears(today(),n),me.by):null;sel.append(el('option',{value:String(n),text:'あと'+n+'年後'+(a!=null?'（あなたが'+a+'歳の時）':'')}));});
+  sel.value=cur;showWhen();}
 function renderLetter(){
   const me=selfRec(viewer),o=other(viewer);
-  $('#l-lead').textContent=san(viewer)+'が、子孫や親戚にあてて残すメッセージです。メッセージは、'+san(viewer)+'が決めた日に、'+san(viewer)+'が決めた人へ届きます。';
+  $('#l-lead').textContent=san(viewer)+'が、子孫や親戚にあてて残すメッセージです。今から読めるメッセージと、あと何年後かに公開するメッセージを残せます。';
   const rel=own(viewer).filter(r=>!me||r.id!==me.id).filter(r=>!r.dead);
   fillSelect($('#l-to'),rel,[['','届ける人を選んでください'],['*','家系図にまだいない人（これから生まれる孫など）']]);
   $('#l-name-box').hidden=$('#l-to').value!=='*';
   fillSelect($('#l-keeper'),rel,[['','まだ決めていません']],((S.meta.keeper||{})[viewer])||'');
-  if(!$('#l-date').value)$('#l-date').value=today();
+  fillYears();
+  $('#l-later').hidden=!$('#l-kind-later').checked;
   const got=$('#l-got');got.textContent='';
   Object.values(S.letters).filter(x=>x.owner===o&&(x.date||'')<=today()).sort((a,b)=>b.ts-a.ts).forEach(x=>{
     const direct=isSelfOf(x.toId,viewer),keep=!direct&&isSelfOf((S.meta.keeper||{})[o],viewer);
     if(!direct&&!keep)return;
     got.append(el('div',{class:'notice'},
       el('strong',{text:direct?userName(o)+'さんから、あなたにメッセージが届きました。':userName(o)+'さんから、「'+x.toName+'」さんあてのメッセージを預かっています。'}),
-      el('p',{class:'small',text:'届ける日　'+jdate(x.date)+(direct?'':'　あなたは、'+userName(o)+'さんが決めた「記録の面倒を見る親戚」です。「'+x.toName+'」さんに、このメッセージを伝えてください。')}),
+      el('p',{class:'small',text:'読めるようになった日　'+jdate(x.date)+(direct?'':'　あなたは、'+userName(o)+'さんが決めた「記録の面倒を見る親戚」です。「'+x.toName+'」さんに、このメッセージを伝えてください。')}),
       el('div',{class:'msg'},el('p',{text:x.text}))));
   });
   const box=$('#l-list');box.textContent='';
   const mine=Object.values(S.letters).filter(x=>x.owner===viewer).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.ts-b.ts);
   if(!mine.length)box.append(el('p',{class:'small',text:'まだ、残したメッセージはありません。'}));
   mine.forEach(x=>{
-    box.append(el('div',{class:'entry'},el('time',{text:'「'+x.toName+'」さんへ　届ける日　'+jdate(x.date)}),el('p',{text:x.text}),
+    let when;
+    if(x.kind==='now')when='今から読めるメッセージ';
+    else{const a=me?ageAt(x.date,me.by):null;when='あと何年後かに公開するメッセージ　公開する日は、'+jdate(x.date)+(a!=null?'（あなたが'+a+'歳の時）':'')+'です。';}
+    box.append(el('div',{class:'entry'},el('time',{text:'「'+x.toName+'」さんへ'}),el('p',{class:'when',text:when}),el('p',{text:x.text}),
       el('button',{class:'btn danger',type:'button',text:'このメッセージを消す',onclick:async()=>{if(await ask('このメッセージを消します。元にもどせません。','消す'))commit([{col:'letters',id:x.id,data:null}]);}})));
   });
 }
@@ -967,10 +1096,30 @@ function openForm(kind,targetId){
   const place=el('input',{type:'text',id:'f-place',value:init.place||'',autocomplete:'off'});
   const memo=el('textarea',{id:'f-memo'});memo.value=init.memo||'';
   const err=el('p',{class:'err',role:'alert'});
-  /* もう一人の親 */
+  const px=el('input',{type:'checkbox',id:'f-px',checked:!!init.px});
+  /* 「この人の親は、わからない」の印は、子や兄弟姉妹を足す時には出さない（子は「もう一人の親」の欄で選ぶ） */
+  const npar=old?(old.parents||[]).filter(i=>S.people[i]).length:0;
+  const showPx=kind==='self'||kind==='father'||kind==='mother'||kind==='spouse'||(kind==='edit'&&npar<2);
+  /* 見出しと、だれの何を登録するか */
+  const tps=T?(T.parents||[]).map(i=>S.people[i]).filter(Boolean):[];
+  const tsp=T?(T.spouses||[]).map(i=>S.people[i]).filter(Boolean):[];
+  let title=TITLES[kind],lead=null;
+  if(kind==='father'||kind==='mother'){const sx=kind==='father'?'m':'f',same=tps.some(p=>p.sex===sx),w=kind==='father'?'父':'母';
+    if(same)title=w+'をもう1人足す';
+    lead='「'+T.name+'」さんの'+(same?'もう1人の':'')+w+upTag(targetId,sx)+'を登録します。';}
+  else if(kind==='spouse'){if(tsp.length)title=(tsp.length+1)+'人目の配偶者を足す';lead='「'+T.name+'」さんの'+(tsp.length?(tsp.length+1)+'人目の':'')+'配偶者を登録します。';}
+  else if(kind==='child')lead='「'+T.name+'」さんの子を登録します。';
+  else if(kind==='sibling')lead='「'+T.name+'」さんの兄弟姉妹を登録します。';
+  /* 2人の関係（配偶者を足す時と、もう1人の親を足す時） */
+  const relRadio=def=>el('div',{class:'radio'},Object.keys(SPST).map(k=>el('label',{},el('input',{type:'radio',name:'f-rel',id:'f-rel-'+k,value:k,checked:k===def}),' '+SPST[k])));
+  let relBox=null,relWith='',ordSel=null;
+  if(kind==='spouse'){relBox=relRadio('m');relWith='「'+T.name+'」さんとの関係';
+    if(tsp.length)ordSel=el('select',{id:'f-ord'},tsp.concat([null]).map((_,j)=>el('option',{value:String(j+1),text:(j+1)+'人目',selected:j===tsp.length})));}
+  if((kind==='father'||kind==='mother')&&tps.length===1){relBox=relRadio('m');relWith='「'+tps[0].name+'」さんとの関係';}
+  /* もう一人の親（子を足す時） */
   let coSel=null;
-  if(kind==='child'){const sps=(T.spouses||[]).map(i=>S.people[i]).filter(Boolean);
-    if(sps.length){coSel=el('select',{id:'f-co'},sps.map(s=>el('option',{value:s.id,text:s.name})),el('option',{value:'',text:'登録しない'}));}}
+  if(kind==='child')coSel=el('select',{id:'f-co'},tsp.map((s,j)=>el('option',{value:s.id,text:s.name+'（'+(tsp.length>1?(j+1)+'人目の配偶者。':'')+SPST[spSt(T.id,s.id)]+'）'})),
+    el('option',{value:'',text:'もう一人の親は、あとで登録する'}),el('option',{value:'?',text:'もう一人の親は、わからない（「×」を付ける）'}));
   /* 写真 */
   let photoField=null;
   if(assets){
@@ -990,40 +1139,54 @@ function openForm(kind,targetId){
       catch(e){err.textContent='写真を保存できませんでした。写真なしで登録するには、もう一度「'+save.textContent+'」を押してください。';photoBlob=null;save.disabled=false;return;}}
     const sexEl=document.querySelector('input[name="f-sex"]:checked');
     const data={name:name.value.trim(),kana:kana.value.trim(),sex:sexEl?sexEl.value:'',by:by.value.trim(),dead:dead.checked,dy:dead.checked?dy.value.trim():'',place:place.value.trim(),memo:memo.value.trim(),photo:photoId||''};
+    const relEl=document.querySelector('input[name="f-rel"]:checked');
+    const ex={st:relEl?relEl.value:'m',order:ordSel?Number(ordSel.value):0,px:px.checked};
     const oldPhoto=old?(old.photo||''):'';
-    closeModal();const done=await savePerson(kind,targetId,data,coSel?coSel.value:null);
+    closeModal();const done=await savePerson(kind,targetId,data,coSel?coSel.value:null,ex);
     if(done&&oldPhoto&&oldPhoto!==data.photo&&assets){try{await assets.delete(oldPhoto);}catch(e){}}
   });
   m.append(el('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-labelledby':'f-title'},
-    el('h2',{id:'f-title',text:TITLES[kind]}),
-    T&&kind!=='edit'?el('p',{class:'lead',text:'「'+T.name+'」さんの'+TITLES[kind].replace('を足す','')+(kind==='father'||kind==='mother'?upTag(targetId,kind==='father'?'m':'f'):'')+'を登録します。'}):null,
+    el('h2',{id:'f-title',text:title}),
+    lead?el('p',{class:'lead',text:lead}):null,
+    kind!=='edit'?el('p',{class:'lead',text:'わかることだけ書いてください。名前だけでも登録できます。'}):null,
     f('f-name','氏名',name,'姓と名のあいだに空白を入れても、入れなくてもかまいません。'),
     f('f-kana','よみ（ひらがな）',kana),
-    el('div',{class:'field'},el('div',{style:'font-size:14px;font-weight:700',text:'性別'}),sexBox),
+    el('div',{class:'field'},el('div',{class:'flabel',text:'性別'}),sexBox),
     el('div',{class:'row2'},f('f-by','生まれた年（西暦）',by),el('div',{class:'field'},el('label',{for:'f-dead',text:'亡くなっている'}),el('div',{},dead,' はい'))),
     dyField,
+    relBox?el('div',{class:'field'},el('div',{class:'flabel',text:relWith}),relBox):null,
+    ordSel?f('f-ord','何人目の配偶者ですか',ordSel,'結婚した順番です。'):null,
     coSel?f('f-co','もう一人の親',coSel):null,
     f('f-place','出身地・住んだ所',place),
     f('f-memo','思い出・ひとこと',memo),
+    showPx?el('div',{class:'field'},el('label',{class:'check',for:'f-px'},px,el('span',{text:npar===1?'この人の、もう1人の親は、わからない（家系図に「×」を付ける）':'この人の親は、わからない（家系図で、この人の上に「×」を付ける）'}))):null,
     photoField,err,
     el('div',{class:'btns'},save,el('button',{class:'btn',type:'button',text:'やめる',onclick:closeModal}))));
   m.hidden=false;name.focus();
 }
-function savePerson(kind,targetId,data,co){
+function savePerson(kind,targetId,data,co,ex){
+  ex=ex||{};const st=ex.st||'m';
   const ch=[];const P=id=>{let c=ch.find(x=>x.col==='people'&&x.id===id);if(!c){c={col:'people',id:id,data:clone(S.people[id])};ch.push(c);}return c.data;};
-  if(kind==='edit'){ch.push({col:'people',id:targetId,data:Object.assign(clone(S.people[targetId]),data)});selected=targetId;return commit(ch);}
-  const id=uid('p');const rec=Object.assign({id:id,owner:viewer,parents:[],spouses:[],ts:Date.now()},data);
+  if(kind==='edit'){const d=Object.assign(clone(S.people[targetId]),data);if(ex.px)d.px=true;else delete d.px;ch.push({col:'people',id:targetId,data:d});selected=targetId;return commit(ch);}
+  const id=uid('p');const rec=Object.assign({id:id,owner:viewer,parents:[],spouses:[],sp:{},ts:Date.now()},data);if(ex.px)rec.px=true;
   ch.push({col:'people',id:id,data:rec});
+  /* 2人を配偶者にする。at は、a から見て何番目に入れるか */
+  const pair=(a,b,s,at)=>{const A=P(a),B=P(b);
+    A.spouses=(A.spouses||[]).slice();B.spouses=(B.spouses||[]).slice();
+    if(A.spouses.indexOf(b)<0){if(at!=null)A.spouses.splice(at,0,b);else A.spouses.push(b);}
+    if(B.spouses.indexOf(a)<0)B.spouses.push(a);
+    A.sp=Object.assign({},A.sp,{[b]:s});B.sp=Object.assign({},B.sp,{[a]:s});};
   if(kind==='self'){const meta=clone(S.meta);meta.self=meta.self||{};meta.self[viewer]=id;ch.push({col:'meta',data:meta});needCenter=true;}
   else{
     const T=S.people[targetId];
     if(kind==='father'||kind==='mother'){
       const before=(T.parents||[]).slice().sort().join('|');
-      own(viewer).filter(p=>(p.parents||[]).slice().sort().join('|')===before&&(before||p.id===targetId)).forEach(p=>{P(p.id).parents.push(id);});
-      (T.parents||[]).forEach(o=>{if(S.people[o]){rec.spouses.push(o);P(o).spouses.push(id);}});
-    }else if(kind==='spouse'){rec.spouses.push(targetId);P(targetId).spouses.push(id);}
-    else if(kind==='child'){rec.parents.push(targetId);if(co)rec.parents.push(co);}
-    else if(kind==='sibling'){rec.parents=(T.parents||[]).slice();}
+      /* 同じ親を持つ兄弟姉妹にも、同じ親を足す。もう1人の親がわからない（「×」の印の）兄弟姉妹には足さない */
+      own(viewer).filter(p=>(p.parents||[]).slice().sort().join('|')===before&&(p.id===targetId||(before&&!p.px))).forEach(p=>{const d=P(p.id);d.parents=(d.parents||[]).concat([id]);if(d.parents.length>=2)delete d.px;});
+      (T.parents||[]).forEach(o=>{if(S.people[o])pair(o,id,st);});
+    }else if(kind==='spouse'){const n=(T.spouses||[]).length;pair(targetId,id,st,ex.order?Math.max(0,Math.min(n,ex.order-1)):null);}
+    else if(kind==='child'){rec.parents.push(targetId);if(co==='?')rec.px=true;else if(co)rec.parents.push(co);}
+    else if(kind==='sibling'){rec.parents=(T.parents||[]).slice();if(T.px)rec.px=true;}
   }
   selected=id;return commit(ch);
 }
@@ -1032,9 +1195,166 @@ async function removePerson(id){
   if(!await ask('「'+r.name+'」さんの登録を消します。元にもどせません。','消す'))return;
   const ch=[{col:'people',id:id,data:null}];
   own(r.owner).forEach(p=>{if(p.id===id)return;
-    if((p.parents||[]).indexOf(id)>=0||(p.spouses||[]).indexOf(id)>=0){const d=clone(p);d.parents=(d.parents||[]).filter(x=>x!==id);d.spouses=(d.spouses||[]).filter(x=>x!==id);ch.push({col:'people',id:p.id,data:d});}});
+    if((p.parents||[]).indexOf(id)>=0||(p.spouses||[]).indexOf(id)>=0){const d=clone(p);d.parents=(d.parents||[]).filter(x=>x!==id);d.spouses=(d.spouses||[]).filter(x=>x!==id);if(d.sp)delete d.sp[id];ch.push({col:'people',id:p.id,data:d});}});
   if(r.photo&&assets){try{await assets.delete(r.photo);}catch(e){}}
   selected=null;commit(ch);
+}
+/* 「×」の印や、秘密の印を付ける・外す */
+function setFlag(id,k,v){const d=clone(S.people[id]);if(v)d[k]=true;else delete d[k];commit([{col:'people',id:id,data:d}]);}
+/* 配偶者の順番と、2人の関係を直す */
+function openSpouses(rid){
+  const r=S.people[rid];if(!r)return;
+  const sids=(r.spouses||[]).filter(i=>S.people[i]);
+  const m=$('#modal');m.textContent='';
+  const f=(id,label,input)=>el('div',{class:'field'},el('label',{for:id,text:label}),input);
+  const items=sids.map((sid,i)=>({sid:sid,i:i,
+    ord:el('select',{id:'sp-o-'+i},sids.map((_,j)=>el('option',{value:String(j+1),text:(j+1)+'人目',selected:j===i}))),
+    st:el('select',{id:'sp-s-'+i},Object.keys(SPST).map(k=>el('option',{value:k,text:SPST[k],selected:spSt(rid,sid)===k})))}));
+  const save=el('button',{class:'btn main',type:'button',text:'保存する'});
+  save.addEventListener('click',()=>{
+    const order=items.slice().sort((a,b)=>Number(a.ord.value)-Number(b.ord.value)||a.i-b.i).map(x=>x.sid);
+    const d=clone(r);d.spouses=order.concat((r.spouses||[]).filter(i=>order.indexOf(i)<0));d.sp=Object.assign({},d.sp);
+    const ch=[{col:'people',id:rid,data:d}];
+    items.forEach(x=>{d.sp[x.sid]=x.st.value;const o=clone(S.people[x.sid]);o.sp=Object.assign({},o.sp,{[rid]:x.st.value});ch.push({col:'people',id:x.sid,data:o});});
+    closeModal();commit(ch);});
+  m.append(el('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-labelledby':'sp-title'},
+    el('h2',{id:'sp-title',text:'「'+r.name+'」さんの配偶者'}),
+    el('p',{class:'lead',text:sids.length>1?'配偶者が何人目か（結婚した順番）と、2人の関係を直せます。':'2人の関係を直せます。'}),
+    items.map(x=>el('div',{class:'sprow'},el('div',{class:'nm',text:S.people[x.sid].name}),
+      sids.length>1?el('div',{class:'row2'},f('sp-o-'+x.i,'何人目の配偶者か',x.ord),f('sp-s-'+x.i,'2人の関係',x.st)):f('sp-s-'+x.i,'2人の関係',x.st))),
+    el('div',{class:'btns'},save,el('button',{class:'btn',type:'button',text:'やめる',onclick:closeModal}))));
+  m.hidden=false;
+}
+
+/* ---------- 戸籍を見ながら、まとめて入れる ---------- */
+const ERA={'明治':1868,'大正':1912,'昭和':1926,'平成':1989,'令和':2019};
+/* 「1945」「昭和20」「昭和20年」「昭和元年」を、西暦の年に直す。空なら ''。読めなければ null */
+function parseYear(v){
+  const t=String(v||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\s　年]/g,'');
+  if(!t)return '';
+  if(/^\d{4}$/.test(t))return t;
+  const m=t.match(/^(明治|大正|昭和|平成|令和)(元|\d{1,2})$/);
+  return m?String(ERA[m[1]]+(m[2]==='元'?1:Number(m[2]))-1):null;
+}
+/* 同じ名前か。「和男」のように、名字のない名前は、名前の終わりが同じなら同じとみる（2文字以上の時だけ） */
+function sameName(a,b){a=norm(a);b=norm(b);if(!a||!b)return false;if(a===b)return true;
+  const s=a.length<b.length?a:b,l=a.length<b.length?b:a;return s.length>=2&&l.length-s.length<=3&&l.slice(-s.length)===s;}
+/* 表に書いた人を、家系図に入れる変更の一覧にする。rows の1人分は {name,sex,by,dead,dy,father,mother,spouse（表の何番目か。いない時は -1）,match（家系図の同じ人の番号）} */
+function kosekiPlan(rows){
+  const recs={},made=[];let k=0;
+  const P=id=>{if(!recs[id])recs[id]=clone(S.people[id]);return recs[id];};
+  const fresh=(v)=>{const id=uid('p');recs[id]={id:id,owner:viewer,parents:[],spouses:[],sp:{},ts:Date.now()+(k++),name:v.name,kana:'',sex:v.sex||'',by:v.by||'',dead:!!v.dead,dy:v.dead?(v.dy||''):'',place:'',memo:'',photo:''};made.push(id);return id;};
+  const mine=own(viewer);
+  const ids=rows.map(v=>{
+    if(v.match&&S.people[v.match]){const d=P(v.match);if(!d.sex&&v.sex)d.sex=v.sex;if(!d.by&&v.by)d.by=v.by;if(v.dead&&!d.dead){d.dead=true;d.dy=v.dy||'';}else if(d.dead&&!d.dy&&v.dy)d.dy=v.dy;return v.match;}
+    return fresh(v);});
+  const findOrMake=(name,sex)=>{
+    if(!norm(name))return null;
+    let i=rows.findIndex(v=>norm(v.name)===norm(name));if(i<0)i=rows.findIndex(v=>sameName(v.name,name));
+    if(i>=0)return ids[i];
+    const ex=mine.filter(p=>norm(p.name)===norm(name));if(ex.length===1)return ex[0].id;
+    const again=made.find(id=>norm(recs[id].name)===norm(name));if(again)return again;
+    return fresh({name:name.trim(),sex:sex});};
+  const marry=(a,b)=>{if(!a||!b||a===b)return;const A=P(a),B=P(b);A.spouses=(A.spouses||[]).slice();B.spouses=(B.spouses||[]).slice();
+    if(A.spouses.indexOf(b)<0){A.spouses.push(b);A.sp=Object.assign({},A.sp,{[b]:'m'});}
+    if(B.spouses.indexOf(a)<0){B.spouses.push(a);B.sp=Object.assign({},B.sp,{[a]:'m'});}};
+  rows.forEach((v,i)=>{
+    const me=P(ids[i]);me.parents=(me.parents||[]).slice();
+    const link=(name,sex)=>{if(!norm(name))return null;
+      const cur=me.parents.map(id=>recs[id]||S.people[id]).filter(Boolean);
+      const hit=cur.find(p=>sameName(p.name,name));if(hit)return hit.id;
+      if(cur.some(p=>p.sex===sex)||me.parents.length>=2)return null;
+      const p=findOrMake(name,sex);if(!p||p===ids[i])return null;
+      me.parents.push(p);return p;};
+    const fa=link(v.father,'m'),mo=link(v.mother,'f');
+    if(me.parents.length>=2)delete me.px;
+    if(fa&&mo)marry(fa,mo);
+    if(v.spouse>=0&&ids[v.spouse])marry(ids[i],ids[v.spouse]);
+  });
+  return {ch:Object.keys(recs).map(id=>({col:'people',id:id,data:recs[id]})),made:made.length,linked:rows.filter(v=>v.match).length};
+}
+function openKoseki(){
+  const m=$('#modal');m.textContent='';
+  const g=buildGraph(viewer,true),mineList=own(viewer).slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+  const box=el('div',{class:'krows'}),err=el('p',{class:'err',role:'alert'});
+  const field=(id,label,input,small)=>el('div',{class:'field'},el('label',{for:id,text:label}),input,small?el('small',{text:small}):null);
+  let seq=0;const cards=[];
+  function refresh(){
+    cards.forEach((c,i)=>{c.no.textContent=(i+1)+'人目の人';});
+    cards.forEach(c=>{const cur=c.sp.value;c.sp.textContent='';c.sp.append(el('option',{value:'',text:'いない・書いていない'}));
+      cards.forEach((o,j)=>{if(o!==c)c.sp.append(el('option',{value:String(o.n),text:(j+1)+'人目の人（'+(o.name.value.trim()||'名前をまだ書いていない')+'）'}));});
+      c.sp.value=[...c.sp.options].some(x=>x.value===cur)?cur:'';});
+  }
+  function addCard(v){v=v||{};const n=++seq;
+    const name=el('input',{type:'text',id:'k-name-'+n,value:v.name||'',autocomplete:'off'});
+    const sex=el('select',{id:'k-sex-'+n},[['','書かない'],['m','男'],['f','女']].map(o=>el('option',{value:o[0],text:o[1],selected:(v.sex||'')===o[0]})));
+    const by=el('input',{type:'text',id:'k-by-'+n,value:v.by||'',placeholder:'例：昭和20',autocomplete:'off'});
+    const dead=el('input',{type:'checkbox',id:'k-dead-'+n,checked:!!v.dead});
+    const dy=el('input',{type:'text',id:'k-dy-'+n,value:v.dy||'',placeholder:'例：平成22',autocomplete:'off'});
+    const fa=el('input',{type:'text',id:'k-fa-'+n,value:v.father||'',autocomplete:'off'});
+    const mo=el('input',{type:'text',id:'k-mo-'+n,value:v.mother||'',autocomplete:'off'});
+    const sp=el('select',{id:'k-sp-'+n});
+    const match=el('select',{id:'k-match-'+n},el('option',{value:'',text:'新しく家系図に入れる'}),
+      mineList.map(p=>{const gid=g.find(p.id),rl=gid?relLabel(g,gid):'';return el('option',{value:p.id,text:p.name+'（'+([rl,years(p)].filter(Boolean).join('・')||'登録した人')+'）と同じ人'});}));
+    const c={n:n,name:name,sex:sex,by:by,dead:dead,dy:dy,fa:fa,mo:mo,sp:sp,match:match,no:el('h3',{}),picked:false};
+    const auto=()=>{if(c.picked)return;const hits=mineList.filter(p=>norm(p.name)&&norm(p.name)===norm(name.value));match.value=hits.length===1?hits[0].id:'';};
+    match.addEventListener('change',()=>{c.picked=true;});
+    name.addEventListener('input',()=>{auto();refresh();});
+    c.box=el('div',{class:'kcard'},c.no,field('k-name-'+n,'氏名',name),
+      el('div',{class:'row2'},field('k-sex-'+n,'性別',sex),field('k-by-'+n,'生まれた年',by)),
+      el('div',{class:'row2'},el('div',{class:'field'},el('label',{for:'k-dead-'+n,text:'亡くなっている'}),el('div',{},dead,' はい')),field('k-dy-'+n,'亡くなった年',dy)),
+      el('div',{class:'row2'},field('k-fa-'+n,'父の名前',fa),field('k-mo-'+n,'母の名前',mo)),
+      field('k-sp-'+n,'配偶者（この表の中の人から選ぶ）',sp),
+      field('k-match-'+n,'家系図にもういる人と、同じ人ですか',match),
+      el('div',{class:'btns'},el('button',{class:'btn danger small',type:'button',text:'この人を表から消す',onclick:()=>{const i=cards.indexOf(c);if(i>=0){cards.splice(i,1);c.box.remove();refresh();}}})));
+    cards.push(c);box.append(c.box);if(v.name)auto();refresh();
+    return c;}
+  /* 写真を読む仕組み（window.__flKoseki）がある時だけ、写真から書き写す欄を出す */
+  const ai=window.__flKoseki;let aiBox=null;
+  if(ai&&ai.read){
+    const pick=el('input',{type:'file',id:'k-files',accept:'image/jpeg,image/png,image/webp',multiple:true});
+    const st=el('p',{class:'small',role:'status'});
+    const run=el('button',{class:'btn main',type:'button',text:'写真を読んで、下の表に書き写す'});
+    run.addEventListener('click',async()=>{const fl=[...(pick.files||[])];if(!fl.length){st.textContent='先に、戸籍の写真を選んでください。';return;}
+      run.disabled=true;st.textContent='読んでいます。1分ほどかかることがあります。';
+      try{const got=await ai.read(fl);
+        cards.slice().forEach(c=>{if(!c.name.value.trim()){cards.splice(cards.indexOf(c),1);c.box.remove();}});
+        const added=got.map(v=>addCard(v));
+        got.forEach((v,i)=>{if(v.spouse){const o=added.find(c=>c!==added[i]&&sameName(c.name.value,v.spouse));if(o)added[i].sp.value=String(o.n);}});
+        st.textContent=got.length+'人を書き写しました。まちがいがないかを、1人ずつ確かめてください。';}
+      catch(e){st.textContent='写真を読めませんでした。手で書き写してください。（'+((e&&e.code)||(e&&e.message)||'原因不明')+'）';}
+      run.disabled=false;});
+    aiBox=el('div',{class:'kai'},el('h3',{text:'戸籍の写真から書き写す'}),
+      el('p',{class:'small',text:'写真は、読むために、グーグルのAI（名前はGemini、ジェミニ）に送ります。写真そのものは、Familetterには残しません。AIは読みまちがえることがあります。'}),
+      field('k-files','戸籍の写真（何枚でも選べます）',pick),el('div',{class:'btns'},run),st);
+  }
+  const go=el('button',{class:'btn main',type:'button',text:'家系図に入れる'});
+  go.addEventListener('click',()=>{
+    err.textContent='';const rows=[];
+    for(let i=0;i<cards.length;i++){const c=cards[i],nm=c.name.value.trim();
+      if(!nm&&!c.by.value.trim()&&!c.fa.value.trim()&&!c.mo.value.trim())continue;
+      if(!nm){err.textContent=(i+1)+'人目の人の「氏名」を書いてください。';c.name.focus();return;}
+      const y1=parseYear(c.by.value),y2=parseYear(c.dy.value);
+      if(y1===null){err.textContent=(i+1)+'人目の人の「生まれた年」が読めません。1945 のような西暦か、昭和20 のように書いてください。';c.by.focus();return;}
+      if(y2===null){err.textContent=(i+1)+'人目の人の「亡くなった年」が読めません。2010 のような西暦か、平成22 のように書いてください。';c.dy.focus();return;}
+      rows.push({n:c.n,name:nm,sex:c.sex.value,by:y1,dead:c.dead.checked||!!y2,dy:y2,father:c.fa.value.trim(),mother:c.mo.value.trim(),sp:c.sp.value,match:c.match.value});}
+    if(!rows.length){err.textContent='少なくとも1人、書いてください。';return;}
+    const used=rows.filter(v=>v.match).map(v=>v.match);
+    if(new Set(used).size!==used.length){err.textContent='家系図の同じ人を、2人分の欄で選んでいます。1人分にしてください。';return;}
+    rows.forEach(v=>{v.spouse=v.sp?rows.findIndex(o=>String(o.n)===v.sp):-1;});
+    const plan=kosekiPlan(rows);closeModal();needCenter=true;
+    commit(plan.ch).then(ok=>{if(ok)flashMsg('戸籍に書いてあった'+rows.length+'人を、家系図に入れました。'+(plan.made>rows.length-plan.linked?'父や母の名前から、'+(plan.made-(rows.length-plan.linked))+'人を足しました。':'')+'家系図を見て、まちがいがないかを確かめてください。');});
+  });
+  addCard();addCard();addCard();
+  m.append(el('div',{class:'sheet wide',role:'dialog','aria-modal':'true','aria-labelledby':'k-title'},
+    el('h2',{id:'k-title',text:'戸籍を見ながら、家系図にまとめて入れる'}),
+    el('p',{class:'lead',text:'戸籍の写し（戸籍謄本、除籍謄本など）に書いてある人を、1人ずつ書き写してください。父の名前と母の名前を書くと、親子のつながりも家系図に入ります。わかるところだけ書けば大丈夫です。'}),
+    el('p',{class:'lead',text:'生まれた年は、1945 のような西暦でも、昭和20 のような書き方でもかまいません。'}),
+    aiBox||el('p',{class:'small',text:'戸籍の写真を読んで、自動で書き写す仕組みは、これから作ります。いまは、手で書き写してください。'}),box,
+    el('div',{class:'btns'},el('button',{class:'btn',type:'button',text:'人を1人ふやす',onclick:()=>{const c=addCard();c.name.focus();}})),
+    err,
+    el('div',{class:'btns'},go,el('button',{class:'btn',type:'button',text:'やめる',onclick:closeModal}))));
+  m.hidden=false;cards[0].name.focus();
 }
 
 /* ---------- いとこ役の見本 ---------- */
@@ -1074,17 +1394,19 @@ $('#j-add').addEventListener('click',()=>{const t=$('#j-text').value.trim();if(!
   if(!selfRec(viewer)){banner('先に「家系図」で、自分を登録してください。');return;}
   const id=uid('j');$('#j-text').value='';commit([{col:'journal',id:id,data:{id:id,owner:viewer,date:$('#j-date').value,text:t,ts:Date.now()}}]);});
 $('#l-to').addEventListener('change',()=>{$('#l-name-box').hidden=$('#l-to').value!=='*';});
+document.querySelectorAll('input[name="l-kind"]').forEach(x=>x.addEventListener('change',()=>{$('#l-later').hidden=!$('#l-kind-later').checked;}));
+$('#l-years').addEventListener('change',showWhen);
 $('#l-add').addEventListener('click',()=>{
   const err=$('#l-err');err.textContent='';
   if(!selfRec(viewer)){err.textContent='先に「家系図」で、自分を登録してください。';return;}
-  const to=$('#l-to').value,t=$('#l-text').value.trim(),d=$('#l-date').value;
+  const to=$('#l-to').value,t=$('#l-text').value.trim();
   let name='';
   if(to==='*')name=$('#l-name').value.trim();else if(to&&S.people[to])name=S.people[to].name;
   if(!name){err.textContent='届ける人を選んでください。家系図にまだいない人の時は、名前や続柄を書いてください。';return;}
-  if(!d){err.textContent='届ける日を決めてください。';return;}
   if(!t){err.textContent='メッセージを書いてください。';return;}
+  const kind=$('#l-kind-later').checked?'later':'now',n=Number($('#l-years').value||30);
   const id=uid('m');$('#l-text').value='';$('#l-name').value='';
-  commit([{col:'letters',id:id,data:{id:id,owner:viewer,toId:to==='*'?'':to,toName:name,date:d,text:t,ts:Date.now()}}]);
+  commit([{col:'letters',id:id,data:{id:id,owner:viewer,toId:to==='*'?'':to,toName:name,kind:kind,years:kind==='later'?n:0,date:kind==='later'?addYears(today(),n):today(),text:t,ts:Date.now()}}]);
 });
 $('#l-keeper').addEventListener('change',()=>{const m=clone(S.meta);m.keeper=m.keeper||{};m.keeper[viewer]=$('#l-keeper').value;commit([{col:'meta',id:'app',data:m}]);});
 $('#p-on').addEventListener('change',renderPub);
