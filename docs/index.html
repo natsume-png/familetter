@@ -367,8 +367,8 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
     <h2>この試しの版でできること</h2>
     <p>これは、Familetterの本番の置き場所で動く、最初の試しの版です。あなたが登録した内容は、日本（東京）の置き場所に保存されます。あなたが登録した内容は、あなたがログインした時だけ見られます。ほかの会員と、会員でない人は、見られません。Familetterを運営する会社の係の人は、故障を直す時などに、保存された内容を見ることができます。</p>
     <table class="can">
-      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する（名前だけでも登録できる）。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。配偶者を何人でも登録する（2人目の配偶者、離婚した人、同性の配偶者など）。親がわからないところに「×」の印を付ける。家系図の人に、秘密の印を付ける。戸籍を見ながら、家系図にまとめて入れる。日誌を残す。今から読めるメッセージと、あと何年後かに公開するメッセージを残す。</td></tr>
-      <tr><th>まだできない</th><td>親戚の家系図とつながること（2人が別々に登録した同じ人を、1人にまとめること）。親戚どうしで、メッセージを送りあうこと。残したメッセージを、相手が読めるようにすること。戸籍の写真を読んで、自動で書き写すこと。自分のページを、グーグルの検索に出すこと。秘密の印は、親戚の家系図とつながる仕組みができた時に、ほかの親戚に見せないために使います。</td></tr>
+      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する（名前だけでも登録できる）。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。配偶者を何人でも登録する（2人目の配偶者、離婚した人、同性の配偶者など）。親がわからないところに「×」の印を付ける。家系図の人に、秘密の印を付ける。戸籍を見ながら、家系図にまとめて入れる。戸籍の写真を、グーグルのAIに読ませて、表に書き写す（18歳以上の人だけ）。日誌を残す。今から読めるメッセージと、あと何年後かに公開するメッセージを残す。</td></tr>
+      <tr><th>まだできない</th><td>親戚の家系図とつながること（2人が別々に登録した同じ人を、1人にまとめること）。親戚どうしで、メッセージを送りあうこと。残したメッセージを、相手が読めるようにすること。自分のページを、グーグルの検索に出すこと。秘密の印は、親戚の家系図とつながる仕組みができた時に、ほかの親戚に見せないために使います。</td></tr>
     </table>
   </div>
 </section>
@@ -1227,14 +1227,24 @@ function openSpouses(rid){
 }
 
 /* ---------- 戸籍を見ながら、まとめて入れる ---------- */
-const ERA={'明治':1868,'大正':1912,'昭和':1926,'平成':1989,'令和':2019};
-/* 「1945」「昭和20」「昭和20年」「昭和元年」を、西暦の年に直す。空なら ''。読めなければ null */
+const ERA={'寛政':1789,'享和':1801,'文化':1804,'文政':1818,'天保':1830,'弘化':1844,'嘉永':1848,'安政':1854,'万延':1860,'文久':1861,'元治':1864,'慶応':1865,'明治':1868,'大正':1912,'昭和':1926,'平成':1989,'令和':2019};
+const ERA_AB={M:'明治',T:'大正',S:'昭和',H:'平成',R:'令和'};
+/* 漢数字（十五、二十三、拾五、廿三 など。99まで）を数にする。読めなければ 0 */
+function kanjiNum(s){const D={'〇':0,'一':1,'壱':1,'二':2,'弐':2,'三':3,'参':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  s=s.replace(/拾/g,'十').replace(/廿/g,'二十').replace(/卅/g,'三十');const i=s.indexOf('十');
+  if(i>=0){const a=s.slice(0,i),b=s.slice(i+1);if(a.length>1||b.length>1||(a&&!(a in D))||(b&&!(b in D)))return 0;return (a?D[a]:1)*10+(b?D[b]:0);}
+  return s.length===1&&(s in D)?D[s]:0;}
+/* 「1945」「昭和20」「昭和20年3月2日」「昭和元年」「昭和二十年」「S20」「天保5」を、西暦の年に直す。空なら ''。読めなければ null */
 function parseYear(v){
-  const t=String(v||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\s　年]/g,'');
+  let t=String(v||'').replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\s　]/g,'');
   if(!t)return '';
+  t=t.replace(/年.*$/,'');
   if(/^\d{4}$/.test(t))return t;
-  const m=t.match(/^(明治|大正|昭和|平成|令和)(元|\d{1,2})$/);
-  return m?String(ERA[m[1]]+(m[2]==='元'?1:Number(m[2]))-1):null;
+  const ab=t.match(/^([MTSHRmtshr])\.?(\d{1,2})$/);if(ab)t=ERA_AB[ab[1].toUpperCase()]+ab[2];
+  const m=t.match(/^(寛政|享和|文化|文政|天保|弘化|嘉永|安政|万延|文久|元治|慶応|明治|大正|昭和|平成|令和)(元|\d{1,2}|[〇一二三四五六七八九十拾壱弐参廿卅]{1,3})$/);
+  if(!m)return null;
+  const n=m[2]==='元'?1:/^\d+$/.test(m[2])?Number(m[2]):kanjiNum(m[2]);
+  return n?String(ERA[m[1]]+n-1):null;
 }
 /* 同じ名前か。「和男」のように、名字のない名前は、名前の終わりが同じなら同じとみる（2文字以上の時だけ） */
 function sameName(a,b){a=norm(a);b=norm(b);if(!a||!b)return false;if(a===b)return true;
@@ -1312,21 +1322,30 @@ function openKoseki(){
   /* 写真を読む仕組み（window.__flKoseki）がある時だけ、写真から書き写す欄を出す */
   const ai=window.__flKoseki;let aiBox=null;
   if(ai&&ai.read){
-    const pick=el('input',{type:'file',id:'k-files',accept:'image/jpeg,image/png,image/webp',multiple:true});
+    if(ai.prepare)ai.prepare();
+    const pick=el('input',{type:'file',id:'k-files',accept:'image/jpeg,image/png,image/webp,application/pdf',multiple:true});
+    const adult=el('input',{type:'checkbox',id:'k-adult'});
     const st=el('p',{class:'small',role:'status'});
     const run=el('button',{class:'btn main',type:'button',text:'写真を読んで、下の表に書き写す'});
-    run.addEventListener('click',async()=>{const fl=[...(pick.files||[])];if(!fl.length){st.textContent='先に、戸籍の写真を選んでください。';return;}
+    run.addEventListener('click',async()=>{const fl=[...(pick.files||[])];
+      if(!fl.length){st.textContent='先に、戸籍の写真を選んでください。';return;}
+      if(!adult.checked){st.textContent='「私は18歳以上です」に印を付けてください。AIで写真を読む機能は、18歳以上の人だけが使えます。';adult.focus();return;}
+      if(fl.length>10){st.textContent='写真は、1回に10枚までにしてください。';return;}
       run.disabled=true;st.textContent='読んでいます。1分ほどかかることがあります。';
       try{const got=await ai.read(fl);
+        if(!got.length){st.textContent='写真から、人を読み取れませんでした。写真が明るく、字がはっきり写っているかを確かめてください。';run.disabled=false;return;}
         cards.slice().forEach(c=>{if(!c.name.value.trim()){cards.splice(cards.indexOf(c),1);c.box.remove();}});
         const added=got.map(v=>addCard(v));
         got.forEach((v,i)=>{if(v.spouse){const o=added.find(c=>c!==added[i]&&sameName(c.name.value,v.spouse));if(o)added[i].sp.value=String(o.n);}});
         st.textContent=got.length+'人を書き写しました。まちがいがないかを、1人ずつ確かめてください。';}
-      catch(e){st.textContent='写真を読めませんでした。手で書き写してください。（'+((e&&e.code)||(e&&e.message)||'原因不明')+'）';}
+      catch(e){try{console.error(e);}catch(x){}
+        st.textContent=(e&&e.flMessage)||'写真を読めませんでした。少し時間をおいて、もう一度押してください。それでも読めない時は、手で書き写してください。';}
       run.disabled=false;});
     aiBox=el('div',{class:'kai'},el('h3',{text:'戸籍の写真から書き写す'}),
-      el('p',{class:'small',text:'写真は、読むために、グーグルのAI（名前はGemini、ジェミニ）に送ります。写真そのものは、Familetterには残しません。AIは読みまちがえることがあります。'}),
-      field('k-files','戸籍の写真（何枚でも選べます）',pick),el('div',{class:'btns'},run),st);
+      el('p',{class:'small',text:'写真は、読むために、グーグルのAI（名前はGemini、ジェミニ）に送ります。写真そのものは、Familetterには残しません。AIは読みまちがえることがあります。書き写したあとに、1人ずつ確かめてください。'}),
+      field('k-files','戸籍の写真かPDF（1回に10枚まで）',pick),
+      el('div',{class:'field'},el('label',{class:'check',for:'k-adult'},adult,el('span',{text:'私は18歳以上です（AIで写真を読む機能は、18歳以上の人だけが使えます）'}))),
+      el('div',{class:'btns'},run),st);
   }
   const go=el('button',{class:'btn main',type:'button',text:'家系図に入れる'});
   go.addEventListener('click',()=>{
@@ -1549,6 +1568,83 @@ onAuthStateChanged(auth,async user=>{
   if(first&&location.hash!=='#login')view('landing');
   else if(location.hash==='#login'){try{$('#g-email').focus();}catch(e){}}
 });
+</script>
+<script type="module">
+/* 戸籍の写真を、グーグルのAI（Gemini）に読ませる部品。戸籍の画面を開いた時に、はじめて読みこむ。
+   ログインと保存に使う Firebase（10.14.1）には手を付けず、新しい版の Firebase を、別の名前のアプリとして使う。
+   AIの呼び出しは、App Check（reCAPTCHA Enterprise）で、このページからの呼び出しだと確かめてもらう。 */
+const SDK='13.5.1',MODEL='gemini-3.8-flash',LOCATION='asia-northeast1',SITE_KEY='SITE_KEY_PENDING';
+const CFG={apiKey:"AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo",authDomain:"gosenzosama-sns.firebaseapp.com",projectId:"gosenzosama-sns",storageBucket:"gosenzosama-sns.firebasestorage.app",messagingSenderId:"437212787290",appId:"1:437212787290:web:593e1d6fb188440079de63"};
+const PROMPT=`これは、日本の戸籍（戸籍謄本、除籍謄本、改製原戸籍謄本など）の写真です。写真に書いてある人を、1人ずつ、全員書き出してください。
+- 氏名は、姓と名のあいだに半角の空白を1つ入れてください。旧字体は、写真のとおりに書いてください。
+- 性別は、続柄（長男、二女、妻、夫など）や、父母との続柄から分かる時だけ、男か女と書いてください。分からない時は、不明と書いてください。
+- 生まれた年と亡くなった年は、「昭和15」「明治3」のように、元号と算用数字だけで書いてください。月日は書かないでください。
+- 死亡の記録がある人は、亡くなっているとしてください。
+- 父と母は、その人の欄に書いてある父と母の氏名を書いてください。名だけが書いてある時は、名だけを書いてください。
+- 配偶者は、婚姻の記録にある相手の氏名を書いてください。
+- 本籍、住所、届け出をした人、役所の名前、戸籍の番号は、書かないでください。
+- 読めない字や、写っていないことは、推測で埋めずに、空にしてください。
+- 同じ人が何枚かの写真に出てくる時は、1人にまとめてください。`;
+let ready=null;
+function prepare(){
+  if(!ready)ready=(async()=>{
+    const base='https://www.gstatic.com/firebasejs/'+SDK+'/';
+    const [A,C,AI]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-app-check.js'),import(base+'firebase-ai.js')]);
+    const app=A.initializeApp(CFG,'fl-koseki');
+    C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(SITE_KEY),isTokenAutoRefreshEnabled:true});
+    const S=AI.Schema,txt=d=>S.string({description:d});
+    const person=S.object({properties:{
+      name:txt('氏名。姓と名のあいだに半角の空白を1つ'),
+      sex:txt('男、女、不明のどれか'),
+      birth:txt('生まれた年。「昭和15」のように元号と算用数字だけ。分からなければ空'),
+      dead:S.boolean({description:'死亡の記録があれば true'}),
+      death:txt('亡くなった年。「平成22」のように元号と算用数字だけ。分からなければ空'),
+      father:txt('父の氏名。分からなければ空'),
+      mother:txt('母の氏名。分からなければ空'),
+      spouse:txt('配偶者の氏名。分からなければ空')},
+      optionalProperties:['sex','birth','dead','death','father','mother','spouse']});
+    const ai=AI.getAI(app,{backend:new AI.AgentPlatformBackend(LOCATION)});
+    return AI.getGenerativeModel(ai,{model:MODEL,generationConfig:{responseMimeType:'application/json',responseSchema:S.object({properties:{people:S.array({items:person})}}),temperature:0}});
+  })().catch(e=>{ready=null;throw e;});
+  return ready;
+}
+const MSG={big:'写真が大きすぎます。枚数を減らすか、写真を小さくしてから、もう一度押してください。',
+  img:'読めない写真がありました。JPEGかPNGの写真か、PDFを選んでください。',
+  net:'インターネットにつながっていないようです。つながってから、もう一度押してください。',
+  busy:'いまは、AIが混みあっています。少し時間をおいてから、もう一度押してください。',
+  check:'この画面の確かめに失敗しました。ページを開き直してから、もう一度押してください。',
+  other:'写真を読めませんでした。少し時間をおいてから、もう一度押してください。それでも読めない時は、手で書き写してください。'};
+function fail(kind,cause){const e=new Error('koseki-'+kind);e.flKind=kind;e.flMessage=MSG[kind]||MSG.other;e.cause=cause;return e;}
+function kindOf(e){const s=String(((e&&e.code)||'')+' '+((e&&e.message)||'')).toLowerCase();
+  if(/app-?check|recaptcha/.test(s))return 'check';
+  if(/429|quota|resource.?exhausted|rate.?limit/.test(s))return 'busy';
+  if(/413|too.?large|payload|exceeds/.test(s))return 'big';
+  if(/network|failed to fetch|load failed|offline/.test(s))return 'net';
+  return 'other';}
+function b64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(blob);});}
+/* 写真は、長い辺を2400ピクセルまでに小さくして、JPEG にしてから送る。PDF は、そのまま送る（15MBまで） */
+async function part(f){
+  if(f.type==='application/pdf'){if(f.size>15e6)throw fail('big');return {inlineData:{data:await b64(f),mimeType:'application/pdf'}};}
+  let bmp;try{bmp=await createImageBitmap(f);}catch(e){throw fail('img',e);}
+  const k=Math.min(1,2400/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(bmp.width*k));cv.height=Math.max(1,Math.round(bmp.height*k));
+  cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);if(bmp.close)bmp.close();
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.88));if(!blob)throw fail('img');
+  return {inlineData:{data:await b64(blob),mimeType:'image/jpeg'}};
+}
+const SEX={'男':'m','女':'f'},str=v=>String(v==null?'':v).trim();
+async function read(files){
+  const parts=await Promise.all([...files].slice(0,10).map(part));
+  if(parts.reduce((n,p)=>n+p.inlineData.data.length,0)>18e6)throw fail('big');
+  let model;try{model=await prepare();}catch(e){console.error('[Familetter] AIの部品を読みこめませんでした',e);const k=kindOf(e);throw fail(k==='other'?'net':k,e);}
+  let text;try{const r=await model.generateContent([PROMPT,...parts]);text=r.response.text();}
+  catch(e){console.error('[Familetter] AIに読んでもらえませんでした',e);throw fail(kindOf(e),e);}
+  let out;try{out=JSON.parse(text);}catch(e){throw fail('other',e);}
+  return (out&&Array.isArray(out.people)?out.people:[]).filter(p=>p&&str(p.name)).map(p=>({
+    name:str(p.name).replace(/\s+/g,' '),sex:SEX[str(p.sex)]||'',by:str(p.birth),dead:!!p.dead||!!str(p.death),dy:str(p.death),
+    father:str(p.father),mother:str(p.mother),spouse:str(p.spouse)}));
+}
+window.__flKoseki={read,prepare:()=>{prepare().catch(()=>{});},model:MODEL,location:LOCATION,sdk:SDK};
 </script>
 </body>
 </html>
