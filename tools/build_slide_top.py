@@ -73,7 +73,7 @@ PAGE = f"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Familetter（ファミレター）</title>
 <meta name="claude:search" content="Familetter（ファミレター）のトップページの見本。家族の写真とコピーが、横にスライドして次々に出る。写真の下に、前の写真、次の写真、一時停止のボタンと、「自分から、家系図をはじめる」のボタンがある。">
-<meta name="description" content="家系図の名前に、顔と声とエピソードを。親や祖父母の写真とあなたの手紙を、まだ見ぬ子孫へ残すサービスです。">
+<meta name="description" content="Familetter（ファミレター）は、子孫とつながるSNSです。親や祖父母の写真とあなたの手紙を、まだ見ぬ子孫へ残すサービスです。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
@@ -94,6 +94,14 @@ PAGE = f"""<!DOCTYPE html>
 </header>
 
 <main id="top">
+<section class="lead">
+  <div>
+    <h1>子孫とつながるSNS</h1>
+    <p>親や祖父母の写真とあなたの手紙を、まだ見ぬ子孫へ。</p>
+  </div>
+  <a class="cta" href="{START}">自分から、家系図をはじめる{ARROW}</a>
+</section>
+
 <section class="stage" aria-roledescription="カルーセル" aria-label="家族の写真 {N}枚">
   <ul class="track" id="track" tabindex="0">
 {slides}
@@ -107,14 +115,7 @@ PAGE = f"""<!DOCTYPE html>
       <button type="button" id="next"><span>次へ</span>{ARROW}</button>
     </div>
   </div>
-</section>
-
-<section class="lead">
-  <div>
-    <h1>家族は、思っているより<br class="sp">つながっている。</h1>
-    <p>親や祖父母の写真とあなたの手紙を、まだ見ぬ子孫へ。</p>
-  </div>
-  <a class="cta" href="{START}">自分から、家系図をはじめる{ARROW}</a>
+  <a class="cta cta-sp" href="{START}">自分から、家系図をはじめる{ARROW}</a>
 </section>
 
 <section class="can">
