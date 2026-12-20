@@ -1,11 +1,150 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isMe(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    // 本人確認が済んだ印。verified/{uid} の文書は、サーバー（Cloud Functions）だけが書く。
+    function verifiedUser(uid) {
+      return exists(/databases/$(database)/documents/verified/$(uid));
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('admin', false) == true;
+    }
+    function pageOf(uid) {
+      return get(/databases/$(database)/documents/pages/$(uid));
+    }
+    function pageExists(uid) {
+      return exists(/databases/$(database)/documents/pages/$(uid));
+    }
+    // ほかの人に見せてよいページか。本人確認が済んでいて、本人が「検索に出す」にしていて、申し立てで止めていないページだけ。
+    function pageOpen(uid) {
+      return pageExists(uid)
+        && verifiedUser(uid)
+        && pageOf(uid).data.listed == true
+        && pageOf(uid).data.get('hidden', false) != true;
+    }
+    function pageClosed(uid) {
+      return pageExists(uid) && pageOf(uid).data.get('status', 'alive') == 'deceased';
+    }
+
     // 会員が登録した内容は、その会員本人だけが読み書きできる。メールアドレスの確かめが済んでいることも条件。
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null
         && request.auth.uid == uid
         && request.auth.token.email_verified == true;
+    }
+    // 本人確認の結果（誕生日の月日を含む）は、本人が読むだけ。書くのはサーバーだけ。
+    match /honninResults/{uid} {
+      allow read: if isMe(uid);
+      allow write: if false;
+    }
+
+    // 本人確認が済んだ印。本人は読める。だれも書けない（サーバーだけが書く）。
+    match /verified/{uid} {
+      allow read: if isMe(uid);
+      allow write: if false;
+    }
+
+    // お金を払った時刻。本人確認の期限（30日後）を出すために使う。サーバーだけが書く。
+    match /honninDue/{uid} {
+      allow read: if isMe(uid);
+      allow write: if false;
+    }
+
+    // 同じ人を見分ける鍵と、本人確認の途中の記録。利用者の画面からは読めず、書けない。
+    match /identities/{key} {
+      allow read, write: if false;
+    }
+    match /verifySessions/{id} {
+      allow read, write: if false;
+    }
+
+    // ほかの人に見せるページ。名前は「夏目幸明（1972年生まれ）」の形。
+    // 住所と誕生日の月日は、このページには置かない。
+    // ページを作るのは、本人確認をした時のサーバーだけ。本人が変えられるのは、「検索に出す」と旧姓だけ。
+    match /pages/{uid} {
+      allow get: if isMe(uid) || isAdmin() || (signedIn() && pageOpen(uid));
+      // 名前で探す時の問い合わせ。listed == true と hidden == false の両方を条件に入れた問い合わせだけ通す。
+      // ページは本人確認をした時にだけ作られるので、ページがあることが、本人確認が済んだ印にもなる。
+      allow list: if isAdmin() || (signedIn() && resource.data.listed == true && resource.data.hidden == false);
+      allow create, delete: if false;
+      allow update: if (isMe(uid)
+          && resource.data.get('status', 'alive') != 'deceased'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['listed', 'maiden'])
+          && request.resource.data.listed is bool
+          && request.resource.data.get('maiden', '') is string
+          && request.resource.data.get('maiden', '').size() <= 40)
+        // 運営の人は、申し立てを受けたページを画面に出さないようにできる。
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'hiddenAt']));
+
+      // ページに入れた写真と手紙。入れられるのは本人だけ。
+      // 最初の30日間は本人が消せる。30日を過ぎたら 100 年保管に移り、本人も消せない。
+      // ただし、本人確認がまだの人の物は、100 年保管に移さないので、本人が消せる。
+      match /items/{itemId} {
+        allow read: if isMe(uid) || isAdmin()
+          || (signedIn() && pageOpen(uid) && resource.data.get('hidden', false) != true);
+        allow create: if isMe(uid)
+          && !pageClosed(uid)
+          && request.resource.data.keys().hasOnly(['kind', 'text', 'path', 'createdAt'])
+          && request.resource.data.createdAt == request.time
+          && ((request.resource.data.kind == 'letter'
+                && request.resource.data.text is string
+                && request.resource.data.text.size() > 0
+                && request.resource.data.text.size() <= 10000
+                && !request.resource.data.keys().hasAny(['path']))
+              || (request.resource.data.kind == 'photo'
+                && request.resource.data.path == 'pages/' + uid + '/items/' + itemId + '.jpg'
+                && request.resource.data.get('text', '') is string
+                && request.resource.data.get('text', '').size() <= 200));
+        allow delete: if isMe(uid)
+          && resource.data.get('archived', false) != true
+          && (request.time < resource.data.createdAt + duration.value(30, 'd') || !verifiedUser(uid));
+        // 中身は、だれも書きかえられない。運営の人は、申し立てを受けた物を画面に出さないようにできる。
+        allow update: if isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'hiddenAt']);
+      }
+    }
+
+    // なりすましの申し立て。ログインした人ならだれでも出せる。出した人は、自分の申し立てを取り消せる。
+    match /reports/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reporter', 'pageUid', 'itemId', 'reason', 'createdAt'])
+        && request.resource.data.reporter == request.auth.uid
+        && request.resource.data.pageUid is string
+        && request.resource.data.pageUid != request.auth.uid
+        && (request.resource.data.itemId == null || request.resource.data.itemId is string)
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 1000
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if (signedIn() && resource.data.reporter == request.auth.uid) || isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['decision', 'decidedAt']);
+    }
+
+    // 亡くなったという届け出。文書の名前は、亡くなったと届けられた人の uid。
+    // 届け出られるのは、本人確認をした人だけ。本人は、届け出を消して「生きています」と答えられる。
+    match /deathReports/{uid} {
+      allow create: if signedIn()
+        && request.auth.uid != uid
+        && verifiedUser(request.auth.uid)
+        && pageExists(uid)
+        && pageOf(uid).data.get('status', 'alive') == 'alive'
+        && request.resource.data.keys().hasOnly(['reporter', 'relation', 'createdAt'])
+        && request.resource.data.reporter == request.auth.uid
+        && request.resource.data.relation is string
+        && request.resource.data.relation.size() > 0
+        && request.resource.data.relation.size() <= 40
+        && request.resource.data.createdAt == request.time;
+      allow read: if isMe(uid) || isAdmin() || (signedIn() && resource.data.reporter == request.auth.uid);
+      // 30日がたってページを閉じたあとは、届け出は消せない。
+      allow delete: if (isMe(uid) || (signedIn() && resource.data.reporter == request.auth.uid) || isAdmin())
+        && pageOf(uid).data.get('status', 'alive') != 'deceased';
     }
   }
 }
