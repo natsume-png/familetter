@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Familetter（ファミレター）</title>
-<meta name="claude:search" content="Familetter（ファミレター）のトップページの見本。家族の写真とコピーが、横にスライドして次々に出る。写真の下に、前の写真、次の写真、一時停止のボタンと、「自分から、家系図をはじめる」のボタンがある。">
+<meta name="claude:search" content="Familetter（ファミレター）のトップページの見本。家族の写真とコピーが、横にスライドして次々に出る。写真の下に、家系図がつながる動く図と、生年月日を入れると年表ができる欄がある。">
 <meta name="description" content="Familetter（ファミレター）は、子孫とつながるSNSです。親や祖父母の写真とあなたの手紙を、まだ見ぬ子孫へ残すサービスです。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,12 +16,13 @@
   <a class="logo" href="#top" aria-label="Familetter（ファミレター） 最初の位置へ戻る"><img src="logo.png" width="626" height="115" alt="Familetter"></a>
   <nav class="nav" aria-label="おもなメニュー">
     <a href="#tree">家系図</a>
-    <a href="#photo">写真</a>
     <a href="#message">メッセージ</a>
+    <a href="#tsunagari">つながり</a>
+    <a href="#nenpyo">年表</a>
   </nav>
   <div class="head-btns">
     <a class="btn-line" href="https://familetter.net/#login">ログイン</a>
-    <a class="btn-fill" href="https://familetter.net/#login">はじめる</a>
+    <a class="btn-fill" href="#nenpyo">はじめる</a>
   </div>
 </header>
 
@@ -29,9 +30,8 @@
 <section class="lead">
   <div>
     <h1>子孫とつながるSNS</h1>
-    <p>親や祖父母の写真とあなたの手紙を、まだ見ぬ子孫へ。</p>
   </div>
-  <a class="cta" href="https://familetter.net/#login">自分から、家系図をはじめる<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14.5 5.5l6.5 6.5-6.5 6.5"/></svg></a>
+  <a class="cta" href="#nenpyo">あなたの年表をつくる<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14.5 5.5l6.5 6.5-6.5 6.5"/></svg></a>
 </section>
 
 <section class="stage" aria-roledescription="カルーセル" aria-label="家族の写真 44枚">
@@ -90,36 +90,105 @@
       <button type="button" id="next"><span>次へ</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14.5 5.5l6.5 6.5-6.5 6.5"/></svg></button>
     </div>
   </div>
-  <a class="cta cta-sp" href="https://familetter.net/#login">自分から、家系図をはじめる<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14.5 5.5l6.5 6.5-6.5 6.5"/></svg></a>
+  <a class="cta cta-sp" href="#nenpyo">あなたの年表をつくる<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14.5 5.5l6.5 6.5-6.5 6.5"/></svg></a>
 </section>
 
-<section class="can">
-  <h2>Familetter で、残せるもの</h2>
-  <div class="can-list">
-    <article id="tree">
-      <div class="ph"><img src="photos/03.jpg" alt="" loading="lazy" style="object-position: 88% 50%"></div>
-      <p class="no">01</p>
-      <h3>家系図</h3>
-      <p>自分、親、祖父母、配偶者を登録すると、家系図になります。</p>
-    </article>
-    <article id="photo">
-      <div class="ph"><img src="photos/02.jpg" alt="" loading="lazy" style="object-position: 92% 50%"></div>
-      <p class="no">02</p>
-      <h3>写真</h3>
-      <p>家系図の1人1人に、写真を付けられます。日誌にも、写真を10枚まで付けられます。</p>
-    </article>
-    <article id="message">
-      <div class="ph"><img src="photos/39.jpg" alt="" loading="lazy" style="object-position: 80% 50%"></div>
-      <p class="no">03</p>
-      <h3>メッセージ</h3>
-      <p>子孫へのメッセージを書いて残せます。何年後かに公開するメッセージも書けます。</p>
-    </article>
+<section class="sec" id="tree">
+  <div class="sec-text">
+    <p class="no">01</p>
+    <h2>家系図</h2>
+    <p class="say">家系図をつくります。<br>親戚があなたを発見すると、<br>家系図が伸びていきます。</p>
   </div>
+  <figure class="treebox" aria-label="自分、父、母、祖父、祖母、母の姉、母の妹の家系図に、いとこの家系図がつながって、家系図が伸びる図">
+<svg class="tree" viewBox="0 0 720 650" role="img" aria-hidden="true">
+<defs>
+<clipPath id="cp_sofu"><circle cx="270" cy="70" r="48"/></clipPath>
+<clipPath id="cp_sobo"><circle cx="390" cy="70" r="48"/></clipPath>
+<clipPath id="cp_chichi"><circle cx="110" cy="235" r="48"/></clipPath>
+<clipPath id="cp_haha"><circle cx="220" cy="235" r="48"/></clipPath>
+<clipPath id="cp_ane"><circle cx="330" cy="235" r="48"/></clipPath>
+<clipPath id="cp_imouto"><circle cx="440" cy="235" r="48"/></clipPath>
+<clipPath id="cp_c_haha"><circle cx="440" cy="235" r="48"/></clipPath>
+<clipPath id="cp_c_chichi"><circle cx="550" cy="235" r="48"/></clipPath>
+<clipPath id="cp_itoko"><circle cx="495" cy="400" r="48"/></clipPath>
+<clipPath id="cp_c_otto"><circle cx="605" cy="400" r="48"/></clipPath>
+<clipPath id="cp_c_ko"><circle cx="550" cy="560" r="48"/></clipPath>
+</defs>
+<g class="ln">
+<path d="M318 70H342"/>
+<path d="M330 70V152M220 152H440M220 152V187M330 152V187M440 152V187"/>
+<path d="M158 235H172"/>
+<path d="M165 235V352"/>
+</g>
+<image href="tree/sofu.jpg" x="222" y="22" width="96" height="96" clip-path="url(#cp_sofu)" preserveAspectRatio="xMidYMid slice"/><circle class="ring" cx="270" cy="70" r="48"/><text x="270" y="145">祖父</text>
+<image href="tree/sobo.jpg" x="342" y="22" width="96" height="96" clip-path="url(#cp_sobo)" preserveAspectRatio="xMidYMid slice"/><circle class="ring" cx="390" cy="70" r="48"/><text x="390" y="145">祖母</text>
+<image href="tree/chichi.jpg" x="62" y="187" width="96" height="96" clip-path="url(#cp_chichi)" preserveAspectRatio="xMidYMid slice"/><circle class="ring" cx="110" cy="235" r="48"/><text x="110" y="310">父</text>
+<image href="tree/haha.jpg" x="172" y="187" width="96" height="96" clip-path="url(#cp_haha)" preserveAspectRatio="xMidYMid slice"/><circle class="ring" cx="220" cy="235" r="48"/><text x="220" y="310">母</text>
+<image href="tree/haha_ane.jpg" x="282" y="187" width="96" height="96" clip-path="url(#cp_ane)" preserveAspectRatio="xMidYMid slice"/><circle class="ring" cx="330" cy="235" r="48"/><text x="330" y="310">母の姉</text>
+<image href="tree/haha_imouto.jpg" x="392" y="187" width="96" height="96" clip-path="url(#cp_imouto)" preserveAspectRatio="xMidYMid slice"/><circle class="ring" cx="440" cy="235" r="48"/><text x="440" y="310">母の妹</text>
+<circle class="me-bg" cx="165" cy="410" r="58"/>
+<circle class="face me-face" cx="165" cy="398" r="19"/><path class="face me-face" d="M132 452c2-23 15-33 33-33s31 10 33 33z"/>
+<circle class="me-ring" cx="165" cy="410" r="58"/>
+<text class="me-lb" x="165" y="498">自分</text>
+<g class="cz">
+<g class="ln"><path d="M488 235H502"/><path d="M495 235V352"/><path d="M543 400H557"/><path d="M550 400V512"/></g>
+<image href="tree/haha_imouto.jpg" x="392" y="187" width="96" height="96" clip-path="url(#cp_c_haha)" preserveAspectRatio="xMidYMid slice"/><circle class="ring" cx="440" cy="235" r="48"/><text class="lb-before" x="440" y="310">母</text>
+<circle class="blank" cx="550" cy="235" r="48"/><circle class="face" cx="550" cy="225" r="15"/><path class="face" d="M523 269c2-19 12-27 27-27s25 8 27 27z"/><text class="lb-after" x="550" y="310">おじ</text><text class="lb-before" x="550" y="310">父</text>
+<circle class="blank" cx="495" cy="400" r="48"/><circle class="face" cx="495" cy="390" r="15"/><path class="face" d="M468 434c2-19 12-27 27-27s25 8 27 27z"/><text class="lb-after" x="495" y="475">いとこ</text><text class="lb-before" x="495" y="475">自分</text>
+<circle class="blank" cx="605" cy="400" r="48"/><circle class="face" cx="605" cy="390" r="15"/><path class="face" d="M578 434c2-19 12-27 27-27s25 8 27 27z"/><text class="lb-after" x="605" y="475">いとこの夫</text><text class="lb-before" x="605" y="475">夫</text>
+<circle class="blank" cx="550" cy="560" r="48"/><circle class="face" cx="550" cy="550" r="15"/><path class="face" d="M523 594c2-19 12-27 27-27s25 8 27 27z"/><text class="lb-after" x="550" y="635">いとこの子</text><text class="lb-before" x="550" y="635">子</text>
+<circle class="hit" cx="440" cy="235" r="48"/>
+</g>
+</svg>
+    <figcaption class="tree-cap" aria-hidden="true"><span class="cap1">あなたの家系図</span><span class="cap2">いとこが、あなたを発見しました</span><span class="cap3">家系図が伸びました</span></figcaption>
+  </figure>
 </section>
 
-<section class="last">
-  <img src="photos/44.jpg" width="1600" height="800" alt="続きは、あなたが生きてください" loading="lazy">
-  <a class="cta" href="https://familetter.net/#login">自分から、家系図をはじめる<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14.5 5.5l6.5 6.5-6.5 6.5"/></svg></a>
+<section class="sec rev" id="message">
+  <div class="sec-text">
+    <p class="no">02</p>
+    <h2>メッセージ</h2>
+    <p class="say">あなたを見つけてくれた子孫や旧友への<br class="pc">メッセージを残せます。<br>動画でも、写真でも。</p>
+  </div>
+  <div class="sec-ph"><img src="photos/39.jpg" width="1600" height="800" alt="会えない分、長い手紙になりました" loading="lazy"></div>
+</section>
+
+<section class="sec" id="tsunagari">
+  <div class="sec-text">
+    <p class="no">03</p>
+    <h2>つながり</h2>
+    <p class="say">親戚や旧友と<br class="pc">つながれるかもしれません。</p>
+  </div>
+  <div class="sec-ph"><img src="photos/04.jpg" width="1600" height="800" alt="海を渡ったひいおじいちゃんの弟。その孫に、会えた" loading="lazy"></div>
+</section>
+
+<section class="nen" id="nenpyo">
+  <h2>あなたの年表</h2>
+  <p class="nen-lead">生年月日を入れると、年表ができます。</p>
+  <div class="birth" role="group" aria-labelledby="birthLabel">
+    <span id="birthLabel" class="birth-label">生年月日</span>
+    <label><input id="by" type="text" inputmode="numeric" maxlength="4" placeholder="1972" autocomplete="bday-year" aria-label="生まれた年（西暦）"><span>年</span></label>
+    <label><select id="bm" aria-label="生まれた月" autocomplete="bday-month"><option value="">--</option></select><span>月</span></label>
+    <label><select id="bd" aria-label="生まれた日" autocomplete="bday-day"><option value="">--</option></select><span>日</span></label>
+  </div>
+  <p class="birth-err" id="birthErr" role="alert" hidden></p>
+  <div id="nenOut" hidden>
+    <div class="nen-tools">
+      <p class="nen-note">見本のページです。入力した内容は、このブラウザの中にだけ保存されます。</p>
+      <p class="saved" id="saved" role="status"></p>
+      <button type="button" id="saveFile" class="tool">年表をファイルに書き出す</button>
+      <button type="button" id="clearAll" class="tool danger">入力を全部消す</button>
+      <button type="button" id="undo" class="tool" hidden>消した入力を元に戻す</button>
+    </div>
+    <div class="nen-head" aria-hidden="true"><span>その年の出来事</span><span>あなたのこと</span></div>
+    <div id="periods"></div>
+    <div class="honmyo">
+      <label for="realName">あなたの子孫に検索してもらう時に必要なので、本名を教えてください</label>
+      <input id="realName" type="text" autocomplete="name" placeholder="例：山田 太郎">
+      <p class="mynum">当サイトはなりすましを確実に防ぐため、マイナンバーカードの承認を必須にしています。<br>マイナンバーカードの情報は当サイトには保管されませんが、本名と、生年月日を確認します。</p>
+      <a class="cta" href="https://familetter.net/#login">つづける<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14.5 5.5l6.5 6.5-6.5 6.5"/></svg></a>
+    </div>
+  </div>
 </section>
 </main>
 
@@ -129,5 +198,7 @@
   <p class="by">IZUMO株式会社</p>
 </footer>
 <script src="slide.js"></script>
+<script src="events.js"></script>
+<script src="nenpyo.js"></script>
 </body>
 </html>

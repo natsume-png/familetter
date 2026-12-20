@@ -59,6 +59,74 @@ COPIES = [
 START = "https://familetter.net/#login"
 N = len(COPIES)
 
+
+def tree_svg():
+    R = 48
+    MX, MY, MR = 165, 410, 58  # 自分
+    # 名前, x, y, 写真（無い時は None）, 夏目はんの家系図から見た呼び名, いとこの家系図から見た呼び名
+    mine = [
+        ("sofu", 270, 70, "tree/sofu.jpg", "祖父"),
+        ("sobo", 390, 70, "tree/sobo.jpg", "祖母"),
+        ("chichi", 110, 235, "tree/chichi.jpg", "父"),
+        ("haha", 220, 235, "tree/haha.jpg", "母"),
+        ("ane", 330, 235, "tree/haha_ane.jpg", "母の姉"),
+        ("imouto", 440, 235, "tree/haha_imouto.jpg", "母の妹"),
+    ]
+    cousin = [
+        ("c_haha", 440, 235, "tree/haha_imouto.jpg", "", "母"),
+        ("c_chichi", 550, 235, None, "おじ", "父"),
+        ("itoko", 495, 400, None, "いとこ", "自分"),
+        ("c_otto", 605, 400, None, "いとこの夫", "夫"),
+        ("c_ko", 550, 560, None, "いとこの子", "子"),
+    ]
+    o = ['<svg class="tree" viewBox="0 0 720 650" role="img" aria-hidden="true">', "<defs>"]
+    for n, x, y, ph, *_ in mine + cousin:
+        o.append(f'<clipPath id="cp_{n}"><circle cx="{x}" cy="{y}" r="{R}"/></clipPath>')
+    o.append("</defs>")
+
+    def person(n, x, y, ph, label, label2=None, r=R):
+        g = []
+        if ph:
+            g.append(f'<image href="{ph}" x="{x - r}" y="{y - r}" width="{2 * r}" height="{2 * r}" clip-path="url(#cp_{n})" preserveAspectRatio="xMidYMid slice"/>')
+            g.append(f'<circle class="ring" cx="{x}" cy="{y}" r="{r}"/>')
+        else:
+            g.append(f'<circle class="blank" cx="{x}" cy="{y}" r="{r}"/>')
+            g.append(f'<circle class="face" cx="{x}" cy="{y - 10}" r="15"/><path class="face" d="M{x - 27} {y + 34}c2-19 12-27 27-27s25 8 27 27z"/>')
+        if label2 is None:
+            g.append(f'<text x="{x}" y="{y + r + 27}">{label}</text>')
+        else:
+            if label:
+                g.append(f'<text class="lb-after" x="{x}" y="{y + r + 27}">{label}</text>')
+            g.append(f'<text class="lb-before" x="{x}" y="{y + r + 27}">{label2}</text>')
+        return "".join(g)
+
+    # 夏目はんの家系図の線
+    o.append('<g class="ln">')
+    o.append('<path d="M318 70H342"/>')            # 祖父と祖母
+    o.append('<path d="M330 70V152M220 152H440M220 152V187M330 152V187M440 152V187"/>')
+    o.append('<path d="M158 235H172"/>')            # 父と母
+    o.append(f'<path d="M165 235V{MY - MR}"/>')     # 自分へ
+    o.append("</g>")
+    for n, x, y, ph, label in mine:
+        o.append(person(n, x, y, ph, label))
+    # 自分
+    o.append(f'<circle class="me-bg" cx="{MX}" cy="{MY}" r="{MR}"/>')
+    o.append(f'<circle class="face me-face" cx="{MX}" cy="{MY - 12}" r="19"/><path class="face me-face" d="M{MX - 33} {MY + 42}c2-23 15-33 33-33s31 10 33 33z"/>')
+    o.append(f'<circle class="me-ring" cx="{MX}" cy="{MY}" r="{MR}"/>')
+    o.append(f'<text class="me-lb" x="{MX}" y="{MY + MR + 30}">自分</text>')
+    # いとこの家系図
+    o.append('<g class="cz">')
+    o.append('<g class="ln"><path d="M488 235H502"/><path d="M495 235V352"/><path d="M543 400H557"/><path d="M550 400V512"/></g>')
+    for n, x, y, ph, label, label2 in cousin:
+        o.append(person(n, x, y, ph, label, label2))
+    o.append(f'<circle class="hit" cx="440" cy="235" r="{R}"/>')
+    o.append("</g>")
+    o.append("</svg>")
+    return "\n".join(o)
+
+
+TREE = tree_svg()
+
 slides = "\n".join(
     f'<li class="slide{" is-active" if i == 0 else ""}" data-i="{i}"><img src="photos/{i + 1:02d}.jpg" width="1600" height="800" alt="{html.escape(c)}"{"" if i < 2 else " loading=\"lazy\""} decoding="async" draggable="false"></li>'
     for i, c in enumerate(COPIES)
@@ -72,7 +140,7 @@ PAGE = f"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Familetter（ファミレター）</title>
-<meta name="claude:search" content="Familetter（ファミレター）のトップページの見本。家族の写真とコピーが、横にスライドして次々に出る。写真の下に、前の写真、次の写真、一時停止のボタンと、「自分から、家系図をはじめる」のボタンがある。">
+<meta name="claude:search" content="Familetter（ファミレター）のトップページの見本。家族の写真とコピーが、横にスライドして次々に出る。写真の下に、家系図がつながる動く図と、生年月日を入れると年表ができる欄がある。">
 <meta name="description" content="Familetter（ファミレター）は、子孫とつながるSNSです。親や祖父母の写真とあなたの手紙を、まだ見ぬ子孫へ残すサービスです。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -84,12 +152,13 @@ PAGE = f"""<!DOCTYPE html>
   <a class="logo" href="#top" aria-label="Familetter（ファミレター） 最初の位置へ戻る"><img src="logo.png" width="626" height="115" alt="Familetter"></a>
   <nav class="nav" aria-label="おもなメニュー">
     <a href="#tree">家系図</a>
-    <a href="#photo">写真</a>
     <a href="#message">メッセージ</a>
+    <a href="#tsunagari">つながり</a>
+    <a href="#nenpyo">年表</a>
   </nav>
   <div class="head-btns">
     <a class="btn-line" href="{START}">ログイン</a>
-    <a class="btn-fill" href="{START}">はじめる</a>
+    <a class="btn-fill" href="#nenpyo">はじめる</a>
   </div>
 </header>
 
@@ -97,9 +166,8 @@ PAGE = f"""<!DOCTYPE html>
 <section class="lead">
   <div>
     <h1>子孫とつながるSNS</h1>
-    <p>親や祖父母の写真とあなたの手紙を、まだ見ぬ子孫へ。</p>
   </div>
-  <a class="cta" href="{START}">自分から、家系図をはじめる{ARROW}</a>
+  <a class="cta" href="#nenpyo">あなたの年表をつくる{ARROW}</a>
 </section>
 
 <section class="stage" aria-roledescription="カルーセル" aria-label="家族の写真 {N}枚">
@@ -115,36 +183,66 @@ PAGE = f"""<!DOCTYPE html>
       <button type="button" id="next"><span>次へ</span>{ARROW}</button>
     </div>
   </div>
-  <a class="cta cta-sp" href="{START}">自分から、家系図をはじめる{ARROW}</a>
+  <a class="cta cta-sp" href="#nenpyo">あなたの年表をつくる{ARROW}</a>
 </section>
 
-<section class="can">
-  <h2>Familetter で、残せるもの</h2>
-  <div class="can-list">
-    <article id="tree">
-      <div class="ph"><img src="photos/03.jpg" alt="" loading="lazy" style="object-position: 88% 50%"></div>
-      <p class="no">01</p>
-      <h3>家系図</h3>
-      <p>自分、親、祖父母、配偶者を登録すると、家系図になります。</p>
-    </article>
-    <article id="photo">
-      <div class="ph"><img src="photos/02.jpg" alt="" loading="lazy" style="object-position: 92% 50%"></div>
-      <p class="no">02</p>
-      <h3>写真</h3>
-      <p>家系図の1人1人に、写真を付けられます。日誌にも、写真を10枚まで付けられます。</p>
-    </article>
-    <article id="message">
-      <div class="ph"><img src="photos/39.jpg" alt="" loading="lazy" style="object-position: 80% 50%"></div>
-      <p class="no">03</p>
-      <h3>メッセージ</h3>
-      <p>子孫へのメッセージを書いて残せます。何年後かに公開するメッセージも書けます。</p>
-    </article>
+<section class="sec" id="tree">
+  <div class="sec-text">
+    <p class="no">01</p>
+    <h2>家系図</h2>
+    <p class="say">家系図をつくります。<br>親戚があなたを発見すると、<br>家系図が伸びていきます。</p>
   </div>
+  <figure class="treebox" aria-label="自分、父、母、祖父、祖母、母の姉、母の妹の家系図に、いとこの家系図がつながって、家系図が伸びる図">
+{TREE}
+    <figcaption class="tree-cap" aria-hidden="true"><span class="cap1">あなたの家系図</span><span class="cap2">いとこが、あなたを発見しました</span><span class="cap3">家系図が伸びました</span></figcaption>
+  </figure>
 </section>
 
-<section class="last">
-  <img src="photos/{N:02d}.jpg" width="1600" height="800" alt="続きは、あなたが生きてください" loading="lazy">
-  <a class="cta" href="{START}">自分から、家系図をはじめる{ARROW}</a>
+<section class="sec rev" id="message">
+  <div class="sec-text">
+    <p class="no">02</p>
+    <h2>メッセージ</h2>
+    <p class="say">あなたを見つけてくれた子孫や旧友への<br class="pc">メッセージを残せます。<br>動画でも、写真でも。</p>
+  </div>
+  <div class="sec-ph"><img src="photos/39.jpg" width="1600" height="800" alt="会えない分、長い手紙になりました" loading="lazy"></div>
+</section>
+
+<section class="sec" id="tsunagari">
+  <div class="sec-text">
+    <p class="no">03</p>
+    <h2>つながり</h2>
+    <p class="say">親戚や旧友と<br class="pc">つながれるかもしれません。</p>
+  </div>
+  <div class="sec-ph"><img src="photos/04.jpg" width="1600" height="800" alt="海を渡ったひいおじいちゃんの弟。その孫に、会えた" loading="lazy"></div>
+</section>
+
+<section class="nen" id="nenpyo">
+  <h2>あなたの年表</h2>
+  <p class="nen-lead">生年月日を入れると、年表ができます。</p>
+  <div class="birth" role="group" aria-labelledby="birthLabel">
+    <span id="birthLabel" class="birth-label">生年月日</span>
+    <label><input id="by" type="text" inputmode="numeric" maxlength="4" placeholder="1972" autocomplete="bday-year" aria-label="生まれた年（西暦）"><span>年</span></label>
+    <label><select id="bm" aria-label="生まれた月" autocomplete="bday-month"><option value="">--</option></select><span>月</span></label>
+    <label><select id="bd" aria-label="生まれた日" autocomplete="bday-day"><option value="">--</option></select><span>日</span></label>
+  </div>
+  <p class="birth-err" id="birthErr" role="alert" hidden></p>
+  <div id="nenOut" hidden>
+    <div class="nen-tools">
+      <p class="nen-note">見本のページです。入力した内容は、このブラウザの中にだけ保存されます。</p>
+      <p class="saved" id="saved" role="status"></p>
+      <button type="button" id="saveFile" class="tool">年表をファイルに書き出す</button>
+      <button type="button" id="clearAll" class="tool danger">入力を全部消す</button>
+      <button type="button" id="undo" class="tool" hidden>消した入力を元に戻す</button>
+    </div>
+    <div class="nen-head" aria-hidden="true"><span>その年の出来事</span><span>あなたのこと</span></div>
+    <div id="periods"></div>
+    <div class="honmyo">
+      <label for="realName">あなたの子孫に検索してもらう時に必要なので、本名を教えてください</label>
+      <input id="realName" type="text" autocomplete="name" placeholder="例：山田 太郎">
+      <p class="mynum">当サイトはなりすましを確実に防ぐため、マイナンバーカードの承認を必須にしています。<br>マイナンバーカードの情報は当サイトには保管されませんが、本名と、生年月日を確認します。</p>
+      <a class="cta" href="{START}">つづける{ARROW}</a>
+    </div>
+  </div>
 </section>
 </main>
 
@@ -154,6 +252,8 @@ PAGE = f"""<!DOCTYPE html>
   <p class="by">IZUMO株式会社</p>
 </footer>
 <script src="slide.js"></script>
+<script src="events.js"></script>
+<script src="nenpyo.js"></script>
 </body>
 </html>
 """
