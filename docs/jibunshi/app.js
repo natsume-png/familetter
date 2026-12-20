@@ -57,7 +57,10 @@ const paid = () => !!(S.plan && S.plan.ai && S.plan.ai.paid === true);
 const usage = () => F.usageOf(S.meta, nowMonth());
 const nowDate = () => new Date(window.__flNow || Date.now());
 async function addUsage(kind, n) { const u = usage(); u[kind] = (u[kind] || 0) + n; await saveMeta({ usage: u }); }
-const chapterLeft = m => F.LIMITS.chapter - F.chapterAIUsed(S.meta, m);
+/* その月の章を、AIが書くと書き直しになるか（章がある時と、前にAIが書いた章を消した時） */
+const isRewrite = m => !!S.chapters[m] || F.chapterAIUsed(S.meta, m) >= F.LIMITS.chapter;
+const rewriteLeft = () => F.LIMITS.rewrite - usage().rewrite;
+const canWrite = m => !isRewrite(m) || rewriteLeft() > 0;
 
 /* ---------- 入口：ログインと、払ったかどうか ---------- */
 function gate(msg, btns, price) {
@@ -138,8 +141,8 @@ function renderMonth() {
   if (!list.length) ul.append(el('li', { class: 'empty-box', text: '今月は、まだ答えがありません。上の質問に答えると、ここに並びます。' }));
   list.forEach(a => ul.append(answerItem(a, true)));
   const has = list.some(a => (a.text || '').trim());
-  const b = $('#ch-now'); b.disabled = !has || !!writing[k] || chapterLeft(k) <= 0;
-  $('#m-hint').textContent = chapterLeft(k) <= 0 ? F.limitMessage('chapter', nowDate()) : '月が変わると、AIが、その月の答えから章の下書きを自動で書きます。AIが章の下書きを書けるのは、1つの月の章につき1回です。';
+  const b = $('#ch-now'); b.disabled = !has || !!writing[k] || !canWrite(k);
+  $('#m-hint').textContent = !canWrite(k) ? F.limitMessage('chapter', nowDate()) : '月が変わると、AIが、その月の答えから章の下書きを自動で書きます。AIが章を書き直せるのは、今月はあと' + rewriteLeft() + '回です。';
   const left = F.LIMITS.photo - usage().photo;
   $('#p-hint').textContent = left > 0 ? '今月は、あと' + left + '枚まで、AIが写真ごとに質問を作ります（1回に10枚まで入れられます）。' : F.limitMessage('photo', nowDate());
   b.lastChild.textContent = S.chapters[k] ? '今月の分で、章の下書きを書き直す' : '今月の分で、章の下書きを書く';
@@ -309,7 +312,8 @@ $('#p-pick').addEventListener('change', async e => {
 /* ---------- 章の下書き ---------- */
 async function writeChapter(month, quiet) {
   if (!paid() || writing[month]) return false;
-  if (chapterLeft(month) <= 0) { if (!quiet) toast(F.limitMessage('chapter', nowDate()), null, 15000); return false; }
+  if (!canWrite(month)) { if (!quiet) toast(F.limitMessage('chapter', nowDate()), null, 15000); return false; }
+  const re = isRewrite(month);
   const list = (F.byMonth(S.answers)[month] || []).filter(a => (a.text || '').trim());
   if (!list.length) return false;
   writing[month] = true; render();
@@ -320,7 +324,8 @@ async function writeChapter(month, quiet) {
     const r = await window.__flJibunshiAI.chapter(F.chapterPrompt(month, list, S.profile, prev));
     const photo = (list.find(a => a.photo) || {}).photo || '';
     await put('jibunshi_chapters/' + month, { month, title: r.title || F.monthLabel(month) + 'の章', body: r.body, photo, ai: true, ts: Date.now() });
-    await saveMeta({ chapterAI: Object.assign({}, S.meta.chapterAI || {}, { [month]: F.chapterAIUsed(S.meta, month) + 1 }) });
+    if (re) await addUsage('rewrite', 1);
+    else await saveMeta({ chapterAI: Object.assign({}, S.meta.chapterAI || {}, { [month]: F.chapterAIUsed(S.meta, month) + 1 }) });
     writing[month] = false; render();
     if (before) { delete before.id; toast(F.monthLabel(month) + 'の章を、AIが書き直しました。', async () => { await put('jibunshi_chapters/' + month, before); toast('前の章に戻しました。'); }); }
     else toast(F.monthLabel(month) + 'の章の下書きができました。「あなたの自分史」の中の章を押すと、読んだり直したりできます。');
@@ -331,7 +336,7 @@ async function writeChapter(month, quiet) {
     return false;
   }
 }
-async function autoDraft() { for (const k of F.monthsToDraft(S.answers, S.chapters, nowMonth())) if (chapterLeft(k) > 0) await writeChapter(k, false); }
+async function autoDraft() { for (const k of F.monthsToDraft(S.answers, S.chapters, nowMonth())) if (!isRewrite(k)) await writeChapter(k, false); }
 $('#ch-now').addEventListener('click', () => writeChapter(nowMonth()));
 
 /* 章を読む、直す */
@@ -342,7 +347,7 @@ function openEditor(k) {
   const dr = store.get('flj-ch-' + k); const d = dr ? JSON.parse(dr) : null;
   $('#ed-title').value = d ? d.title : (c.title || ''); $('#ed-body').value = d ? d.body : (c.body || '');
   $('#ed-err').textContent = d ? '前に直しかけた文を出しています。「保存」を押すと保存します。' : '';
-  $('#ed-ai').disabled = chapterLeft(k) <= 0; $('#ed-ai-hint').textContent = chapterLeft(k) <= 0 ? F.limitMessage('chapter', nowDate()) : '';
+  $('#ed-ai').disabled = !canWrite(k); $('#ed-ai-hint').textContent = !canWrite(k) ? F.limitMessage('chapter', nowDate()) : 'AIが章を書き直せるのは、今月はあと' + rewriteLeft() + '回です。';
   edLen(); $('#ed').hidden = false; $('#ed-body').focus(); $('#ed-body').setSelectionRange(0, 0); $('#ed-body').scrollTop = 0;
 }
 function edLen() { $('#ed-len').textContent = $('#ed-body').value.replace(/\s/g, '').length + '文字'; }
