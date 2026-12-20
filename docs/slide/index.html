@@ -176,13 +176,19 @@
     <div class="nen-tools">
       <p class="nen-note">見本のページです。入力した内容は、このブラウザの中にだけ保存されます。</p>
       <p class="saved" id="saved" role="status"></p>
-      <button type="button" id="saveFile" class="tool">年表をファイルに書き出す</button>
       <button type="button" id="clearAll" class="tool danger">入力を全部消す</button>
       <button type="button" id="undo" class="tool" hidden>消した入力を元に戻す</button>
     </div>
-    <div class="nen-head" aria-hidden="true"><span>その年の出来事</span><span>あなたのこと</span></div>
-    <div id="periods"></div>
-    <div class="honmyo">
+    <div class="nen-body">
+      <div class="nen-head" aria-hidden="true"><span>その年の出来事</span><span>あなたのこと</span></div>
+      <div id="periods"></div>
+    </div>
+    <div class="nen-end">
+      <button type="button" class="cta" id="findMe">同級生や子孫に見つけてもらう<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14.5 5.5l6.5 6.5-6.5 6.5"/></svg></button>
+      <button type="button" class="btn-pdf" id="savePdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>年表をPDFでダウンロード</button>
+      <p class="pdf-msg" id="pdfMsg" role="status"></p>
+    </div>
+    <div class="honmyo" id="honmyo" hidden>
       <label for="realName">あなたの子孫に検索してもらう時に必要なので、本名を教えてください</label>
       <input id="realName" type="text" autocomplete="name" placeholder="例：山田 太郎">
       <p class="mynum">当サイトはなりすましを確実に防ぐため、マイナンバーカードの承認を必須にしています。<br>マイナンバーカードの情報は当サイトには保管されませんが、本名と、生年月日を確認します。</p>

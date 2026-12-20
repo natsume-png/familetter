@@ -25,7 +25,7 @@
     { id: 'dai', title: '大学、専門学校', ask: '大学、専門学校の名前と場所（市区町村）を入力してください', ex: '○○大学', from: 12, len: 4 }
   ];
 
-  var state = { y: '', m: '', d: '', name: '', schools: {} };
+  var state = { y: '', m: '', d: '', name: '', find: false, schools: {} };
   var before = null;
 
   function load() {
@@ -191,8 +191,8 @@
 
   document.getElementById('clearAll').addEventListener('click', function () {
     remember();
-    state = { y: '', m: '', d: '', name: '', schools: {} };
-    by.value = ''; bm.value = ''; fillDays(); realName.value = '';
+    state = { y: '', m: '', d: '', name: '', find: false, schools: {} };
+    by.value = ''; bm.value = ''; fillDays(); realName.value = ''; document.getElementById('honmyo').hidden = true;
     save(); check();
     saved.textContent = '入力を全部消しました';
     out.hidden = false; box.textContent = '';
@@ -200,28 +200,103 @@
   undoBtn.addEventListener('click', function () {
     if (!before) return;
     state = JSON.parse(before); before = null; undoBtn.hidden = true;
-    by.value = state.y; bm.value = state.m; fillDays(); realName.value = state.name;
+    by.value = state.y; bm.value = state.m; fillDays(); realName.value = state.name; document.getElementById('honmyo').hidden = !state.find;
     save(); check();
     saved.textContent = '元に戻しました';
   });
-  document.getElementById('saveFile').addEventListener('click', function () {
-    var y = +state.y, ent = entryYear(), lines = ['あなたの年表', '生年月日：' + state.y + '年' + (state.m ? state.m + '月' : '') + (state.d ? state.d + '日' : ''), ''];
-    PERIODS.forEach(function (p) {
-      var from = p.from == null ? y : ent + p.from;
-      var to = p.from == null ? ent - 1 : from + p.len - 1;
-      if (from > thisYear) return;
-      lines.push('■ ' + p.title + '（' + from + '年〜' + Math.min(to, thisYear) + '年）');
-      rowsOf(p.id).forEach(function (r) {
-        if (r.name.trim()) lines.push('  ' + r.name + (r.place ? '（' + r.place + '）' : '') + (r.nick ? '　あだ名：' + r.nick : ''));
-      });
-      for (var yy = from; yy <= to && yy <= thisYear; yy++) lines.push('  ' + yy + '年（' + (yy - y) + '歳）　' + (EV[yy] || []).join('、'));
-      lines.push('');
-    });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/plain' }));
-    a.download = 'あなたの年表.txt';
-    document.body.appendChild(a); a.click(); a.remove();
+  // 「同級生や子孫に見つけてもらう」を押した時だけ、本名の欄を出す
+  var honmyo = document.getElementById('honmyo');
+  document.getElementById('findMe').addEventListener('click', function () {
+    honmyo.hidden = false;
+    state.find = true; save();
+    honmyo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    realName.focus({ preventScroll: true });
   });
 
+  // 年表を PDF にする。年表の区切りごとに絵にして、A4 の紙に順に並べる。
+  var pdfBtn = document.getElementById('savePdf');
+  var pdfMsg = document.getElementById('pdfMsg');
+  function loadScript(src) {
+    return new Promise(function (ok, ng) {
+      var sc = document.createElement('script');
+      sc.src = src; sc.onload = ok; sc.onerror = ng;
+      document.head.appendChild(sc);
+    });
+  }
+  function pdfBlocks() {
+    var y = +state.y, ent = entryYear();
+    var sheet = el('div', 'pdf-sheet');
+    var head = el('div', 'pdf-block pdf-top');
+    head.appendChild(el('h1', '', 'あなたの年表'));
+    head.appendChild(el('p', '', state.y + '年' + (state.m ? state.m + '月' : '') + (state.d ? state.d + '日' : '') + ' 生まれ'));
+    sheet.appendChild(head);
+    PERIODS.forEach(function (p) {
+      var from = p.from == null ? y : ent + p.from;
+      var to = Math.min(p.from == null ? ent - 1 : from + p.len - 1, thisYear);
+      if (from > thisYear) return;
+      var blk = el('div', 'pdf-block');
+      var h = el('h2'); h.appendChild(el('b', '', p.title)); h.appendChild(el('span', '', from + '年〜' + to + '年　' + (from - y) + '歳〜' + (to - y) + '歳'));
+      blk.appendChild(h);
+      var cols = el('div', 'pdf-cols');
+      var left = el('div');
+      for (var yy = from; yy <= to; yy++) {
+        var row = el('p', 'pdf-ev');
+        row.appendChild(el('b', '', yy + '年'));
+        row.appendChild(el('span', '', (EV[yy] || []).join('、')));
+        left.appendChild(row);
+      }
+      var right = el('div', 'pdf-you');
+      (state.schools[p.id] || []).forEach(function (r) {
+        if (!r.name.trim()) return;
+        right.appendChild(el('p', 'pdf-school', r.name + (r.place ? '（' + r.place + '）' : '')));
+        if (r.nick) right.appendChild(el('p', 'pdf-nick', 'あだ名：' + r.nick));
+      });
+      cols.appendChild(left); cols.appendChild(right);
+      blk.appendChild(cols);
+      sheet.appendChild(blk);
+    });
+    var foot = el('div', 'pdf-block pdf-foot'); foot.appendChild(el('p', '', 'Familetter（ファミレター）　familetter.net'));
+    sheet.appendChild(foot);
+    return sheet;
+  }
+  pdfBtn.addEventListener('click', function () {
+    pdfBtn.disabled = true;
+    pdfMsg.className = 'pdf-msg';
+    pdfMsg.textContent = 'PDFを作っています…';
+    var sheet = pdfBlocks();
+    document.body.appendChild(sheet);
+    var need = [];
+    if (!window.html2canvas) need.push(loadScript('vendor/html2canvas.min.js'));
+    if (!window.jspdf) need.push(loadScript('vendor/jspdf.umd.min.js'));
+    Promise.all(need).then(function () {
+      return document.fonts && document.fonts.ready;
+    }).then(function () {
+      var blocks = Array.prototype.slice.call(sheet.children);
+      var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+      var W = 210, H = 297, M = 14, yPos = M;
+      var chain = Promise.resolve();
+      blocks.forEach(function (b) {
+        chain = chain.then(function () {
+          return window.html2canvas(b, { scale: 2, backgroundColor: '#ffffff' }).then(function (c) {
+            var h = c.height * (W - M * 2) / c.width;
+            if (yPos + h > H - M && yPos > M) { pdf.addPage(); yPos = M; }
+            pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', M, yPos, W - M * 2, h);
+            yPos += h;
+          });
+        });
+      });
+      return chain.then(function () { pdf.save('あなたの年表.pdf'); });
+    }).then(function () {
+      pdfMsg.textContent = 'PDFをダウンロードしました。ファイルの名前は「あなたの年表.pdf」です。';
+    }).catch(function () {
+      pdfMsg.className = 'pdf-msg is-err';
+      pdfMsg.textContent = 'PDFを作れませんでした。もう一度「年表をPDFでダウンロード」を押してください。';
+    }).then(function () {
+      sheet.remove();
+      pdfBtn.disabled = false;
+    });
+  });
+
+  if (state.find) honmyo.hidden = false;
   if (state.y) check();
 })();
