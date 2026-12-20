@@ -53,6 +53,11 @@ async function put(p, data) { await setDoc(dref(p), clone(data)); }
 async function del(p) { await deleteDoc(dref(p)); }
 async function saveMeta(patch) { const m = Object.assign({}, S.meta, patch); S.meta = m; await put('meta/jibunshi', m); }
 const paid = () => !!(S.plan && S.plan.ai && S.plan.ai.paid === true);
+/* AIを呼べる回数の上限（core.js の LIMITS）。今月の使った量は meta/jibunshi の usage に、章ごとに書いた回数は chapterAI に置く */
+const usage = () => F.usageOf(S.meta, nowMonth());
+const nowDate = () => new Date(window.__flNow || Date.now());
+async function addUsage(kind, n) { const u = usage(); u[kind] = (u[kind] || 0) + n; await saveMeta({ usage: u }); }
+const chapterLeft = m => F.LIMITS.chapter - F.chapterAIUsed(S.meta, m);
 
 /* ---------- 入口：ログインと、払ったかどうか ---------- */
 function gate(msg, btns, price) {
@@ -133,7 +138,10 @@ function renderMonth() {
   if (!list.length) ul.append(el('li', { class: 'empty-box', text: '今月は、まだ答えがありません。上の質問に答えると、ここに並びます。' }));
   list.forEach(a => ul.append(answerItem(a, true)));
   const has = list.some(a => (a.text || '').trim());
-  const b = $('#ch-now'); b.disabled = !has || !!writing[k];
+  const b = $('#ch-now'); b.disabled = !has || !!writing[k] || chapterLeft(k) <= 0;
+  $('#m-hint').textContent = chapterLeft(k) <= 0 ? F.limitMessage('chapter', nowDate()) : '月が変わると、AIが、その月の答えから章の下書きを自動で書きます。AIが章の下書きを書けるのは、1つの月の章につき1回です。';
+  const left = F.LIMITS.photo - usage().photo;
+  $('#p-hint').textContent = left > 0 ? '今月は、あと' + left + '枚まで、AIが写真ごとに質問を作ります（1回に10枚まで入れられます）。' : F.limitMessage('photo', nowDate());
   b.lastChild.textContent = S.chapters[k] ? '今月の分で、章の下書きを書き直す' : '今月の分で、章の下書きを書く';
 }
 function renderOlder() {
@@ -174,9 +182,20 @@ $('#a-text').addEventListener('input', () => { if (question) store.set('flj-draf
 
 /* 声と動画の録音。5分まで。 */
 const MAXSEC = 300;
-let rec = null, recBlob = null, recStream = null, recT = null, recStart = 0;
+let rec = null, recBlob = null, recStream = null, recT = null, recStart = 0, recSec = 0;
+/* ブラウザに声を文字にする仕組み（Chrome の音声認識）がある時は、録音しながら文字にする。AIの費用はかからない */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let sr = null, srText = '', srOn = false;
+function srStart() {
+  srText = ''; if (!SR) return;
+  try { sr = new SR(); sr.lang = 'ja-JP'; sr.continuous = true; sr.interimResults = false; srOn = true;
+    sr.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) srText += e.results[i][0].transcript; };
+    sr.onerror = () => {}; sr.onend = () => { if (srOn) { try { sr.start(); } catch (x) {} } };
+    sr.start(); } catch (e) { sr = null; }
+}
+function srStop() { srOn = false; return new Promise(res => { if (!sr) return res(); const t = setTimeout(res, 1500); sr.onend = () => { clearTimeout(t); res(); }; try { sr.stop(); } catch (e) { clearTimeout(t); res(); } }); }
 const mm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-function clearRec() { recBlob = null; $('#rec-play').textContent = ''; $('#rec-time').textContent = '0:00 ／ 5:00'; }
+function clearRec() { recBlob = null; srText = ''; $('#rec-play').textContent = ''; $('#rec-time').textContent = '0:00 ／ 5:00'; }
 function stopStream() { if (recStream) recStream.getTracks().forEach(t => t.stop()); recStream = null; $('#rec-live').hidden = true; }
 $('#rec-go').addEventListener('click', async () => {
   if (rec && rec.state === 'recording') { rec.stop(); return; }
@@ -187,19 +206,19 @@ $('#rec-go').addEventListener('click', async () => {
   const chunks = [];
   rec = new MediaRecorder(recStream, mode === 'video' ? { videoBitsPerSecond: 250000, audioBitsPerSecond: 48000 } : { audioBitsPerSecond: 48000 });
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-  rec.onstop = () => {
-    clearInterval(recT); stopStream(); $('#rec-go').classList.remove('on'); $('#rec-go-t').textContent = mode === 'video' ? '録り直す' : '録音し直す';
+  rec.onstop = async () => {
+    clearInterval(recT); recSec = Math.max(1, Math.round((Date.now() - recStart) / 1000)); await srStop(); stopStream(); $('#rec-go').classList.remove('on'); $('#rec-go-t').textContent = mode === 'video' ? '録り直す' : '録音し直す';
     recBlob = new Blob(chunks, { type: (rec.mimeType || (mode === 'video' ? 'video/webm' : 'audio/webm')) });
     $('#rec-play').append(el(mode === 'video' ? 'video' : 'audio', { src: URL.createObjectURL(recBlob), controls: true, playsinline: true }));
   };
-  rec.start(1000); recStart = Date.now(); $('#rec-go').classList.add('on'); $('#rec-go-t').textContent = mode === 'video' ? '録画を止める' : '録音を止める';
+  rec.start(1000); recStart = Date.now(); srStart(); $('#rec-go').classList.add('on'); $('#rec-go-t').textContent = mode === 'video' ? '録画を止める' : '録音を止める';
   recT = setInterval(() => { const s = (Date.now() - recStart) / 1000; $('#rec-time').textContent = mm(s) + ' ／ 5:00'; if (s >= MAXSEC && rec.state === 'recording') rec.stop(); }, 250);
 });
 
 let saving = false;
 $('#a-save').addEventListener('click', async () => {
   if (saving || !question) return; $('#a-err').textContent = '';
-  const q = question, id = uid(), month = nowMonth();
+  const q = question, id = uid(), month = nowMonth(); let limitHit = false;
   const a = { month, qid: q.id, question: q.q, kind: mode, text: '', ts: Date.now() };
   if (q.photo) a.photo = q.photo;
   if (mode === 'text') { a.text = $('#a-text').value.trim(); if (!a.text) { $('#a-err').textContent = '答えを書いてから、「答えを保存」を押してください。'; $('#a-text').focus(); return; } }
@@ -212,12 +231,14 @@ $('#a-save').addEventListener('click', async () => {
       const r = ref(st, S.base + '/jibunshi/' + id + (type.startsWith('video') ? '.webm' : type.includes('mp4') ? '.m4a' : '.webm'));
       await uploadBytes(r, recBlob, { contentType: type }); a.media = await getDownloadURL(r); a.mediaType = type;
       toast('AIが、' + (mode === 'video' ? '録画' : '録音') + 'を文字に書き起こしています。');
-      try { a.text = await window.__flJibunshiAI.transcribe(recBlob, F.TRANSCRIBE_PROMPT); } catch (e) { a.text = ''; }
+      if (srText.trim()) { a.text = srText.trim(); a.textBy = 'browser'; }
+      else if (usage().sec + recSec > F.LIMITS.sec) { a.text = ''; limitHit = true; }
+      else { try { a.text = await window.__flJibunshiAI.transcribe(recBlob, F.TRANSCRIBE_PROMPT); a.textBy = 'ai'; await addUsage('sec', recSec); } catch (e) { a.text = ''; } }
     }
     await put('jibunshi_answers/' + id, a);
     store.set('flj-draft-' + q.id, ''); $('#a-text').value = ''; clearRec(); stopStream();
     const undo = async () => { await del('jibunshi_answers/' + id); if (a.media) { try { await deleteObject(ref(st, a.media)); } catch (e) {} } toast('保存を取り消しました。'); };
-    toast(a.text || mode === 'text' ? '答えを保存しました。次の質問を出します。' : '録音を保存しました。AIが文字にできなかったので、「直す」から文字を打ってください。', undo);
+    toast(a.text || mode === 'text' ? '答えを保存しました。次の質問を出します。' : limitHit ? '録音を保存しました。' + F.limitMessage('sec', nowDate()) : '録音を保存しました。AIが文字にできなかったので、「直す」から文字を打ってください。', undo);
   } catch (e) {
     console.error(e); $('#a-err').textContent = '保存できませんでした。インターネットにつながっているかを確かめて、もう一度「答えを保存」を押してください。（' + ((e && e.code) || (e && e.flKind) || '原因不明') + '）';
   }
@@ -264,7 +285,7 @@ $('#p-pick').addEventListener('change', async e => {
   const files = [...(e.target.files || [])]; e.target.value = ''; if (!files.length) return;
   if (files.length > 10) { $('#a-err').textContent = '写真は、1回に10枚までにしてください。'; return; }
   $('#a-err').textContent = ''; $('#p-pick-b').disabled = true;
-  const added = []; let bad = 0, aiFail = 0;
+  const added = []; let bad = 0, aiFail = 0, overLimit = false;
   for (let i = 0; i < files.length; i++) {
     toast('写真を保存しています（' + (i + 1) + '枚目／' + files.length + '枚）。AIが、写真ごとに質問を作ります。');
     let blob; try { blob = await shrink(files[i]); } catch (x) { bad++; continue; }
@@ -272,20 +293,23 @@ $('#p-pick').addEventListener('change', async e => {
     try {
       const r = ref(st, S.base + '/photos/' + uid() + '.jpg'); await uploadBytes(r, blob, { contentType: 'image/jpeg' });
       const url = await getDownloadURL(r);
-      let q; try { q = await window.__flJibunshiAI.photoQuestion(blob, F.photoPrompt(S.profile)); } catch (x) { q = F.PHOTO_FALLBACK; aiFail++; }
+      let q;
+      if (usage().photo >= F.LIMITS.photo) { q = F.PHOTO_FALLBACK; overLimit = true; }
+      else { try { q = await window.__flJibunshiAI.photoQuestion(blob, F.photoPrompt(S.profile)); await addUsage('photo', 1); } catch (x) { q = F.PHOTO_FALLBACK; aiFail++; } }
       added.push({ id: 'p' + uid(), q, photo: url, ts: Date.now() + i });
     } catch (x) { console.error(x); bad++; }
   }
   if (added.length) await saveMeta({ photoQs: (S.meta.photoQs || []).concat(added) });
   $('#p-pick-b').disabled = false;
   const msg = added.length ? '写真を' + added.length + '枚入れました。上に、写真についての質問が出ています。' : '写真を入れられませんでした。';
-  toast(msg + (bad ? '読めない写真が' + bad + '枚ありました。JPEGかPNGの写真を選んでください。' : '') + (aiFail ? 'AIが質問を作れなかった写真には、決まった質問を出しました。' : ''));
+  toast(msg + (bad ? '読めない写真が' + bad + '枚ありました。JPEGかPNGの写真を選んでください。' : '') + (aiFail ? 'AIが質問を作れなかった写真には、決まった質問を出しました。' : '') + (overLimit ? F.limitMessage('photo', nowDate()) : ''), null, overLimit ? 15000 : 0);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 /* ---------- 章の下書き ---------- */
 async function writeChapter(month, quiet) {
   if (!paid() || writing[month]) return false;
+  if (chapterLeft(month) <= 0) { if (!quiet) toast(F.limitMessage('chapter', nowDate()), null, 15000); return false; }
   const list = (F.byMonth(S.answers)[month] || []).filter(a => (a.text || '').trim());
   if (!list.length) return false;
   writing[month] = true; render();
@@ -296,6 +320,7 @@ async function writeChapter(month, quiet) {
     const r = await window.__flJibunshiAI.chapter(F.chapterPrompt(month, list, S.profile, prev));
     const photo = (list.find(a => a.photo) || {}).photo || '';
     await put('jibunshi_chapters/' + month, { month, title: r.title || F.monthLabel(month) + 'の章', body: r.body, photo, ai: true, ts: Date.now() });
+    await saveMeta({ chapterAI: Object.assign({}, S.meta.chapterAI || {}, { [month]: F.chapterAIUsed(S.meta, month) + 1 }) });
     writing[month] = false; render();
     if (before) { delete before.id; toast(F.monthLabel(month) + 'の章を、AIが書き直しました。', async () => { await put('jibunshi_chapters/' + month, before); toast('前の章に戻しました。'); }); }
     else toast(F.monthLabel(month) + 'の章の下書きができました。「あなたの自分史」の中の章を押すと、読んだり直したりできます。');
@@ -306,7 +331,7 @@ async function writeChapter(month, quiet) {
     return false;
   }
 }
-async function autoDraft() { for (const k of F.monthsToDraft(S.answers, S.chapters, nowMonth())) await writeChapter(k, false); }
+async function autoDraft() { for (const k of F.monthsToDraft(S.answers, S.chapters, nowMonth())) if (chapterLeft(k) > 0) await writeChapter(k, false); }
 $('#ch-now').addEventListener('click', () => writeChapter(nowMonth()));
 
 /* 章を読む、直す */
@@ -317,6 +342,7 @@ function openEditor(k) {
   const dr = store.get('flj-ch-' + k); const d = dr ? JSON.parse(dr) : null;
   $('#ed-title').value = d ? d.title : (c.title || ''); $('#ed-body').value = d ? d.body : (c.body || '');
   $('#ed-err').textContent = d ? '前に直しかけた文を出しています。「保存」を押すと保存します。' : '';
+  $('#ed-ai').disabled = chapterLeft(k) <= 0; $('#ed-ai-hint').textContent = chapterLeft(k) <= 0 ? F.limitMessage('chapter', nowDate()) : '';
   edLen(); $('#ed').hidden = false; $('#ed-body').focus(); $('#ed-body').setSelectionRange(0, 0); $('#ed-body').scrollTop = 0;
 }
 function edLen() { $('#ed-len').textContent = $('#ed-body').value.replace(/\s/g, '').length + '文字'; }

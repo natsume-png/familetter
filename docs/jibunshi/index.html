@@ -76,7 +76,7 @@
       <div class="q-photo">
         <button type="button" class="btn line" id="p-pick-b"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>写真を入れて、質問をもらう</button>
         <input type="file" id="p-pick" accept="image/*" multiple hidden>
-        <span class="hint">写真1枚ごとに、AIが質問を1つ作ります（1回に10枚まで）。</span>
+        <span class="hint" id="p-hint">写真1枚ごとに、AIが質問を1つ作ります（1回に10枚まで）。</span>
       </div>
     </div>
   </section>
@@ -119,6 +119,7 @@
     <label class="lbl" for="ed-body">本文 <span class="count" id="ed-len"></span></label>
     <textarea id="ed-body" rows="16"></textarea>
     <p class="err" id="ed-err" role="alert"></p>
+    <p class="hint" id="ed-ai-hint"></p>
     <div class="ed-act">
       <button type="button" class="btn main" id="ed-save">保存</button>
       <button type="button" class="btn line" id="ed-ai">AIに書き直してもらう</button>

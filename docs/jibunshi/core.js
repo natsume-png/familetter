@@ -160,7 +160,32 @@
     return out.join('\n');
   }
 
-  window.FLJ = { monthKey: monthKey, monthLabel: monthLabel, prevMonth: prevMonth, EVENTS: EVENTS, schoolEntryYear: schoolEntryYear,
+
+  /* AIを呼べる回数の上限。1人の1か月のAIの費用が、約7円になるように決めた。
+     費用の見積もり（Gemini 3.8 Flash、東京の近くの置き場所の、2027年1月からの料金。入力100万トークンで1.65ドル、出力100万トークンで8.25ドル。1ドル155円で計算）：
+       章の下書き1回：入力約3,000トークン＋出力約3,000トークン（考える分を含む）＝約4.6円
+       写真の質問1回：入力約1,300トークン＋出力約400トークン＝約0.8円
+       声の書き起こし1分：入力約1,900トークン＋出力約300トークン＝約0.9円
+     上限：章の下書きは、1つの月の章につき1回（月に約4.6円）。写真の質問は、月に2回（約1.6円）。AIの書き起こしは、月に1分（約0.9円）。合わせて約7.1円。
+     ブラウザに声を文字にする仕組み（Chrome の音声認識）がある時は、そちらを先に使う。その時は、AIの費用がかからない。 */
+  var LIMITS = { chapter: 1, photo: 2, sec: 60 };
+  /* 来月の1日と、それまでの日数 */
+  function nextReset(now) {
+    now = now || new Date(); var n = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    var days = Math.ceil((n - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+    return { label: n.getFullYear() + '年' + (n.getMonth() + 1) + '月1日', days: days, month: monthKey(n) };
+  }
+  /* 今月の使った量。月が変わっていたら、0から数える */
+  function usageOf(meta, mk) { var u = (meta && meta.usage) || {}; return u.month === mk ? { month: mk, photo: u.photo || 0, sec: u.sec || 0 } : { month: mk, photo: 0, sec: 0 }; }
+  function chapterAIUsed(meta, month) { return ((meta && meta.chapterAI) || {})[month] || 0; }
+  function limitMessage(kind, now) {
+    var r = nextReset(now), when = r.label + '（あと' + r.days + '日）';
+    if (kind === 'photo') return '今月は、AIが写真の質問を作れる回数（' + LIMITS.photo + '回）を使い切りました。' + when + 'から、また作れます。それまでは、写真に決まった質問を出します。';
+    if (kind === 'sec') return '今月は、AIが声を文字にできる長さ（' + (LIMITS.sec / 60) + '分）を使い切りました。' + when + 'から、またAIが文字にします。それまでは、録音は保存し、文字は「直す」から打ってください。';
+    return 'AIが章の下書きを書けるのは、1つの月の章につき' + LIMITS.chapter + '回までです。この月の章は、もう書きました。' + when + 'からは、' + Number(r.month.slice(5)) + '月の章を書けます。章は、「読む・直す」から、自分で直せます。';
+  }
+
+  window.FLJ = { LIMITS: LIMITS, nextReset: nextReset, usageOf: usageOf, chapterAIUsed: chapterAIUsed, limitMessage: limitMessage, monthKey: monthKey, monthLabel: monthLabel, prevMonth: prevMonth, EVENTS: EVENTS, schoolEntryYear: schoolEntryYear,
     buildQuestions: buildQuestions, nextQuestion: nextQuestion, byMonth: byMonth, monthsToDraft: monthsToDraft,
     chapterPrompt: chapterPrompt, photoPrompt: photoPrompt, PHOTO_FALLBACK: PHOTO_FALLBACK, TRANSCRIBE_PROMPT: TRANSCRIBE_PROMPT,
     paragraphs: paragraphs, exportText: exportText };

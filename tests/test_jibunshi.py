@@ -68,7 +68,12 @@ def seed(page, paid=True, extra=None, login=True):
     page.evaluate("([a,f])=>{localStorage.clear();localStorage.setItem('__fake_auth',JSON.stringify(a));localStorage.setItem('__fake_fs',JSON.stringify(f));}", [auth, fs])
 
 AI_INIT = """window.__aiReplies={chapter:{title:'松葉小学校の春',body:'私は、1972年の春に、松葉小学校に入学した。\\n\\n担任は、背の高い女の先生だった。'},
-  question:{question:'この写真は、いつ、どこで撮りましたか。いっしょに写っている人とは、どんな関係ですか。'},text:'父と、豊橋の海へ行きました。'};"""
+  question:{question:'この写真は、いつ、どこで撮りましたか。いっしょに写っている人とは、どんな関係ですか。'},text:'父と、豊橋の海へ行きました。'};
+/* ふだんは、ブラウザの音声認識を無いものにして、AIの書き起こしを試す。window.__fakeSR が true の時だけ、にせものの音声認識を使う */
+(function(){const Fake=class{start(){this._t=setTimeout(()=>{this.onresult&&this.onresult({resultIndex:0,results:[Object.assign([{transcript:'母の作ったおはぎの話です。'}],{isFinal:true})]});},300);}
+  stop(){clearTimeout(this._t);setTimeout(()=>this.onend&&this.onend(),20);}};
+  const on=(()=>{try{return localStorage.getItem('__fakeSR')==='1';}catch(e){return false;}})();
+  try{delete window.webkitSpeechRecognition;}catch(e){} window.webkitSpeechRecognition=on?Fake:undefined; window.SpeechRecognition=on?Fake:undefined;})();"""
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
@@ -216,12 +221,14 @@ with sync_playwright() as p:
     pg.click('#toast-undo'); wait(400)
     ok('H8 「取り消す」で、直す前の章に戻る', '雨だった' not in chapters()['users/uid1/jibunshi_chapters/' + MONTH]['body'])
     pg.evaluate("()=>{window.__aiReplies.chapter={title:'海と父',body:%s}}" % json.dumps(LONG))
-    pg.locator('#b-list .chap').first.click(); wait(200); pg.click('#ed-ai'); wait(900)
-    ok('H9 「AIに書き直してもらう」で、章が新しくなり、「取り消す」が出る', chapters()['users/uid1/jibunshi_chapters/' + MONTH]['title'] == '海と父' and seen('#toast-undo'))
-    pg.evaluate("()=>{window.__aiFail={chapter:{code:'resource-exhausted',message:'429 quota'}}}")
-    pg.click('#ch-now'); wait(900)
-    ok('H10 AIが混んでいる時は、わけと、次にやることの知らせが出て、章は変わらない', '混みあっています' in toast() and chapters()['users/uid1/jibunshi_chapters/' + MONTH]['title'] == '海と父', toast())
-    pg.evaluate("()=>{window.__aiFail={}}")
+    pg.locator('#b-list .chap').first.click(); wait(200)
+    n_ch = len(calls('chapter'))
+    ok('H9 AIが章を書けるのは1つの月の章につき1回なので、2回目の「AIに書き直してもらう」は押せず、次にいつ書けるかが出る', pg.is_disabled('#ed-ai') and 'あと' in pg.inner_text('#ed-ai-hint') and '月の章を書けます' in pg.inner_text('#ed-ai-hint'), pg.inner_text('#ed-ai-hint'))
+    pg.click('#ed-x'); wait(150)
+    ok('H10 「今月の分で、章の下書きを書く」も押せず、AIを呼ばない', pg.is_disabled('#ch-now') and 'あと' in pg.inner_text('#m-hint') and len(calls('chapter')) == n_ch and fs()['users/uid1/meta/jibunshi']['chapterAI'] == {MONTH: 1}, pg.inner_text('#m-hint'))
+    # 長い章で、ページ分けを試す（保存先に、じかに長い章を入れる）
+    pg.evaluate("(b)=>{const d=JSON.parse(localStorage.getItem('__fake_fs'));const k=Object.keys(d).find(x=>x.includes('/jibunshi_chapters/'));d[k].title='海と父';d[k].body=b;localStorage.setItem('__fake_fs',JSON.stringify(d));}", LONG)
+    open_page()
     pg.screenshot(path=OUT + 'jibunshi_after_chapter.png', full_page=True)
 
     # I. 1冊にまとめる、PDF、書き出す
@@ -260,6 +267,32 @@ with sync_playwright() as p:
     ok('K2 前の月の答えは、「前の月の答え」にまとまる', seen('#older') and '長屋' in pg.evaluate("()=>document.getElementById('o-list').textContent"))
     open_page(1000)
     ok('K3 章ができたあとは、開き直しても、もう一度は書かない', len(calls('chapter')) == 0, calls('chapter'))
+
+    # K4. AIが混んでいる時
+    seed(pg, extra={'users/uid1/jibunshi_answers/n1': {'month': MONTH, 'qid': 'name', 'question': '名前', 'kind': 'text', 'text': '祖父が付けた。', 'ts': 1}}); open_page()
+    pg.evaluate("()=>{window.__aiFail={chapter:{code:'resource-exhausted',message:'429 quota'}}}")
+    pg.click('#ch-now'); wait(900)
+    ok('K4 AIが混んでいる時は、わけと、次にやることの知らせが出て、章はできず、回数も数えない', '混みあっています' in toast() and chapters() == {} and not pg.is_disabled('#ch-now'), toast())
+    pg.evaluate("()=>{window.__aiFail={}}")
+
+    # P. AIを呼べる回数の上限（1人の1か月のAIの費用を、約7円にするため）
+    seed(pg, extra={'users/uid1/meta/jibunshi': {'usage': {'month': MONTH, 'photo': 1, 'sec': 0}}}); open_page()
+    ok('P1 写真の質問の残りの回数が、写真のボタンの横に出る', 'あと1枚' in pg.inner_text('#p-hint'), pg.inner_text('#p-hint'))
+    pg.set_input_files('#p-pick', [{'name': 'a.png', 'mimeType': 'image/png', 'buffer': PNG}, {'name': 'b.png', 'mimeType': 'image/png', 'buffer': PNG}]); wait(1200)
+    ok('P2 上限の2回を超えた写真は、AIを呼ばずに、決まった質問を出し、次にいつ使えるかを出す', len(calls('question')) == 1 and fs()['users/uid1/meta/jibunshi']['usage']['photo'] == 2 and 'あと' in toast() and '使い切りました' in toast() and '使い切りました' in pg.inner_text('#p-hint'), [calls('question'), toast()])
+    seed(pg, extra={'users/uid1/meta/jibunshi': {'usage': {'month': PREV, 'photo': 2, 'sec': 60}}}); open_page()
+    ok('P3 月が変わると、使った回数は0から数え直す', 'あと2枚' in pg.inner_text('#p-hint'), pg.inner_text('#p-hint'))
+    seed(pg, extra={'users/uid1/meta/jibunshi': {'usage': {'month': MONTH, 'photo': 0, 'sec': 59}}}); open_page()
+    pg.locator('.seg button[data-mode="voice"]').click(); wait(150)
+    pg.click('#rec-go'); wait(2300); pg.click('#rec-go'); wait(500); pg.click('#a-save'); wait(1000)
+    v = [x for x in answers().values() if x['kind'] == 'voice']
+    ok('P4 AIの書き起こしの長さ（月に1分）を超える録音は、AIに送らずに保存し、次にいつ使えるかを出す', v and v[0]['text'] == '' and v[0].get('media') and len(calls('text')) == 0 and '1分' in toast() and 'あと' in toast(), [v, toast()])
+    seed(pg, extra={'users/uid1/meta/jibunshi': {'usage': {'month': MONTH, 'photo': 0, 'sec': 60}}}); pg.evaluate("()=>localStorage.setItem('__fakeSR','1')"); open_page()
+    pg.locator('.seg button[data-mode="voice"]').click(); wait(150)
+    pg.click('#rec-go'); wait(1200); pg.click('#rec-go'); wait(600); pg.click('#a-save'); wait(1000)
+    v = [x for x in answers().values() if x['kind'] == 'voice']
+    ok('P5 ブラウザの音声認識がある時は、AIを使わずに文字にする（AIの上限に関係なく使える）', v and v[0]['text'] == '母の作ったおはぎの話です。' and v[0]['textBy'] == 'browser' and len(calls('text')) == 0, v)
+    pg.evaluate("()=>localStorage.removeItem('__fakeSR')")
 
     # L. スマホの幅
     seed(pg); pg.set_viewport_size({'width': 390, 'height': 844}); open_page()
