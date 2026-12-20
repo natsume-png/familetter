@@ -86,12 +86,14 @@ service cloud.firestore {
       // 最初の30日間は本人が消せる。30日を過ぎたら 100 年保管に移り、本人も消せない。
       // ただし、本人確認がまだの人の物は、100 年保管に移さないので、本人が消せる。
       match /items/{itemId} {
+        // ほかの人の問い合わせは、hidden == false を条件に入れた物だけ通す。
         allow read: if isMe(uid) || isAdmin()
-          || (signedIn() && pageOpen(uid) && resource.data.get('hidden', false) != true);
+          || (signedIn() && pageOpen(uid) && resource.data.hidden == false);
         allow create: if isMe(uid)
           && !pageClosed(uid)
-          && request.resource.data.keys().hasOnly(['kind', 'text', 'path', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['kind', 'text', 'path', 'createdAt', 'hidden'])
           && request.resource.data.createdAt == request.time
+          && request.resource.data.hidden == false
           && ((request.resource.data.kind == 'letter'
                 && request.resource.data.text is string
                 && request.resource.data.text.size() > 0

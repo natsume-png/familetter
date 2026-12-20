@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ページ | Familetter（ファミレター）</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&family=Zen+Maru+Gothic:wght@400;500;700&family=Klee+One:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../honnin/honnin.css">
+</head>
+<body>
+<header class="bar">
+  <a class="home" href="../"><img src="../img/logo.png" alt="">Familetter</a>
+  <span class="where" id="where">自分のページ</span>
+  <span class="right"><a href="../">家系図</a></span>
+</header>
+
+<main>
+  <p id="loading" class="sub">読み込み中…</p>
+
+  <section id="v-login" class="panel" hidden>
+    <h1>ページを見るには、ログインが必要です</h1>
+    <div class="actions"><a class="btn primary" href="../#login">ログインする</a></div>
+  </section>
+
+  <section id="v-none" class="panel" hidden>
+    <h1>このページは見られません</h1>
+    <p class="lead">ページの持ち主が公開していないか、ページがありません。</p>
+    <div class="actions"><a class="btn ghost" href="../">トップページにもどる</a></div>
+  </section>
+
+  <!-- 自分のページ -->
+  <section id="v-mine" hidden>
+    <div id="death" class="notice bad" hidden><span class="ic">!</span><div class="body"></div></div>
+    <div id="closed" class="notice warn" hidden><span class="ic">✝</span><div class="body"><b>このページは閉じられています。</b><p>亡くなったという届け出から30日がたったため、写真も手紙も足せなくなりました。入れた物は、100年保管で残ります。</p></div></div>
+    <div id="due" class="notice warn" hidden><span class="ic">⏳</span><div class="body"></div></div>
+
+    <div class="pagehead">
+      <img class="face" src="../img/you.jpg" alt="">
+      <div style="flex:1;min-width:0">
+        <h1 id="m-title" style="margin:0"></h1>
+        <div class="sub" id="m-sub"></div>
+      </div>
+      <div class="seal" id="m-seal" hidden>本人</div>
+    </div>
+
+    <div class="two">
+      <div>
+        <div id="m-cta" class="notice warn" hidden><span class="ic">🔒</span><div class="body"><b>本人確認がまだです。</b><p>今は、このページはあなたにしか見えません。子孫や同級生に見つけてもらうには、マイナンバーカードで本人確認をしてください。</p><a class="btn small" style="background:var(--ai);color:#fff" href="../honnin/?purpose=find&amp;back=../page/">本人確認をする</a></div></div>
+
+        <div class="add" id="add">
+          <button type="button" class="btn ghost" id="add-letter">✉ 手紙を書く</button>
+          <button type="button" class="btn ghost" id="add-photo">＋ 写真を入れる</button>
+          <input type="file" id="photo-file" accept="image/*" hidden>
+        </div>
+
+        <form class="form" id="letter-form" hidden>
+          <div class="field" style="margin:0">
+            <label for="letter-text">子孫への手紙</label>
+            <textarea id="letter-text" maxlength="10000" placeholder="例：この手紙を読んでいるあなたへ。わたしが生まれた1972年は、沖縄が日本に戻った年でした。"></textarea>
+            <p class="hint">入れた日から30日のあいだは、消せます。30日を過ぎると100年保管に移り、消せなくなります。</p>
+          </div>
+          <div class="btns"><button type="button" class="btn small ghost" id="letter-cancel">やめる</button><button type="submit" class="btn small" style="background:var(--ai);color:#fff">手紙を入れる</button></div>
+        </form>
+
+        <form class="form" id="photo-form" hidden>
+          <div class="field" style="margin:0">
+            <img id="photo-preview" alt="" style="max-width:100%;max-height:240px;border-radius:10px;display:block;margin-bottom:10px">
+            <label for="photo-cap">写真の説明<span class="opt">（なくてもよい）</span></label>
+            <input type="text" id="photo-cap" maxlength="200" placeholder="例：1978年、豊橋の家の前で。母と">
+            <p class="hint">入れた日から30日のあいだは、消せます。30日を過ぎると100年保管に移り、消せなくなります。</p>
+          </div>
+          <div class="btns"><button type="button" class="btn small ghost" id="photo-cancel">やめる</button><button type="submit" class="btn small" style="background:var(--ai);color:#fff" id="photo-save">写真を入れる</button></div>
+        </form>
+
+        <p class="count" id="m-count"></p>
+        <ul class="items" id="m-items"></ul>
+        <div class="empty" id="m-empty" hidden>
+          <p><b>まだ、写真も手紙もありません。</b></p>
+          <p class="sub">最初の1枚には、あなたの若いころの写真がおすすめです。</p>
+          <button type="button" class="btn" style="background:var(--ai);color:#fff" id="empty-photo">＋ 写真を入れる</button>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="panel" id="m-settings" hidden>
+          <label class="switch" for="m-listed">
+            <input type="checkbox" id="m-listed">
+            <span class="t"><b>子孫と同級生の検索に出す</b><span id="m-listed-sub"></span></span>
+          </label>
+          <div class="field" style="margin:16px 0 0">
+            <label for="m-maiden">旧姓<span class="opt">（なくてもよい）</span></label>
+            <input type="text" id="m-maiden" maxlength="20" placeholder="例：佐藤">
+            <p class="hint" id="m-maiden-hint">入れると、自動で保存します。</p>
+          </div>
+        </div>
+        <div class="panel">
+          <h2 style="font-size:18px">100年保管の決まり</h2>
+          <p class="sub" style="margin:0">入れた写真と手紙は、入れた日から30日のあいだは、あなたが消せます。30日を過ぎると100年保管に移り、あなたも、会社も、消せなくなります。</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ほかの人のページ -->
+  <section id="v-other" hidden>
+    <div id="o-closed" class="notice warn" hidden><span class="ic">✝</span><div class="body"><b>この方は、亡くなりました。</b><p>このページには、もう写真も手紙も足されません。</p></div></div>
+    <div class="pagehead">
+      <img class="face" src="../img/sepia_man.jpg" alt="" id="o-face">
+      <div style="flex:1;min-width:0">
+        <h1 id="o-title" style="margin:0"></h1>
+        <div class="sub" id="o-sub"></div>
+      </div>
+      <div class="seal">本人</div>
+    </div>
+    <p class="count" id="o-count"></p>
+    <ul class="items" id="o-items"></ul>
+    <div class="empty" id="o-empty" hidden><p>まだ、写真も手紙もありません。</p></div>
+
+    <form class="form" id="report-form" hidden style="margin-top:18px">
+      <h2 style="font-size:18px" id="report-head">なりすましを申し立てる</h2>
+      <div class="field" style="margin:0">
+        <label for="report-text">どこが、なりすましですか</label>
+        <textarea id="report-text" maxlength="1000" placeholder="例：この写真は、私の母です。私の許可なく使われています。"></textarea>
+        <p class="hint">申し立てを受けた写真や手紙は、その日のうちに、ほかの人に見えないようにします。</p>
+      </div>
+      <div class="btns"><button type="button" class="btn small ghost" id="report-cancel">やめる</button><button type="submit" class="btn small" style="background:var(--shu);color:#fff">申し立てを送る</button></div>
+    </form>
+
+    <form class="form" id="dead-form" hidden style="margin-top:18px">
+      <h2 style="font-size:18px">亡くなったことを届け出る</h2>
+      <div class="field" style="margin:0">
+        <label for="dead-rel">あなたと、この方の関係</label>
+        <select id="dead-rel"><option value="">選んでください</option><option>配偶者</option><option>子</option><option>孫</option><option>親</option><option>きょうだい</option><option>おい・めい</option><option>いとこ</option><option>その他の親戚</option></select>
+        <p class="err" id="dead-err" hidden>あなたと、この方の関係を選んでください。</p>
+        <p class="hint">届け出ると、この方に知らせが届きます。30日のあいだに、この方から「生きています」という返事が無ければ、このページは閉じられ、写真も手紙も足せなくなります。</p>
+      </div>
+      <div class="btns"><button type="button" class="btn small ghost" id="dead-cancel">やめる</button><button type="submit" class="btn small" style="background:var(--ai);color:#fff">届け出る</button></div>
+    </form>
+
+    <div class="smalllinks" style="margin-top:28px">
+      <button type="button" class="linkbtn" id="o-report-page" style="text-align:left">このページのなりすましを申し立てる</button>
+      <button type="button" class="linkbtn" id="o-dead" style="text-align:left" hidden>この方が亡くなったことを届け出る</button>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="page.js"></script>
+</body>
+</html>

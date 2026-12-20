@@ -81,23 +81,23 @@ test('本人が変えられるのは「検索に出す」と旧姓だけ。名�
 
 test('ページに写真や手紙を入れられるのは、本人だけ', async () => {
   await makeVerified('natsume');
-  await assertSucceeds(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'a1'), { kind: 'letter', text: '子孫へ', createdAt: serverTimestamp() }));
-  await assertFails(setDoc(doc(fs('tanin'), 'pages/natsume/items', 'a2'), { kind: 'letter', text: 'なりすまし', createdAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'a1'), { kind: 'letter', text: '子孫へ', createdAt: serverTimestamp(), hidden: false }));
+  await assertFails(setDoc(doc(fs('tanin'), 'pages/natsume/items', 'a2'), { kind: 'letter', text: 'なりすまし', createdAt: serverTimestamp(), hidden: false }));
   // 入れた時刻をごまかせない（100年保管に移る日をずらせない）。
   await assertFails(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'a3'), { kind: 'letter', text: 'x', createdAt: Timestamp.fromMillis(Date.now() + 365 * DAY) }));
   // 運営の人だけが書く印（archived、hidden）は、本人も書けない。
-  await assertFails(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'a4'), { kind: 'letter', text: 'x', createdAt: serverTimestamp(), hidden: false }));
+  await assertFails(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'a4'), { kind: 'letter', text: 'x', createdAt: serverTimestamp(), hidden: true }));
   // 写真の場所は、決まった名前だけ。
-  await assertSucceeds(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'p1'), { kind: 'photo', path: 'pages/natsume/items/p1.jpg', text: '母', createdAt: serverTimestamp() }));
-  await assertFails(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'p2'), { kind: 'photo', path: 'pages/tanin/items/x.jpg', createdAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'p1'), { kind: 'photo', path: 'pages/natsume/items/p1.jpg', text: '母', createdAt: serverTimestamp(), hidden: false }));
+  await assertFails(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'p2'), { kind: 'photo', path: 'pages/tanin/items/x.jpg', createdAt: serverTimestamp(), hidden: false }));
   // 書きかえはできない。
   await assertFails(updateDoc(doc(fs('natsume'), 'pages/natsume/items', 'a1'), { text: '書きかえ' }));
 });
 
 test('入れた物は、30日のあいだは本人が消せて、30日を過ぎたら消せない', async () => {
   await makeVerified('natsume');
-  await assertSucceeds(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'new'), { kind: 'letter', text: 'x', createdAt: serverTimestamp() }));
-  await server(db => setDoc(doc(db, 'pages/natsume/items', 'old'), { kind: 'letter', text: 'y', createdAt: Timestamp.fromMillis(Date.now() - 31 * DAY) }));
+  await assertSucceeds(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'new'), { kind: 'letter', text: 'x', createdAt: serverTimestamp(), hidden: false }));
+  await server(db => setDoc(doc(db, 'pages/natsume/items', 'old'), { kind: 'letter', text: 'y', createdAt: Timestamp.fromMillis(Date.now() - 31 * DAY), hidden: false }));
   await server(db => setDoc(doc(db, 'pages/natsume/items', 'arc'), { kind: 'letter', text: 'z', createdAt: Timestamp.fromMillis(Date.now() - 1 * DAY), archived: true }));
   await assertFails(deleteDoc(doc(fs('tanin'), 'pages/natsume/items', 'new')));
   await assertSucceeds(deleteDoc(doc(fs('natsume'), 'pages/natsume/items', 'new')));
@@ -106,17 +106,19 @@ test('入れた物は、30日のあいだは本人が消せて、30日を過ぎ�
 });
 
 test('本人確認がまだの人の物は、100年保管に移らないので、30日を過ぎても本人が消せる', async () => {
-  await server(db => setDoc(doc(db, 'pages/mada/items', 'old'), { kind: 'letter', text: 'y', createdAt: Timestamp.fromMillis(Date.now() - 31 * DAY) }));
+  await server(db => setDoc(doc(db, 'pages/mada/items', 'old'), { kind: 'letter', text: 'y', createdAt: Timestamp.fromMillis(Date.now() - 31 * DAY), hidden: false }));
   await assertSucceeds(deleteDoc(doc(fs('mada'), 'pages/mada/items', 'old')));
 });
 
 test('申し立てで止めた写真と手紙は、ほかの人に見えない。本人には見える', async () => {
   await makeVerified('natsume');
   await server(db => setDoc(doc(db, 'pages/natsume/items', 'h'), { kind: 'letter', text: 'x', createdAt: Timestamp.now(), hidden: true }));
-  await server(db => setDoc(doc(db, 'pages/natsume/items', 'v'), { kind: 'letter', text: 'x', createdAt: Timestamp.now() }));
+  await server(db => setDoc(doc(db, 'pages/natsume/items', 'v'), { kind: 'letter', text: 'x', createdAt: Timestamp.now(), hidden: false }));
   await assertFails(getDoc(doc(fs('tanin'), 'pages/natsume/items', 'h')));
   await assertSucceeds(getDoc(doc(fs('tanin'), 'pages/natsume/items', 'v')));
   await assertSucceeds(getDoc(doc(fs('natsume'), 'pages/natsume/items', 'h')));
+  await assertSucceeds(getDocs(query(collection(fs('tanin'), 'pages/natsume/items'), where('hidden', '==', false))));
+  await assertFails(getDocs(collection(fs('tanin'), 'pages/natsume/items')));
 });
 
 test('なりすましの申し立て：ログインした人が出せて、出した人と運営の人だけが読める', async () => {
@@ -134,7 +136,7 @@ test('なりすましの申し立て：ログインした人が出せて、出�
 
 test('運営の人は、申し立てを受けた物を、その場で画面に出さないようにできる', async () => {
   await makeVerified('natsume');
-  await server(db => setDoc(doc(db, 'pages/natsume/items', 'p1'), { kind: 'letter', text: 'x', createdAt: Timestamp.now() }));
+  await server(db => setDoc(doc(db, 'pages/natsume/items', 'p1'), { kind: 'letter', text: 'x', createdAt: Timestamp.now(), hidden: false }));
   await assertSucceeds(updateDoc(doc(admin(), 'pages/natsume/items', 'p1'), { hidden: true, hiddenAt: Date.now() }));
   await assertFails(updateDoc(doc(admin(), 'pages/natsume/items', 'p1'), { text: '書きかえ' }));
   await assertFails(updateDoc(doc(fs('natsume'), 'pages/natsume/items', 'p1'), { hidden: false }));
@@ -156,7 +158,7 @@ test('亡くなった届け出：本人確認をした人だけが出せて、�
 test('亡くなった人のページには、だれも写真も手紙も足せない。届け出も消せない', async () => {
   await makeVerified('natsume', { status: 'deceased' });
   await server(db => setDoc(doc(db, 'deathReports', 'natsume'), { reporter: 'itoko', relation: 'いとこ', createdAt: Timestamp.now() }));
-  await assertFails(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'x'), { kind: 'letter', text: 'x', createdAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(fs('natsume'), 'pages/natsume/items', 'x'), { kind: 'letter', text: 'x', createdAt: serverTimestamp(), hidden: false }));
   await assertFails(updateDoc(doc(fs('natsume'), 'pages', 'natsume'), { listed: false }));
   await assertFails(deleteDoc(doc(fs('natsume'), 'deathReports', 'natsume')));
 });
@@ -168,7 +170,7 @@ test('いままでの会員の記録（users/{uid}）は、前と同じく本人
 
 test('ページの写真：置けるのは本人だけ。ほかの人は、公開しているページの写真だけ見られる', async () => {
   await makeVerified('natsume', { listed: false });
-  await server(db => setDoc(doc(db, 'pages/natsume/items', 'p1'), { kind: 'photo', path: 'pages/natsume/items/p1.jpg', createdAt: Timestamp.now() }));
+  await server(db => setDoc(doc(db, 'pages/natsume/items', 'p1'), { kind: 'photo', path: 'pages/natsume/items/p1.jpg', createdAt: Timestamp.now(), hidden: false }));
   const mine = ref(user('natsume').storage(), 'pages/natsume/items/p1.jpg');
   await assertSucceeds(uploadBytes(mine, JPEG, { contentType: 'image/jpeg' }));
   await assertFails(uploadBytes(ref(user('tanin').storage(), 'pages/natsume/items/p2.jpg'), JPEG, { contentType: 'image/jpeg' }));
