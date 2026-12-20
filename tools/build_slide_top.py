@@ -110,8 +110,8 @@ def tree_svg():
     for n, x, y, ph, label in mine:
         o.append(person(n, x, y, ph, label))
     # 自分
-    o.append(f'<circle class="me-bg" cx="{MX}" cy="{MY}" r="{MR}"/>')
-    o.append(f'<circle class="face me-face" cx="{MX}" cy="{MY - 12}" r="19"/><path class="face me-face" d="M{MX - 33} {MY + 42}c2-23 15-33 33-33s31 10 33 33z"/>')
+    o.append(f'<clipPath id="cp_me"><circle cx="{MX}" cy="{MY}" r="{MR}"/></clipPath>')
+    o.append(f'<image href="tree/jibun.jpg" x="{MX - MR}" y="{MY - MR}" width="{2 * MR}" height="{2 * MR}" clip-path="url(#cp_me)" preserveAspectRatio="xMidYMid slice"/>')
     o.append(f'<circle class="me-ring" cx="{MX}" cy="{MY}" r="{MR}"/>')
     o.append(f'<text class="me-lb" x="{MX}" y="{MY + MR + 30}">自分</text>')
     # いとこの家系図
