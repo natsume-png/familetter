@@ -74,10 +74,10 @@ def tree_svg():
     ]
     cousin = [
         ("c_haha", 440, 235, "tree/haha_imouto.jpg", "", "母"),
-        ("c_chichi", 550, 235, None, "おじ", "父"),
-        ("itoko", 495, 400, None, "いとこ", "自分"),
-        ("c_otto", 605, 400, None, "いとこの夫", "夫"),
-        ("c_ko", 550, 560, None, "いとこの子", "子"),
+        ("c_chichi", 550, 235, "tree/oji.jpg", "おじ", "父"),
+        ("itoko", 495, 400, "tree/itoko.jpg", "いとこ", "自分"),
+        ("c_otto", 605, 400, "tree/itoko_otto.jpg", "いとこの夫", "夫"),
+        ("c_ko", 550, 560, "tree/itoko_ko.jpg", "いとこの子", "子"),
     ]
     o = ['<svg class="tree" viewBox="0 0 720 650" role="img" aria-hidden="true">', "<defs>"]
     for n, x, y, ph, *_ in mine + cousin:
