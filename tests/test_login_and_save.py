@@ -36,6 +36,9 @@ def route(r):
         if os.path.exists(f):
             return r.fulfill(status=200, content_type='image/png' if f.endswith('.png') else 'image/jpeg', body=open(f, 'rb').read())
         return r.fulfill(status=404, body='')
+    # 料金と残りの量（docs/plan/）は、tests/test_plan.py で試す。この試験では、無料の上限を外すために、中身の無いファイルを返す
+    if u.split('?')[0].startswith(APP + 'plan/') and u.split('?')[0].endswith('.js'):
+        return r.fulfill(status=200, content_type='text/javascript', body='')
     if u.startswith('https://firebasestorage.googleapis.com/'):
         return r.fulfill(status=200, content_type='image/jpeg', body=JPEG)
     if 'fonts.googleapis.com' in u or 'fonts.gstatic.com' in u:

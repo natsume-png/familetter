@@ -176,6 +176,7 @@ html[data-view="landing"] body{background:#fff}
   <button type="button" role="tab" data-tab="about" aria-selected="false">この試しの版でできること</button>
 </nav>
 <div id="banner" hidden></div>
+<div id="plan-bar" hidden></div>
 
 <style>
 main{padding:16px 20px 48px}
@@ -359,7 +360,8 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
       <label class="opt"><input type="radio" name="l-kind" id="l-kind-later" value="later"><span><b>あと何年後かに公開するメッセージ</b><small>決めた年がくるまで、相手は読めません。あなたは、いつでも読めます。</small></span></label>
       <div id="l-later" class="field" hidden><label for="l-years">何年後に公開しますか</label><select id="l-years"></select><p class="small" id="l-when"></p></div>
     </fieldset>
-    <div class="field"><label for="l-text">メッセージ</label><textarea id="l-text" placeholder="例：二十歳、おめでとう。あなたが生まれる前に、このメッセージを書いています。"></textarea></div>
+    <div class="field"><label for="l-text">メッセージ</label><textarea id="l-text" placeholder="例：二十歳、おめでとう。あなたが生まれる前に、このメッセージを書いています。"></textarea><p id="l-count" aria-live="polite"></p></div>
+    <p class="small" id="l-will"><b>この手紙は遺言書ではありません。</b>財産の分け方などを決める遺言書は、法律で決まった形で、別に作ってください。</p>
     <p class="err" id="l-err"></p>
     <button class="btn main" id="l-add" type="button">このメッセージを残す</button>
     <p class="small">この試しの版では、メッセージを残すところまでできます。相手が読めるようにする仕組みは、これから作ります。</p>
@@ -469,6 +471,8 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
   </div>
 </div>
 
+<script src="plan/plan.js"></script>
+<script src="plan/video.js"></script>
 <script>
 window.__gsBackend=new Promise(function(r){window.__gsBackendResolve=r;});
 setTimeout(function(){if(!window.__gsModuleStarted){var e=document.getElementById('g-err');if(e)e.textContent='読みこめませんでした。インターネットにつながっているかを確かめて、この画面を開き直してください。';}},15000);
@@ -809,7 +813,12 @@ function render(){
   ['tree','journal','letter','about'].forEach(t=>{$('#tab-'+t).hidden=t!==tab;});
   if(!ready)return;
   renderNotices();renderTree();renderDetail();renderJournal();renderLetter();renderPub();
+  if(window.__flPlan)window.__flPlan.refresh();
 }
+/* 料金と残りの量（docs/plan/plan.js）に渡す、入れた量。いとこ役の分は数えない */
+window.__flUsage=()=>{if(viewer==='cousin')return {skip:true};const mine=o=>o.owner!=='cousin';
+  return {photos:Object.values(S.people).filter(p=>mine(p)&&p.photo).length+Object.values(S.journal).filter(mine).reduce((n,j)=>n+(j.photos||[]).length,0),
+    letters:Object.values(S.letters).filter(mine).length,videoSec:Object.values(S.interviews||{}).filter(mine).reduce((n,x)=>n+(x.dur||0),0)};};
 function renderNotices(){
   const box=$('#notices');box.textContent='';candHit=null;
   const u=viewer,v=other(u);if(!selfRec(u)||!selfRec(v))return;
@@ -990,6 +999,7 @@ function photoRow(r,mine){
   const btn=el('button',{class:'btn',type:'button',text:r.photo?'写真を替える':'写真を付ける',onclick:()=>file.click()});
   const stop=t=>{msg.textContent=t;btn.disabled=false;file.value='';};
   file.addEventListener('change',async()=>{const fl=file.files[0];if(!fl)return;
+    if(window.__flPlan&&!window.__flPlan.allow('photo',(S.people[r.id]||r).photo?0:1,()=>file.dispatchEvent(new Event('change'))))return;
     btn.disabled=true;msg.textContent='写真を保存しています…';
     let blob=null,url='';
     try{blob=await shrink(fl);}catch(e){return stop('この写真は読めませんでした。JPEGかPNGの写真をえらんでください。');}
@@ -1070,6 +1080,7 @@ async function uploadPics(blobs,st){
 async function addToEntry(id,files,btn,st){
   if(!files.length||!assets)return;
   const j=S.journal[id];if(!j)return;
+  if(window.__flPlan&&!window.__flPlan.allow('photo',Math.min(files.length,JMAX-(j.photos||[]).length),()=>addToEntry(id,files,btn,st)))return;
   btn.disabled=true;st.textContent='写真を読みこんでいます…';
   const r=await readPics(files,JMAX-(j.photos||[]).length);
   let urls=[];
@@ -1273,6 +1284,7 @@ function openForm(kind,targetId){
   const save=el('button',{class:'btn main',type:'button',text:kind==='edit'?'保存する':'登録する'});
   save.addEventListener('click',async()=>{
     if(!norm(name.value)){err.textContent='「氏名」を書いてください。';name.focus();return;}
+    if(photoBlob&&!init.photo&&window.__flPlan&&!window.__flPlan.allow('photo',1,()=>save.click()))return;
     save.disabled=true;err.textContent='';
     if(photoBlob&&assets){try{const up=await assets.upload(photoBlob,{type:'image/jpeg'});photoId=up.id;}
       catch(e){err.textContent='写真を保存できませんでした。写真なしで登録するには、もう一度「'+save.textContent+'」を押してください。';photoBlob=null;save.disabled=false;return;}}
@@ -1543,6 +1555,7 @@ $('#j-add').addEventListener('click',async()=>{
   if(!t&&!jPics.length){err.textContent='書くことを書くか、写真を付けてください。';$('#j-text').focus();return;}
   if(!selfRec(viewer)){err.textContent='先に「家系図」で、自分を登録してください。';return;}
   if(jPics.length&&!assets){err.textContent='いまは、写真を保存できません。画面を開き直してください。';return;}
+  if(jPics.length&&window.__flPlan&&!window.__flPlan.allow('photo',jPics.length,()=>$('#j-add').click()))return;
   const add=$('#j-add'),stop=$('#j-stop');
   let urls=[];
   if(jPics.length){
@@ -1569,6 +1582,7 @@ $('#l-add').addEventListener('click',()=>{
   if(to==='*')name=$('#l-name').value.trim();else if(to&&S.people[to])name=S.people[to].name;
   if(!name){err.textContent='届ける人を選んでください。家系図にまだいない人の時は、名前や続柄を書いてください。';return;}
   if(!t){err.textContent='メッセージを書いてください。';return;}
+  if(window.__flPlan&&!window.__flPlan.allow('letter',{chars:[...t].length},()=>$('#l-add').click()))return;
   const kind=$('#l-kind-later').checked?'later':'now',n=Number($('#l-years').value||30);
   const id=uid('m');$('#l-text').value='';$('#l-name').value='';
   commit([{col:'letters',id:id,data:{id:id,owner:viewer,toId:to==='*'?'':to,toName:name,kind:kind,years:kind==='later'?n:0,date:kind==='later'?addYears(today(),n):today(),text:t,ts:Date.now()}}]);
@@ -1585,6 +1599,7 @@ $('#p-find').addEventListener('click',findName);
 async function init(){
   render();
   try{const b=await window.__gsBackend;db=b.db;assets=b.assets;}catch(e){db=null;}
+  if(db&&window.__flPlan)window.__flPlan.attach({db:db});
   if(!db){banner('保存先につながりませんでした。画面を開き直してください。');return;}
   const got={};let timer=setTimeout(()=>{if(!ready){ready=true;banner('保存してある内容を、まだ読みこめていません。しばらく待ってください。');render();}},10000);
   const done=k=>{got[k]=1;if(got.people&&got.links&&got.journal&&got.letters&&got.meta){if(timer){clearTimeout(timer);timer=null;banner('');}ready=true;}render();};
