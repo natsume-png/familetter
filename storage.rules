@@ -13,5 +13,35 @@ service firebase.storage {
       allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
         && request.resource.size < 50 * 1024 * 1024 && request.resource.contentType.matches('(audio|video)/.*');
     }
+
+    // ほかの人に見せるページに入れた写真。ファイルの名前は、Firestore の pages/{uid}/items/{itemId} の itemId と同じ。
+    // 置けるのは本人だけ。消せるのは、置いてから30日のあいだだけ（本人確認がまだの人は、いつでも消せる）。
+    // ほかの人が見られるのは、ページが公開されていて、写真が申し立てで止められていない時だけ。
+    match /pages/{uid}/items/{file} {
+      function me() {
+        return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+      }
+      function itemId() {
+        return file.split('[.]')[0];
+      }
+      function verifiedUser() {
+        return firestore.exists(/databases/(default)/documents/verified/$(uid));
+      }
+      function pageOpen() {
+        return verifiedUser()
+          && firestore.get(/databases/(default)/documents/pages/$(uid)).data.listed == true
+          && firestore.get(/databases/(default)/documents/pages/$(uid)).data.get('hidden', false) != true
+          && firestore.get(/databases/(default)/documents/pages/$(uid)/items/$(itemId())).data.get('hidden', false) != true;
+      }
+      allow read: if me()
+        || (request.auth != null && request.auth.token.email_verified == true && pageOpen());
+      allow create: if me()
+        && file.matches('^[A-Za-z0-9_-]{1,64}[.]jpg$')
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+      allow delete: if me()
+        && (request.time < resource.timeCreated + duration.value(30, 'd') || !verifiedUser());
+      allow update: if false;
+    }
   }
 }

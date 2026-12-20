@@ -100,3 +100,34 @@
 2. 支払いが済んだ知らせ（Webhook）を Cloud Functions で受けて、サーバーが `meta/plan` に書く。月払いは、毎月の支払いが済むたびに `pays` に1つ足し、240回で定期の支払いを止める
 3. 初めて払った時に、サーバーが `honninDue/{uid}` に `{paidAt: firstPaidAt と同じ値}` を書く（本人確認の機能が使う）
 4. `firestore.rules` を直して、`users/{uid}/meta/plan` を、利用者のブラウザからは読むだけにする
+
+## 本人確認と、なりすましを防ぐ決まり
+
+- `docs/honnin/`：本人確認の画面。`honnin/?purpose=find`（「同級生や子孫に見つけてもらう」を押した時）か `honnin/?purpose=pay`（お金を払ったあと）で開く。`&back=../nenpyo/` のように付けると、完了の画面に「前の画面にもどる」を出す。
+  - 本名（姓、名、旧姓）→ お詫びと説明 → デジタル庁の「デジタル認証アプリ」で本人確認 → 完了、の順。年表を作るだけの人には、本人確認をさせない。
+- `docs/page/`：ページの画面。`page/` は自分のページ（写真と手紙を入れる、30日のあいだは消せる、検索に出すか、旧姓）。`page/?u=相手のuid` はほかの人のページ（なりすましの申し立て、亡くなったことの届け出）。
+- `functions/`：サーバーの仕組み（Cloud Functions）。まだ Firebase に置いていない。
+  - `lib/honnin.js`：計算の部品。ブラウザも同じ物を使う（`docs/honnin/logic.js` はコピー。直したら `python3 tools/copy_honnin_logic.py`）。
+  - `lib/digital-auth.js`：デジタル認証アプリとつなぐ所（OpenID Connect、PKCE）。値は `DIGITAL_AUTH_ISSUER`、`DIGITAL_AUTH_CLIENT_ID`、`DIGITAL_AUTH_REDIRECT_URI`、`DIGITAL_AUTH_SCOPE`、秘密の値 `DIGITAL_AUTH_CLIENT_KEY`、`IDENTITY_HMAC_KEY`。
+  - `lib/hooks.js`：LINE での知らせ、3か所へのコピー。今は記録に書くだけ。
+  - `index.js`：`honninStart`（本人確認を始める）、`honninCallback`（戻ってきた時）、`onReportCreated`（申し立て）、`onDeathReportCreated` と `onDeathReportDeleted`（亡くなった届け出）、`daily`（毎日4時：30日を過ぎた物を100年保管へ、届け出から30日たったページを閉じる、本人確認の期限の知らせ）。
+  - 試験の時（エミュレーターで `HONNIN_TEST=1`）だけ、`honninTestComplete` で本人確認が済んだことにできる。
+
+Firestore の置き場所：
+
+| 場所 | 中身 | 書く人 |
+|---|---|---|
+| `verified/{uid}` | 本人確認が済んだ印 `{ at }` | サーバーだけ |
+| `pages/{uid}` | ほかの人に見せるページ。`title` は「夏目幸明（1972年生まれ）」の形。`listed`（検索に出す）、`maiden`（旧姓）、`hidden`、`status`（`alive` / `reported` / `deceased`） | サーバーが作る。本人は `listed` と `maiden` だけ変えられる |
+| `pages/{uid}/items/{id}` | 写真と手紙。`createdAt` から30日は本人が消せる。過ぎると消せない（本人確認がまだの人の物は消せる） | 本人だけ |
+| `honninResults/{uid}` | 本人確認の結果（誕生日の月日はここだけ）。住所は保存しない | サーバーだけ |
+| `honninDue/{uid}` | お金を払った時刻 `{ paidAt }`。無い時は `users/{uid}/meta/plan.firstPaidAt` を見る | サーバーだけ |
+| `identities/{鍵}` | 1人1ページにするための鍵（名前、生年月日、性別から HMAC で作る） | サーバーだけ |
+| `reports/{id}` | なりすましの申し立て | ログインした人 |
+| `deathReports/{uid}` | 亡くなったという届け出 | 本人確認をした人。本人は消して「生きています」と答える |
+
+試験：
+
+    cd functions && npm install && npm test              # 計算の部品
+    cd tests/rules && npm install && npm test             # firestore.rules と storage.rules（Java が要る）
+    python3 tests/honnin/test_honnin.py                   # 画面（見本の絵は tests/honnin/out/）
