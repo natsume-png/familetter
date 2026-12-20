@@ -172,6 +172,7 @@ html[data-view="landing"] body{background:#fff}
 <nav class="tabs" role="tablist">
   <button type="button" role="tab" data-tab="tree" aria-selected="true">家系図</button>
   <button type="button" role="tab" data-tab="journal" aria-selected="false">日誌・残したい言葉</button>
+  <button type="button" role="tab" data-tab="video" aria-selected="false">インタビュー動画</button>
   <button type="button" role="tab" data-tab="letter" aria-selected="false">子孫へのメッセージ</button>
   <button type="button" role="tab" data-tab="about" aria-selected="false">この試しの版でできること</button>
 </nav>
@@ -307,6 +308,103 @@ table.can th{background:var(--ai-soft);width:9em}
   </div>
 </section>
 
+<section id="tab-video" hidden>
+  <div class="vwrap">
+    <h2>インタビュー動画</h2>
+    <p class="small vlead">画面に出る質問に答える姿を、動画で残します。無音と「えー」「あのー」は、自動で取ります。家族にインタビューしてもらう時は、「カメラを切りかえる」で、後ろのカメラにできます。</p>
+    <div class="stage" id="v-stage">
+      <img class="stage-ph" id="v-ph" src="img/elder_couple.jpg" alt="">
+      <video id="v-cam" playsinline muted autoplay hidden></video>
+      <div class="stage-top"><span class="recbadge" id="v-badge" hidden><i></i>録画中 <span id="v-time">0:00</span></span>
+        <button class="btn ghost" id="v-flip" type="button" hidden>カメラを切りかえる</button></div>
+      <button class="btn camon" id="v-on" type="button">カメラをつける</button>
+      <div class="cap"><span class="qn" id="v-qn"></span><p class="q" id="v-q"></p></div>
+    </div>
+    <div class="vctl">
+      <button class="btn" id="v-prev" type="button">← 前の質問</button>
+      <button class="recbtn" id="v-rec" type="button" disabled><span class="dot" aria-hidden="true"></span><span id="v-rec-t">録画を始める</span></button>
+      <button class="btn" id="v-next" type="button">次の質問 →</button>
+    </div>
+    <div class="vprog" id="v-prog" hidden><div class="bar"><i id="v-bar"></i></div><span class="small" id="v-st" role="status"></span><button class="btn small" id="v-stop" type="button">保存をやめる</button></div>
+    <p class="err" id="v-err"></p>
+    <div class="btns" style="margin-top:0"><button class="btn main" id="v-retry" type="button" hidden>もう一度保存する</button></div>
+    <p class="vmsg" id="v-msg" role="status"></p>
+    <div id="v-undo" class="notice quiet" role="status" hidden></div>
+    <label class="check vadult" id="v-adult-box" for="v-adult"><input type="checkbox" id="v-adult"><span>私は18歳以上です（「えー」「あのー」を取る時に、グーグルのAIを使います。AIは、18歳以上の人だけが使えます。印が無い時は、無音だけを取ります）</span></label>
+    <h3 class="vsub">質問の一覧</h3>
+    <div class="qchips" id="v-chips"></div>
+    <div class="addq"><label class="flabel" for="v-newq">自分で考えた質問を足す</label>
+      <div class="addq-in"><input id="v-newq" type="text" placeholder="例：おじいちゃんが得意だった料理は何ですか。"><button class="btn" id="v-addq" type="button">質問を足す</button></div></div>
+    <h3 class="vsub" id="v-count">撮った答え</h3>
+    <div id="v-list" class="vlist"></div>
+  </div>
+</section>
+
+<style>
+.vwrap{max-width:860px}
+.vlead{margin:0 0 12px}
+.stage{position:relative;aspect-ratio:16/9;background:#0d1414;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(10,30,30,.25)}
+.stage.live{outline:4px solid #d92d20;outline-offset:-4px}
+.stage-ph,#v-cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage-ph{filter:brightness(.55) saturate(.9)}
+#v-cam.mirror{transform:scaleX(-1)}
+.stage-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.recbadge{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.6);color:#fff;font-weight:700;padding:5px 12px;border-radius:999px;font-variant-numeric:tabular-nums}
+.recbadge i{width:12px;height:12px;border-radius:50%;background:#ff3b30;animation:vblink 1s infinite}
+@keyframes vblink{50%{opacity:.25}}
+.btn.ghost{background:rgba(0,0,0,.5);border-color:rgba(255,255,255,.7);color:#fff;margin-left:auto}
+.btn.camon{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:18px;padding:12px 26px;background:#fff;color:#0d1414;border-color:#fff;border-radius:999px}
+.cap{position:absolute;left:0;right:0;bottom:0;padding:44px 22px 18px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff}
+.cap .qn{font-size:13px;font-weight:700;letter-spacing:.08em;color:#ffd27a}
+.cap .q{font-family:var(--disp);font-size:clamp(18px,3.2vw,30px);line-height:1.4;margin:4px 0 0;text-shadow:0 2px 8px rgba(0,0,0,.6);text-wrap:balance}
+.vctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin:16px 0 6px}
+.vctl #v-prev{justify-self:start}.vctl #v-next{justify-self:end}
+.recbtn{display:inline-flex;align-items:center;gap:12px;border:0;border-radius:999px;background:#d92d20;color:#fff;font-size:19px;font-weight:700;padding:14px 30px 14px 18px;box-shadow:0 6px 18px rgba(217,45,32,.35);cursor:pointer}
+.recbtn .dot{width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 6px #d92d20,0 0 0 2px #fff}
+.recbtn.stop .dot{border-radius:5px;box-shadow:none;width:20px;height:20px;margin:3px}
+.recbtn:disabled{background:#9aa4a4;box-shadow:none;cursor:not-allowed}
+.recbtn:disabled .dot{box-shadow:inset 0 0 0 6px #9aa4a4,0 0 0 2px #fff}
+.vprog{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.vprog .bar{flex:1 1 200px;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.vprog .bar i{display:block;height:100%;width:0;background:var(--ai);transition:width .2s}
+.vmsg{color:var(--ai);font-weight:700;margin:4px 0;min-height:1.2em}
+.vadult{font-weight:400;font-size:14px;color:var(--sub)}
+.vsub{font-family:var(--disp);font-size:19px;margin:26px 0 8px}
+.qchips{display:flex;flex-wrap:wrap;gap:8px}
+.qwrap{display:inline-flex;align-items:center}
+.qchip{display:inline-flex;align-items:center;gap:8px;max-width:22em;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px 5px 5px;font-size:14px;cursor:pointer}
+.qchip .qno{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ai-soft);color:var(--ai);font-weight:700;font-size:13px}
+.qchip .qt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qchip.done .qno{background:#1f9254;color:#fff}
+.qchip[aria-current="true"]{border-color:var(--ai);box-shadow:0 0 0 2px var(--ai)}
+.qx{border:0;background:none;color:var(--sub);font-size:18px;padding:0 6px;cursor:pointer}
+.addq{margin-top:12px}
+.addq-in{display:flex;gap:8px;margin-top:4px}
+.addq-in input{flex:1;min-width:0;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.vlist{display:grid;gap:12px}
+.vcard{display:grid;grid-template-columns:220px 1fr;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.vthumb{position:relative;border:0;padding:0;border-radius:8px;overflow:hidden;background:#0d1414;aspect-ratio:16/9;cursor:pointer}
+.vthumb video{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.vplay{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(0,0,0,.55)}
+.vplay::after{content:"";position:absolute;left:18px;top:13px;border-left:15px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent}
+.vlen{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;font-weight:700;padding:1px 6px;border-radius:4px}
+.vq{font-family:var(--disp);font-size:17px;margin:0 0 4px}
+.vinfo .small{margin:2px 0}
+.vb{align-items:center}.vb .btn{font-size:13px;padding:4px 10px;text-decoration:none}.vb .vdel{margin-left:auto}
+.vempty{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--sub)}
+.vsheet .qn{margin:0;color:var(--sub);font-size:13px}
+.vbig{display:block;width:100%;max-height:65vh;background:#000;border-radius:8px;margin:10px 0}
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.vtm{font-variant-numeric:tabular-nums;font-weight:700}
+@media (max-width:640px){
+  .stage{aspect-ratio:3/4}
+  .vctl{grid-template-columns:1fr 1fr}
+  .vctl .recbtn{grid-column:1/-1;grid-row:1;justify-self:stretch;justify-content:center}
+  .vcard{grid-template-columns:1fr}
+  .vb .vdel{margin-left:0}
+}
+</style>
+
 <style>
 .field select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
 .pubcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin:10px 0 6px;max-width:420px}
@@ -367,7 +465,7 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
     <h2>この試しの版でできること</h2>
     <p>これは、Familetterの本番の置き場所で動く、最初の試しの版です。あなたが登録した内容は、日本（東京）の置き場所に保存されます。あなたが登録した内容は、あなたがログインした時だけ見られます。ほかの会員と、会員でない人は、見られません。Familetterを運営する会社の係の人は、故障を直す時などに、保存された内容を見ることができます。</p>
     <table class="can">
-      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する（名前だけでも登録できる）。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。配偶者を何人でも登録する（2人目の配偶者、離婚した人、同性の配偶者など）。親がわからないところに「×」の印を付ける。家系図の人に、秘密の印を付ける。戸籍を見ながら、家系図にまとめて入れる。戸籍の写真を、グーグルのAIに読ませて、表に書き写す（18歳以上の人だけ）。日誌を残す。今から読めるメッセージと、あと何年後かに公開するメッセージを残す。</td></tr>
+      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する（名前だけでも登録できる）。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。配偶者を何人でも登録する（2人目の配偶者、離婚した人、同性の配偶者など）。親がわからないところに「×」の印を付ける。家系図の人に、秘密の印を付ける。戸籍を見ながら、家系図にまとめて入れる。戸籍の写真を、グーグルのAIに読ませて、表に書き写す（18歳以上の人だけ）。日誌を残す。画面に出る質問に答える姿を、動画で残す（無音と「えー」「あのー」は、自動で取る）。今から読めるメッセージと、あと何年後かに公開するメッセージを残す。</td></tr>
       <tr><th>まだできない</th><td>親戚の家系図とつながること（2人が別々に登録した同じ人を、1人にまとめること）。親戚どうしで、メッセージを送りあうこと。残したメッセージを、相手が読めるようにすること。自分のページを、グーグルの検索に出すこと。秘密の印は、親戚の家系図とつながる仕組みができた時に、ほかの親戚に見せないために使います。</td></tr>
     </table>
   </div>
@@ -464,7 +562,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const norm=s=>(s||'').replace(/[\s　]/g,'');
 
 /* ---------- データ ---------- */
-const S={people:{},links:{},journal:{},letters:{},meta:{self:{}}};
+const S={people:{},links:{},journal:{},letters:{},interviews:{},meta:{self:{}}};
 let db=null,assets=null,ready=false,memory=false;
 let viewer='me',selected=null,tab='tree',needCenter=true,candHit=null;
 const other=u=>u==='me'?'cousin':'me';
@@ -778,9 +876,10 @@ function reject(l,u,at){commit([{col:'links',id:l.id,data:Object.assign(clone(l)
 /* ---------- 画面を描く ---------- */
 function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
-  ['tree','journal','letter','about'].forEach(t=>{$('#tab-'+t).hidden=t!==tab;});
+  ['tree','journal','video','letter','about'].forEach(t=>{$('#tab-'+t).hidden=t!==tab;});
+  if(tab!=='video'&&cam&&!rec)stopCam();
   if(!ready)return;
-  renderNotices();renderTree();renderDetail();renderJournal();renderLetter();renderPub();
+  renderNotices();renderTree();renderDetail();renderJournal();renderVideo();renderLetter();renderPub();
 }
 function renderNotices(){
   const box=$('#notices');box.textContent='';candHit=null;
@@ -1400,13 +1499,14 @@ async function resetCousin(){
   const ch=own('cousin').map(p=>({col:'people',id:p.id,data:null}))
     .concat(Object.keys(S.links).map(id=>({col:'links',id:id,data:null})))
     .concat(Object.values(S.journal).filter(j=>j.owner==='cousin').map(j=>({col:'journal',id:j.id,data:null})))
-    .concat(Object.values(S.letters).filter(j=>j.owner==='cousin').map(j=>({col:'letters',id:j.id,data:null})));
+    .concat(Object.values(S.letters).filter(j=>j.owner==='cousin').map(j=>({col:'letters',id:j.id,data:null})))
+    .concat(Object.values(S.interviews).filter(j=>j.owner==='cousin').map(j=>({col:'interviews',id:j.id,data:null})));
   const meta=clone(S.meta);if(meta.self)delete meta.self.cousin;ch.push({col:'meta',data:meta});
   selected=null;tab='tree';commit(ch);
 }
 
 /* ---------- 始まり ---------- */
-function setViewer(u){viewer=u;selected=null;needCenter=true;try{localStorage.setItem('gs-viewer',u);}catch(e){}render();}
+function setViewer(u){viewer=u;selected=null;qiSet=false;needCenter=true;try{localStorage.setItem('gs-viewer',u);}catch(e){}render();}
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;render();}));
 (function(){const d=new Date();$('#j-date').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
 $('#j-add').addEventListener('click',()=>{const t=$('#j-text').value.trim();if(!t){$('#j-text').focus();return;}
@@ -1435,15 +1535,267 @@ $('#p-save').addEventListener('click',()=>{
   const m=clone(S.meta);m.pub=m.pub||{};m.pub[viewer]={on:$('#p-on').checked,word:$('#p-word').value.trim()};commit([{col:'meta',id:'app',data:m}]);});
 $('#p-find').addEventListener('click',findName);
 
+/* ---------- インタビュー動画 ----------
+   質問を1つずつ画面に出して、答える姿を動画で撮る。1つの答えが、1本の動画になる。
+   撮った動画は、元のまま保存する。無音と「えー」「あのー」の場所は、動画の記録の cuts に、秒の組（[始まり, 終わり]）で残す。
+   再生する時に、cuts の場所を飛ばす。元の動画は消さないので、飛ばさずに再生することもできる。 */
+const IQ=['生まれた場所と、子どものころに住んでいた家のことを教えてください。',
+  '子どものころ、いちばん楽しかった遊びは何ですか。',
+  'お父さんとお母さんは、どんな人でしたか。',
+  '学生のころ、打ちこんだことは何ですか。',
+  '初めての仕事は、どんな仕事でしたか。',
+  '配偶者とは、どうやって出会いましたか。',
+  '子どもが生まれた日のことを、覚えていますか。',
+  'これまでで、いちばん苦労したことは何ですか。',
+  'これまでで、いちばんうれしかったことは何ですか。',
+  '大事にしてきた言葉や、決まりはありますか。',
+  '家族に受けついでほしい料理や、習わしはありますか。',
+  '100年あとの子孫に、ひとこと伝えてください。'];
+const VMAX=600; /* 1本の答えは10分まで。10分で、録画を自動で止める */
+let cam=null,facing='user',rec=null,recChunks=[],recT0=0,recTick=null,qi=0,qiSet=false,vBusy=false,vCancel=null,vRetry=null,vUndo=null;
+const mmss=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+const cutsOf2=x=>(x.cuts||[]).map(c=>Array.isArray(c)?c:[c.s,c.e]); /* Firestore は、配列の中に配列を入れられないので、{s:始まり,e:終わり} の形で保存する */
+const myAnswers=()=>Object.values(S.interviews).filter(x=>x.owner===viewer);
+function questions(){const m=S.meta.iq&&S.meta.iq[viewer];return IQ.concat(Array.isArray(m)?m:[]);}
+function answeredSet(){const s=new Set();myAnswers().forEach(x=>s.add(x.q));return s;}
+function nextOpen(from){const qs=questions(),a=answeredSet();for(let k=1;k<=qs.length;k++){const i=(from+k)%qs.length;if(!a.has(qs[i]))return i;}return -1;}
+const isAdult=()=>!!(S.meta.adult&&S.meta.adult[viewer]);
+function vMsg(t){$('#v-msg').textContent=t||'';}
+function vProg(p,t){$('#v-prog').hidden=p==null;if(p!=null){$('#v-bar').style.width=Math.round(p*100)+'%';$('#v-st').textContent=t||'';}}
+
+function renderVideo(){
+  const qs=questions(),ans=answeredSet();
+  if(!qiSet){const f=nextOpen(qs.length-1);qi=f<0?0:f;qiSet=true;}
+  if(qi>=qs.length)qi=Math.max(0,qs.length-1);
+  $('#v-qn').textContent='質問 '+(qi+1)+' / '+qs.length+(ans.has(qs[qi])?'（答えた質問）':'');
+  $('#v-q').textContent=qs[qi]||'';
+  const on=!!cam;
+  $('#v-cam').hidden=!on;$('#v-ph').hidden=on;$('#v-on').hidden=on;$('#v-flip').hidden=!on||!!rec;
+  $('#v-badge').hidden=!rec;$('#v-stage').classList.toggle('live',!!rec);
+  const rb=$('#v-rec');rb.disabled=!on||vBusy;rb.classList.toggle('stop',!!rec);
+  $('#v-rec-t').textContent=rec?'録画を止める':'録画を始める';
+  $('#v-prev').disabled=$('#v-next').disabled=!!rec;
+  $('#v-adult-box').hidden=isAdult();
+  /* 質問の一覧 */
+  const chips=$('#v-chips');chips.textContent='';
+  qs.forEach((q,i)=>{
+    const mine=i>=IQ.length;
+    const b=el('button',{type:'button',class:'qchip'+(ans.has(q)?' done':''),'aria-current':i===qi?'true':false,title:q,disabled:!!rec,
+      onclick:()=>{qi=i;renderVideo();$('#v-stage').scrollIntoView({block:'nearest',behavior:'smooth'});}},
+      el('span',{class:'qno',text:ans.has(q)?'✓':String(i+1)}),el('span',{class:'qt',text:q}));
+    chips.append(mine?el('span',{class:'qwrap'},b,el('button',{type:'button',class:'qx',text:'×','aria-label':'「'+q+'」の質問を外す',title:'この質問を外す',disabled:!!rec,onclick:()=>removeQ(i-IQ.length)})):b);
+  });
+  /* 撮った答え */
+  const list=myAnswers().sort((a,b)=>b.ts-a.ts);
+  $('#v-count').textContent='撮った答え（'+list.length+'本）';
+  const box=$('#v-list');box.textContent='';
+  if(!list.length){box.append(el('div',{class:'vempty'},el('p',{text:'まだ、撮った答えはありません。上の「カメラをつける」を押して、最初の質問に答えてください。'})));return;}
+  list.forEach(x=>{
+    const kept=x.dur-cutsOf2(x).reduce((n,c)=>n+(c[1]-c[0]),0);
+    const th=el('button',{type:'button',class:'vthumb','aria-label':'「'+x.q+'」の答えを再生する',onclick:()=>playAnswer(x.id)},
+      el('video',{src:x.url+'#t=0.5',preload:'metadata',muted:true,playsinline:true,tabindex:'-1'}),el('span',{class:'vplay','aria-hidden':'true'}),el('span',{class:'vlen',text:mmss(kept)}));
+    const note=x.ai==='ok'?'無音を'+(x.nsil||0)+'か所、「えー」「あのー」を'+(x.nfil||0)+'か所、取りました。'
+      :x.ai==='fail'?'無音を'+(x.nsil||0)+'か所、取りました。「えー」「あのー」は、取れませんでした。'
+      :x.an==='fail'?'この動画は、無音を探せませんでした。元のまま再生します。'
+      :'無音を'+(x.nsil||0)+'か所、取りました。';
+    box.append(el('div',{class:'vcard'},th,el('div',{class:'vinfo'},
+      el('p',{class:'vq',text:x.q}),
+      el('p',{class:'small',text:jdate(x.date)+'　元の長さ '+mmss(x.dur)+' → 取ったあとの長さ '+mmss(kept)}),
+      el('p',{class:'small',text:note}),
+      el('div',{class:'btns vb'},
+        el('button',{class:'btn main',type:'button',text:'▶ 再生する',onclick:()=>playAnswer(x.id)}),
+        el('button',{class:'btn',type:'button',text:'この質問にもう一度答える',onclick:()=>{const i=questions().indexOf(x.q);if(i>=0)qi=i;renderVideo();$('#v-stage').scrollIntoView({block:'start',behavior:'smooth'});}}),
+        el('a',{class:'btn',href:x.url,target:'_blank',rel:'noopener',text:'動画のファイルを開く'}),
+        el('button',{class:'btn danger vdel',type:'button',text:'この答えを消す',onclick:()=>removeAnswer(x.id)})))));
+  });
+}
+function stopCam(){if(cam){cam.getTracks().forEach(t=>t.stop());cam=null;}const v=$('#v-cam');if(v)v.srcObject=null;}
+async function camOn(){
+  const err=$('#v-err');err.textContent='';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){err.textContent='このブラウザでは、動画を撮れません。新しい版の Chrome か Safari で、このページを開いてください。';return;}
+  stopCam();
+  try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:{echoCancellation:true,noiseSuppression:true}});}
+  catch(e){cam=null;const n=(e&&e.name)||'原因不明';
+    err.textContent=n==='NotAllowedError'?'カメラとマイクを使う許可がありません。ブラウザの設定で、このページにカメラとマイクを使う許可を出してから、もう一度「カメラをつける」を押してください。（'+n+'）'
+      :'カメラかマイクが見つかりませんでした。カメラとマイクがつながっているかを確かめて、もう一度「カメラをつける」を押してください。（'+n+'）';
+    renderVideo();return;}
+  const v=$('#v-cam');v.srcObject=cam;v.classList.toggle('mirror',facing==='user');try{await v.play();}catch(e){}
+  renderVideo();
+}
+function pickType(){
+  for(const t of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])
+    if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))return t;
+  return '';
+}
+function recStart(){
+  if(!cam||rec||vBusy)return;
+  const err=$('#v-err');err.textContent='';vMsg('');
+  if(!selfRec(viewer)){err.textContent='先に「家系図」で、自分を登録してください。';return;}
+  const type=pickType(),q=questions()[qi];
+  let r;try{r=new MediaRecorder(cam,Object.assign({videoBitsPerSecond:1500000,audioBitsPerSecond:96000},type?{mimeType:type}:{}));}
+  catch(e){err.textContent='録画を始められませんでした。ページを開き直して、もう一度ためしてください。（'+((e&&e.name)||'原因不明')+'）';return;}
+  recChunks=[];rec=r;
+  r.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data);};
+  r.onstop=()=>{clearInterval(recTick);const dur=(performance.now()-recT0)/1000;
+    const blob=new Blob(recChunks,{type:((r.mimeType||type||'video/webm').split(';')[0])});recChunks=[];rec=null;renderVideo();
+    if(blob.size)saveAnswer(blob,q,dur);};
+  r.start(1000);recT0=performance.now();$('#v-time').textContent='0:00';
+  recTick=setInterval(()=>{const s=(performance.now()-recT0)/1000;$('#v-time').textContent=mmss(s);
+    if(s>=VMAX&&rec&&rec.state==='recording'){rec.stop();vMsg('1本の答えは10分までです。10分で、録画を止めました。');}},250);
+  renderVideo();
+}
+function recStop(){if(rec&&rec.state==='recording')rec.stop();}
+
+/* 音の大きさを0.02秒ごとに調べて、声のある所と無い所を分ける */
+async function analyze(blob){
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('no-audio');
+  const ac=new AC(),ab=await blob.arrayBuffer();let buf;
+  try{buf=await new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});}
+  finally{try{ac.close();}catch(e){}}
+  const sr=buf.sampleRate,ch=buf.numberOfChannels,F=Math.round(sr*0.02),nf=Math.floor(buf.length/F);
+  if(nf<10)throw new Error('short');
+  const data=[];for(let c=0;c<ch;c++)data.push(buf.getChannelData(c));
+  const lv=new Float32Array(nf);
+  for(let i=0;i<nf;i++){let s=0;for(let c=0;c<ch;c++){const d=data[c];for(let k=i*F,e=k+F;k<e;k++)s+=d[k]*d[k];}lv[i]=10*Math.log10(s/(F*ch)+1e-12);}
+  const so=Array.from(lv).sort((a,b)=>a-b),pct=p=>so[Math.min(nf-1,Math.floor(nf*p))];
+  const lo=pct(0.1),hi=pct(0.95),thr=Math.max(lo+6,lo+(hi-lo)*0.3,-60);
+  const on=new Uint8Array(nf);for(let i=0;i<nf;i++)on[i]=lv[i]>thr?1:0;
+  fillRuns(on,0,5);fillRuns(on,1,3); /* 0.1秒までの途切れは、声が続いているとみる。0.06秒までの音は、声ではないとみる */
+  const cands=[];
+  runsOf(on,1).forEach(r=>{const d=(r[1]-r[0])/50;if(d>=0.15&&d<=1.4&&cands.length<60)cands.push({s:r[0],e:r[1],wav:wavOf(data,sr,r[0]/50-0.05,r[1]/50+0.05)});});
+  return {on:on,dur:buf.length/sr,cands:cands};
+}
+function runsOf(a,val){const out=[];let s=-1;for(let i=0;i<=a.length;i++){const v=i<a.length&&a[i]===val;if(v&&s<0)s=i;if(!v&&s>=0){out.push([s,i]);s=-1;}}return out;}
+function fillRuns(a,val,max){runsOf(a,val).forEach(r=>{if(r[0]>0&&r[1]<a.length&&r[1]-r[0]<=max)for(let i=r[0];i<r[1];i++)a[i]=val?0:1;});}
+/* AIに聞く短い声を、16000Hz、1チャンネルの WAV にする */
+function wavOf(data,sr,t0,t1){
+  const R=16000,k=sr/R,a=Math.max(0,Math.floor(t0*sr)),b=Math.min(data[0].length,Math.ceil(t1*sr)),n=Math.floor((b-a)/k);
+  const out=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>{for(let i=0;i<s.length;i++)out.setUint8(o+i,s.charCodeAt(i));};
+  w(0,'RIFF');out.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);
+  out.setUint32(24,R,true);out.setUint32(28,R*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);w(36,'data');out.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){let s=0,c=0;const p=a+Math.floor(i*k),q=Math.max(p+1,a+Math.floor((i+1)*k));
+    for(const d of data)for(let j=p;j<q&&j<b;j++){s+=d[j];c++;}
+    out.setInt16(44+i*2,Math.max(-1,Math.min(1,c?s/c:0))*32767,true);}
+  let bin='';const u=new Uint8Array(out.buffer);for(let i=0;i<u.length;i+=8192)bin+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+  return btoa(bin);
+}
+/* 飛ばす場所を決める。「えー」「あのー」の場所は、声の無い所とみなしてから、無音の場所を探す。
+   声の前後には、0.25秒の無音を残す（「えー」を取った所は0.1秒）。最初の無音は0.2秒、最後の無音は0.4秒を残す */
+function cutsOf(on,dur,fil){
+  const a=Uint8Array.from(on),nf=a.length,isF=new Uint8Array(nf);
+  fil.forEach(r=>{for(let i=r[0];i<r[1];i++){a[i]=0;isF[i]=1;}});
+  const cuts=[];let nsil=0;
+  runsOf(a,0).forEach(r=>{
+    const s=r[0]/50,e=r[1]>=nf?dur:r[1]/50,hasF=isF.slice(r[0],r[1]).some(x=>x),pad=hasF?0.1:0.25;
+    let c=null;
+    if(r[0]===0&&r[1]>=nf)return;
+    if(r[0]===0){if(e-0.2>0.3)c=[0,e-0.2];}
+    else if(r[1]>=nf){if(dur-(s+0.4)>0.3)c=[s+0.4,dur];}
+    else if((e-pad)-(s+pad)>=(hasF?0.15:0.4))c=[s+pad,e-pad];
+    if(c){cuts.push([Math.round(c[0]*100)/100,Math.round(c[1]*100)/100]);if(!hasF)nsil++;}
+  });
+  return {cuts:cuts,nsil:nsil};
+}
+async function saveAnswer(blob,q,dur){
+  vBusy=true;vRetry=null;renderVideo();
+  const err=$('#v-err');err.textContent='';vMsg('');
+  let stopped=false,up=null;
+  vCancel=()=>{stopped=true;if(up)up.cancel();};
+  const end=t=>{vBusy=false;vCancel=null;vProg(null);if(t!=null)err.textContent=t;renderVideo();};
+  vProg(0,'無音を探しています…');
+  let an=null;try{an=await analyze(blob);}catch(e){console.warn('[Familetter] 無音を探せませんでした',e);}
+  if(an&&an.dur>dur*0.5)dur=an.dur;
+  let fil=[],ai=an?'none':'',aiP=Promise.resolve();
+  if(an&&isAdult()&&an.cands.length&&window.__flAI){
+    aiP=window.__flAI.fillers(an.cands.map(c=>c.wav)).then(ix=>{fil=ix.map(i=>[an.cands[i].s,an.cands[i].e]);ai='ok';},e=>{console.warn('[Familetter] 「えー」を探せませんでした',e);ai='fail';});
+  }
+  if(stopped){end('保存をやめました。撮った動画は、保存していません。');return;}
+  let url='';
+  try{up=assets.uploadVideo(blob,blob.type||'video/webm',p=>vProg(p*0.9,'動画を保存しています（'+Math.round(p*100)+'%）…'));url=await up.done;}
+  catch(e){
+    if(stopped){end('保存をやめました。撮った動画は、保存していません。');return;}
+    vRetry=()=>saveAnswer(blob,q,dur);
+    end('動画を保存できませんでした。インターネットにつながっているかを確かめて、「もう一度保存する」を押してください。（'+((e&&e.code)||'原因不明')+'）');
+    $('#v-retry').hidden=false;return;}
+  vProg(0.92,'「えー」「あのー」を探しています…');
+  await aiP;
+  if(stopped){try{await assets.delete(url);}catch(e){}end('保存をやめました。撮った動画は、保存していません。');return;}
+  const c=an?cutsOf(an.on,dur,fil):{cuts:[],nsil:0};
+  const id=uid('v');
+  const rec1={id:id,owner:viewer,q:q,url:url,type:blob.type||'video/webm',size:blob.size,dur:Math.round(dur*100)/100,cuts:c.cuts.map(z=>({s:z[0],e:z[1]})),nsil:c.nsil,nfil:fil.length,ai:ai,an:an?'ok':'fail',date:today(),ts:Date.now()};
+  const okSave=await commit([{col:'interviews',id:id,data:rec1}]);
+  end(null);
+  if(!okSave)return;
+  const kept=rec1.dur-c.cuts.reduce((n,x)=>n+(x[1]-x[0]),0);
+  const n=nextOpen(qi);
+  vMsg('「'+q+'」の答えを保存しました。'+(an?'無音'+(ai==='ok'?'と「えー」「あのー」':'')+'を取って、'+mmss(rec1.dur)+'が'+mmss(kept)+'になりました。':'')+(n<0?'すべての質問に答えました。':''));
+  if(n>=0)qi=n;renderVideo();
+}
+function removeAnswer(id){
+  const x=S.interviews[id];if(!x)return;const keep=clone(x);
+  commit([{col:'interviews',id:id,data:null}]);
+  if(vUndo){clearTimeout(vUndo.timer);vUndo.finalize();vUndo=null;}
+  const box=$('#v-undo');box.textContent='';
+  const u={finalize:dropFiles([keep.url]),timer:0};
+  box.append(el('span',{text:'「'+keep.q+'」の答えを消しました。'}),el('button',{class:'btn small',type:'button',text:'取り消す',onclick:()=>{clearTimeout(u.timer);if(vUndo===u)vUndo=null;box.hidden=true;commit([{col:'interviews',id:id,data:keep}]);}}));
+  box.hidden=false;
+  u.timer=setTimeout(()=>{if(vUndo===u)vUndo=null;box.hidden=true;u.finalize();},15000);
+  vUndo=u;
+}
+function addQ(){
+  const i=$('#v-newq'),t=i.value.trim();if(!t){i.focus();return;}
+  const m=clone(S.meta);m.iq=m.iq||{};const cur=Array.isArray(m.iq[viewer])?m.iq[viewer]:[];
+  if(questions().includes(t)){qi=questions().indexOf(t);i.value='';renderVideo();return;}
+  m.iq[viewer]=cur.concat([t]);i.value='';qi=IQ.length+cur.length;commit([{col:'meta',id:'app',data:m}]);
+}
+function removeQ(k){
+  const m=clone(S.meta);const cur=((m.iq||{})[viewer]||[]).slice();if(k<0||k>=cur.length)return;
+  cur.splice(k,1);m.iq[viewer]=cur;if(qi>=IQ.length+k&&qi>0)qi--;commit([{col:'meta',id:'app',data:m}]);
+}
+/* 再生。「無音と「えー」を飛ばす」に印がある時は、cuts の場所に来たら、その終わりまで飛ぶ */
+function playAnswer(id){
+  const x=S.interviews[id];if(!x)return;
+  const cuts=cutsOf2(x).sort((a,b)=>a[0]-b[0]),total=x.dur-cuts.reduce((n,c)=>n+(c[1]-c[0]),0);
+  const m=$('#modal');m.textContent='';
+  const v=el('video',{class:'vbig',src:x.url,controls:true,playsinline:true,autoplay:true});
+  const skip=el('input',{type:'checkbox',id:'v-skip',checked:true});
+  const tm=el('span',{class:'vtm'});
+  const mapT=t=>{let s=t;for(const c of cuts){if(t>=c[1])s-=c[1]-c[0];else if(t>c[0])s-=t-c[0];}return s;};
+  let raf=0;
+  const loop=()=>{if(!m.contains(v)){cancelAnimationFrame(raf);return;}
+    const t=v.currentTime;
+    if(skip.checked&&!v.paused){for(const c of cuts){if(t>=c[0]&&t<c[1]-0.03){v.currentTime=c[1];break;}}}
+    tm.textContent=skip.checked?mmss(mapT(t))+' / '+mmss(total):mmss(t)+' / '+mmss(x.dur);
+    raf=requestAnimationFrame(loop);};
+  /* 録画した動画には、長さが書いていないことがある。その時は、いちど最後まで進めてから、最初にもどす */
+  v.addEventListener('loadedmetadata',()=>{if(!isFinite(v.duration)){const back=()=>{v.removeEventListener('timeupdate',back);v.currentTime=0;};v.addEventListener('timeupdate',back);v.currentTime=1e7;}});
+  m.append(el('div',{class:'sheet wide vsheet',role:'dialog','aria-modal':'true','aria-label':'「'+x.q+'」の答え'},
+    el('p',{class:'qn',text:jdate(x.date)}),el('h2',{text:x.q}),v,
+    el('div',{class:'vrow'},el('label',{class:'check',for:'v-skip',style:'margin:0'},skip,el('span',{text:'無音と「えー」「あのー」を飛ばして再生する'})),tm),
+    el('div',{class:'btns'},el('button',{class:'btn main',type:'button',text:'閉じる',onclick:closeModal}))));
+  m.hidden=false;raf=requestAnimationFrame(loop);
+}
+$('#v-on').addEventListener('click',camOn);
+$('#v-flip').addEventListener('click',()=>{facing=facing==='user'?'environment':'user';camOn();});
+$('#v-rec').addEventListener('click',()=>{if(rec)recStop();else recStart();});
+$('#v-prev').addEventListener('click',()=>{const n=questions().length;qi=(qi-1+n)%n;renderVideo();});
+$('#v-next').addEventListener('click',()=>{const n=questions().length;qi=(qi+1)%n;renderVideo();});
+$('#v-stop').addEventListener('click',()=>{if(vCancel)vCancel();});
+$('#v-retry').addEventListener('click',()=>{$('#v-retry').hidden=true;if(vRetry)vRetry();});
+$('#v-addq').addEventListener('click',addQ);
+$('#v-newq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addQ();}});
+$('#v-adult').addEventListener('change',()=>{if(!$('#v-adult').checked)return;const m=clone(S.meta);m.adult=m.adult||{};m.adult[viewer]=true;commit([{col:'meta',id:'app',data:m}]);});
+window.addEventListener('beforeunload',e=>{if(rec||vBusy){e.preventDefault();e.returnValue='';}});
+
 
 async function init(){
   render();
   try{const b=await window.__gsBackend;db=b.db;assets=b.assets;}catch(e){db=null;}
   if(!db){banner('保存先につながりませんでした。画面を開き直してください。');return;}
   const got={};let timer=setTimeout(()=>{if(!ready){ready=true;banner('保存してある内容を、まだ読みこめていません。しばらく待ってください。');render();}},10000);
-  const done=k=>{got[k]=1;if(got.people&&got.links&&got.journal&&got.letters&&got.meta){if(timer){clearTimeout(timer);timer=null;banner('');}ready=true;}render();};
+  const done=k=>{got[k]=1;if(got.people&&got.links&&got.journal&&got.letters&&got.interviews&&got.meta){if(timer){clearTimeout(timer);timer=null;banner('');}ready=true;}render();};
   const onErr=e=>{if(timer){clearTimeout(timer);timer=null;}ready=true;banner('保存先から読みこめませんでした。（'+((e&&e.code)||'原因不明')+'）画面を開き直してください。');render();};
-  ['people','links','journal','letters'].forEach(col=>db.collection(col).limit(1000).onSnapshot(snap=>{
+  ['people','links','journal','letters','interviews'].forEach(col=>db.collection(col).limit(1000).onSnapshot(snap=>{
     const o={};snap.docs.forEach(d=>{const v=clone(d.data());v.id=d.id;o[d.id]=v;});S[col]=o;done(col);},onErr));
   db.doc('meta/app').onSnapshot(snap=>{S.meta=snap.exists?clone(snap.data()):{self:{}};if(!S.meta.self)S.meta.self={};done('meta');},onErr);
 }
@@ -1454,7 +1806,7 @@ init();
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,signOut,multiFactor,PhoneAuthProvider,PhoneMultiFactorGenerator,RecaptchaVerifier,getMultiFactorResolver} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot,query,limit} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {getStorage,ref,uploadBytes,getDownloadURL,deleteObject} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
+import {getStorage,ref,uploadBytes,uploadBytesResumable,getDownloadURL,deleteObject} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 const app=initializeApp({apiKey:"AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo",authDomain:"gosenzosama-sns.firebaseapp.com",projectId:"gosenzosama-sns",storageBucket:"gosenzosama-sns.firebasestorage.app",messagingSenderId:"437212787290",appId:"1:437212787290:web:593e1d6fb188440079de63"});
 window.__gsModuleStarted=true;
 const auth=getAuth(app);auth.languageCode='ja';
@@ -1532,6 +1884,11 @@ function enter(user){
   };
   const assets={
     upload:async blob=>{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);const r=ref(st,base+'/photos/'+id+'.jpg');await uploadBytes(r,blob,{contentType:'image/jpeg'});return {id:await getDownloadURL(r)};},
+    /* インタビュー動画。進み具合を onp に0から1で知らせる。cancel で、保存をやめる */
+    uploadVideo:(blob,type,onp)=>{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+      const r=ref(st,base+'/videos/'+id+(/mp4/.test(type)?'.mp4':'.webm')),task=uploadBytesResumable(r,blob,{contentType:type});
+      const done=new Promise((res,rej)=>task.on('state_changed',x=>{if(onp)onp(x.totalBytes?x.bytesTransferred/x.totalBytes:0);},rej,()=>getDownloadURL(r).then(res,rej)));
+      return {done:done,cancel:()=>{try{task.cancel();}catch(e){}}};},
     delete:async url=>{try{await deleteObject(ref(st,url));}catch(e){}}
   };
   $('#me-mail').textContent=user.email||'';$('#logout').hidden=false;$('#gate').hidden=true;
@@ -1585,13 +1942,22 @@ const PROMPT=`これは、日本の戸籍（戸籍謄本、除籍謄本、改製
 - 本籍、住所、届け出をした人、役所の名前、戸籍の番号は、書かないでください。
 - 読めない字や、写っていないことは、推測で埋めずに、空にしてください。
 - 同じ人が何枚かの写真に出てくる時は、1人にまとめてください。`;
-let ready=null;
-function prepare(){
-  if(!ready)ready=(async()=>{
+/* AIの土台（Firebase の読みこみ、App Check、AIへのつなぎ）。戸籍の写真を読む時と、インタビュー動画の「えー」を探す時に、同じ土台を使う */
+let coreP=null;
+function core(){
+  if(!coreP)coreP=(async()=>{
     const base='https://www.gstatic.com/firebasejs/'+SDK+'/';
     const [A,C,AI]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-app-check.js'),import(base+'firebase-ai.js')]);
     const app=A.initializeApp(CFG,'fl-koseki');
     C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(SITE_KEY),isTokenAutoRefreshEnabled:true});
+    return {AI:AI,ai:AI.getAI(app,{backend:new AI.AgentPlatformBackend(LOCATION)})};
+  })().catch(e=>{coreP=null;throw e;});
+  return coreP;
+}
+let ready=null;
+function prepare(){
+  if(!ready)ready=(async()=>{
+    const {AI,ai}=await core();
     const S=AI.Schema,txt=d=>S.string({description:d});
     const person=S.object({properties:{
       name:txt('氏名。姓と名のあいだに半角の空白を1つ'),
@@ -1603,7 +1969,6 @@ function prepare(){
       mother:txt('母の氏名。分からなければ空'),
       spouse:txt('配偶者の氏名。分からなければ空')},
       optionalProperties:['sex','birth','dead','death','father','mother','spouse']});
-    const ai=AI.getAI(app,{backend:new AI.AgentPlatformBackend(LOCATION)});
     return AI.getGenerativeModel(ai,{model:MODEL,generationConfig:{responseMimeType:'application/json',responseSchema:S.object({properties:{people:S.array({items:person})}}),temperature:0}});
   })().catch(e=>{ready=null;throw e;});
   return ready;
@@ -1644,6 +2009,22 @@ async function read(files){
     name:str(p.name).replace(/\s+/g,' '),sex:SEX[str(p.sex)]||'',by:str(p.birth),dead:!!p.dead||!!str(p.death),dy:str(p.death),
     father:str(p.father),mother:str(p.mother),spouse:str(p.spouse)}));
 }
+/* インタビュー動画の、短い声（0.15秒から1.4秒）を、番号を付けて渡す。中身が「えー」「あのー」だけの声の番号（0から）を返す */
+const FPROMPT=`これから、日本語の話し声の短い録音を、番号を付けて順に渡します。中身が、つなぎの声だけの録音の番号を、全部挙げてください。
+- つなぎの声とは、「えー」「えーと」「えっと」「あー」「あのー」「うーん」「んー」のように、意味を持たずに、言葉と言葉のあいだをつなぐ声のことです。
+- 意味のある言葉（「はい」「うん」のような返事、名前、数字、ふつうの言葉）が少しでも入っている録音は、挙げないでください。
+- 迷った時は、挙げないでください。`;
+async function fillers(wavs){
+  if(!wavs.length)return [];
+  let model;try{const {AI,ai}=await core();const S=AI.Schema;
+    model=AI.getGenerativeModel(ai,{model:MODEL,generationConfig:{responseMimeType:'application/json',responseSchema:S.object({properties:{fillers:S.array({items:S.integer()})}}),temperature:0}});}
+  catch(e){throw fail(kindOf(e)==='other'?'net':kindOf(e),e);}
+  const parts=[FPROMPT];wavs.forEach((w,i)=>{parts.push('録音'+(i+1));parts.push({inlineData:{data:w,mimeType:'audio/wav'}});});
+  let out;try{const r=await model.generateContent(parts);out=JSON.parse(r.response.text());}catch(e){throw fail(kindOf(e),e);}
+  const seen=new Set();
+  return (out&&Array.isArray(out.fillers)?out.fillers:[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=wavs.length&&!seen.has(n)&&seen.add(n)).map(n=>n-1);
+}
+window.__flAI={fillers};
 window.__flKoseki={read,prepare:()=>{prepare().catch(()=>{});},model:MODEL,location:LOCATION,sdk:SDK};
 </script>
 </body>
