@@ -294,6 +294,24 @@ textarea{min-height:110px;resize:vertical}
 .entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 8px}
 .entry .btn{font-size:13px;padding:3px 10px}
 table.can{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+.btn.ic{display:inline-flex;align-items:center;gap:6px}
+.btn.ic svg{width:20px;height:20px;flex:none}
+.jpbtns{display:flex;flex-wrap:wrap;gap:8px}
+.jthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.jthumbs:empty{display:none}
+.jth{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--ai-soft)}
+.jth img{display:block;width:100%;height:100%;object-fit:cover}
+.jx{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;font-size:19px;line-height:32px;padding:0;cursor:pointer}
+.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin:8px 0 10px}
+.jgrid button{display:block;padding:0;border:0;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--ai-soft);cursor:zoom-in}
+.jgrid img{display:block;width:100%;height:100%;object-fit:cover}
+.jgrid.one{grid-template-columns:minmax(0,1fr)}
+.jgrid.one button{aspect-ratio:auto;max-height:420px}
+.jgrid.one img{max-height:420px}
+.entry .eb{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+#j-undo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+#j-undo[hidden]{display:none}
+.jnav{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:10px}
 table.can th,table.can td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
 table.can th{background:var(--ai-soft);width:9em}
 </style>
@@ -303,7 +321,17 @@ table.can th{background:var(--ai-soft);width:9em}
     <p id="j-lead">100年あとの親戚に読んでもらいたいことを、ここに書いて残します。</p>
     <div class="field"><label for="j-date">日付</label><input type="date" id="j-date" style="max-width:12em"></div>
     <div class="field"><label for="j-text">書くこと</label><textarea id="j-text" placeholder="例：きょうは母の誕生日。子どものころに母が作ってくれた、おはぎの話をした。"></textarea></div>
-    <button class="btn main" id="j-add" type="button">日誌に残す</button>
+    <div class="field"><span class="flabel" id="j-ph-l">写真（10枚まで付けられます）</span>
+      <div class="jpbtns">
+        <button class="btn ic" id="j-cam-b" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>カメラで撮る</button><input type="file" id="j-cam" accept="image/*" capture="environment" hidden>
+        <button class="btn ic" id="j-pick-b" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>写真を選ぶ</button><input type="file" id="j-pick" accept="image/*" multiple hidden>
+      </div>
+      <div id="j-thumbs" class="jthumbs"></div>
+    </div>
+    <p class="err" id="j-err"></p>
+    <div class="btns"><button class="btn main" id="j-add" type="button">日誌に残す</button><button class="btn" id="j-stop" type="button" hidden>写真の保存をやめる</button></div>
+    <p class="small" id="j-st" role="status"></p>
+    <div id="j-undo" class="notice quiet" role="status" hidden></div>
     <div id="j-list"></div>
   </div>
 </section>
@@ -465,7 +493,7 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
     <h2>この試しの版でできること</h2>
     <p>これは、Familetterの本番の置き場所で動く、最初の試しの版です。あなたが登録した内容は、日本（東京）の置き場所に保存されます。あなたが登録した内容は、あなたがログインした時だけ見られます。ほかの会員と、会員でない人は、見られません。Familetterを運営する会社の係の人は、故障を直す時などに、保存された内容を見ることができます。</p>
     <table class="can">
-      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する（名前だけでも登録できる）。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。配偶者を何人でも登録する（2人目の配偶者、離婚した人、同性の配偶者など）。親がわからないところに「×」の印を付ける。家系図の人に、秘密の印を付ける。戸籍を見ながら、家系図にまとめて入れる。戸籍の写真を、グーグルのAIに読ませて、表に書き写す（18歳以上の人だけ）。日誌を残す。画面に出る質問に答える姿を、動画で残す（無音と「えー」「あのー」は、自動で取る）。今から読めるメッセージと、あと何年後かに公開するメッセージを残す。</td></tr>
+      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する（名前だけでも登録できる）。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。配偶者を何人でも登録する（2人目の配偶者、離婚した人、同性の配偶者など）。親がわからないところに「×」の印を付ける。家系図の人に、秘密の印を付ける。戸籍を見ながら、家系図にまとめて入れる。戸籍の写真を、グーグルのAIに読ませて、表に書き写す（18歳以上の人だけ）。日誌を、写真つきで残す（スマホのカメラで撮った写真も付けられる）。画面に出る質問に答える姿を、動画で残す（無音と「えー」「あのー」は、自動で取る）。今から読めるメッセージと、あと何年後かに公開するメッセージを残す。</td></tr>
       <tr><th>まだできない</th><td>親戚の家系図とつながること（2人が別々に登録した同じ人を、1人にまとめること）。親戚どうしで、メッセージを送りあうこと。残したメッセージを、相手が読めるようにすること。自分のページを、グーグルの検索に出すこと。秘密の印は、親戚の家系図とつながる仕組みができた時に、ほかの親戚に見せないために使います。</td></tr>
     </table>
   </div>
@@ -1073,11 +1101,122 @@ function photoRow(r,mine){
   row.append(btn,file,msg);return row;
 }
 function renderJournal(){
-  $('#j-lead').textContent=san(viewer)+'の日誌です。100年あとの親戚に読んでもらいたいことを、ここに書いて残します。';
+  $('#j-lead').textContent=san(viewer)+'の日誌です。100年あとの親戚に読んでもらいたいことを、ここに書いて残します。写真も付けられます。';
   const box=$('#j-list');box.textContent='';
   Object.values(S.journal).filter(j=>j.owner===viewer).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.ts-a.ts).forEach(j=>{
-    box.append(el('div',{class:'entry'},el('time',{text:(j.date||'').replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日')}),el('p',{text:j.text}),
-      el('button',{class:'btn danger',type:'button',text:'この日誌を消す',onclick:async()=>{if(await ask('この日誌を消します。元にもどせません。','消す'))commit([{col:'journal',id:j.id,data:null}]);}})));});
+    const ph=j.photos||[];
+    const grid=ph.length?el('div',{class:'jgrid'+(ph.length===1?' one':'')},ph.map((u,i)=>el('button',{type:'button','aria-label':jdate(j.date)+'の日誌の写真（'+ph.length+'枚のうち'+(i+1)+'枚目）を大きく見る',onclick:()=>showJPhoto(j.id,i)},el('img',{alt:'',src:u,loading:'lazy'})))):null;
+    const more=el('input',{type:'file',accept:'image/*',multiple:true,hidden:true});
+    const st=el('span',{class:'small',role:'status'});
+    const addB=el('button',{class:'btn ic',type:'button',onclick:()=>more.click()});addB.innerHTML=PIC_SVG;addB.append('写真を足す');
+    if(ph.length>=JMAX)addB.disabled=true;
+    more.addEventListener('change',()=>addToEntry(j.id,[...more.files],addB,st));
+    box.append(el('div',{class:'entry'},el('time',{text:jdate(j.date)}),j.text?el('p',{text:j.text}):null,grid,
+      el('div',{class:'eb'},el('div',{class:'btns',style:'margin:0;align-items:center'},addB,more,st),
+        el('button',{class:'btn danger',type:'button',text:'この日誌を消す',onclick:()=>removeEntry(j.id)}))));});
+}
+/* ---------- 日誌の写真 ---------- */
+const JMAX=10;
+const PIC_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>';
+let jPics=[],jBusy=false,jCancel=false,jUndo=null;
+/* 日誌の写真は、長い辺を1600ピクセルまで小さくして、JPEG にする。保存先の決まり（2メガバイトまで）に入るまで、画質を下げる */
+async function shrinkBig(file){
+  const bmp=await createImageBitmap(file);let side=1600;
+  for(let k=0;k<4;k++){
+    const s=Math.min(1,side/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    for(const q of [0.85,0.72,0.6]){
+      const b=await new Promise((res,rej)=>c.toBlob(x=>x?res(x):rej(new Error('blob')),'image/jpeg',q));
+      if(b.size<1900*1024)return b;}
+    side=Math.round(side*0.7);}
+  throw new Error('big');
+}
+async function readPics(files,room){
+  const out=[];let bad=0,over=0;
+  for(const f of files){if(out.length>=room){over++;continue;}
+    try{out.push(await shrinkBig(f));}catch(e){bad++;}}
+  const msg=[];
+  if(bad)msg.push('読めない写真が'+bad+'枚ありました。JPEGかPNGの写真を選んでください。');
+  if(over)msg.push('写真は、1つの日誌に'+JMAX+'枚まで付けられます。'+over+'枚は付けませんでした。');
+  return {blobs:out,msg:msg.join('')};
+}
+function jThumbs(){
+  const box=$('#j-thumbs');box.textContent='';
+  jPics.forEach((p,i)=>box.append(el('div',{class:'jth'},el('img',{alt:(i+1)+'枚目の写真',src:p.url}),
+    el('button',{class:'jx',type:'button',text:'×','aria-label':(i+1)+'枚目の写真を外す',title:'この写真を外す',onclick:()=>{URL.revokeObjectURL(p.url);jPics.splice(i,1);jThumbs();}}))));
+  $('#j-ph-l').textContent=jPics.length?'写真（'+jPics.length+'枚。'+JMAX+'枚まで付けられます）':'写真（'+JMAX+'枚まで付けられます）';
+  $('#j-cam-b').disabled=$('#j-pick-b').disabled=jBusy||jPics.length>=JMAX;
+}
+async function pickPics(input){
+  const files=[...(input.files||[])];input.value='';if(!files.length)return;
+  const err=$('#j-err');err.textContent='';
+  const r=await readPics(files,JMAX-jPics.length);
+  r.blobs.forEach(b=>jPics.push({blob:b,url:URL.createObjectURL(b)}));
+  err.textContent=r.msg;jThumbs();
+}
+/* 写真を1枚ずつ保存する。途中でやめた時と、失敗した時は、それまでに保存した写真を消す */
+async function uploadPics(blobs,st){
+  const urls=[];
+  const undo=async()=>{for(const u of urls){try{await assets.delete(u);}catch(e){}}};
+  for(let i=0;i<blobs.length;i++){
+    if(jCancel){await undo();const e=new Error('cancel');e.code='cancel';throw e;}
+    st('写真を保存しています（'+blobs.length+'枚のうち'+(i+1)+'枚目）…');
+    try{urls.push((await assets.upload(blobs[i],{type:'image/jpeg'})).id);}catch(e){await undo();throw e;}
+  }
+  return urls;
+}
+async function addToEntry(id,files,btn,st){
+  if(!files.length||!assets)return;
+  const j=S.journal[id];if(!j)return;
+  btn.disabled=true;st.textContent='写真を読みこんでいます…';
+  const r=await readPics(files,JMAX-(j.photos||[]).length);
+  let urls=[];
+  try{jCancel=false;urls=await uploadPics(r.blobs,t=>{st.textContent=t;});}
+  catch(e){st.textContent='写真を保存できませんでした。もう一度「写真を足す」を押してください。（'+((e&&e.code)||'原因不明')+'）';btn.disabled=false;return;}
+  const cur=S.journal[id];if(!cur){for(const u of urls){try{await assets.delete(u);}catch(e){}}return;}
+  await commit([{col:'journal',id:id,data:Object.assign(clone(cur),{photos:(cur.photos||[]).concat(urls)})}]);
+  if(r.msg)jStatus(r.msg);
+}
+function jStatus(t){$('#j-st').textContent=t||'';}
+/* 消したあと15秒は、「取り消す」で元にもどせる。15秒たったら、写真のファイルも消す */
+function jDone(text,restore,finalize){
+  if(jUndo){clearTimeout(jUndo.timer);jUndo.finalize();jUndo=null;}
+  const box=$('#j-undo');box.textContent='';
+  const u={finalize:finalize,timer:0};
+  box.append(el('span',{text:text}),el('button',{class:'btn small',type:'button',text:'取り消す',onclick:()=>{clearTimeout(u.timer);if(jUndo===u)jUndo=null;box.hidden=true;restore();}}));
+  box.hidden=false;
+  u.timer=setTimeout(()=>{if(jUndo===u)jUndo=null;box.hidden=true;finalize();},15000);
+  jUndo=u;
+}
+const dropFiles=urls=>async()=>{if(!assets)return;for(const u of urls){try{await assets.delete(u);}catch(e){}}};
+function removeEntry(id){
+  const j=S.journal[id];if(!j)return;const keep=clone(j);
+  commit([{col:'journal',id:id,data:null}]);
+  jDone(jdate(keep.date)+'の日誌を消しました。',()=>commit([{col:'journal',id:id,data:keep}]),dropFiles(keep.photos||[]));
+}
+function removeJPhoto(id,i){
+  const j=S.journal[id];if(!j||!j.photos||!j.photos[i])return;
+  const keep=clone(j),url=j.photos[i];
+  closeModal();
+  commit([{col:'journal',id:id,data:Object.assign(clone(j),{photos:j.photos.filter((_,k)=>k!==i)})}]);
+  jDone(jdate(keep.date)+'の日誌から、写真を1枚消しました。',()=>{const c=S.journal[id]||keep;const ph=(c.photos||[]).slice();ph.splice(Math.min(i,ph.length),0,url);commit([{col:'journal',id:id,data:Object.assign(clone(c),{photos:ph})}]);},dropFiles([url]));
+}
+function showJPhoto(id,i){
+  const j=S.journal[id];if(!j||!(j.photos||[])[i])return;const ph=j.photos,n=ph.length;
+  const m=$('#modal');m.textContent='';
+  const go=k=>()=>showJPhoto(id,(k+n)%n);
+  m.append(el('div',{class:'sheet wide',role:'dialog','aria-modal':'true','aria-label':jdate(j.date)+'の日誌の写真'},
+    el('h2',{text:jdate(j.date)+'の日誌'}),
+    n>1?el('p',{class:'lead',text:n+'枚のうち'+(i+1)+'枚目'}):null,
+    el('img',{class:'bigphoto',alt:jdate(j.date)+'の日誌の写真',src:ph[i]}),
+    el('div',{class:'jnav'},
+      el('div',{class:'btns',style:'margin:0'},
+        n>1?el('button',{class:'btn',type:'button',text:'← 前の写真',onclick:go(i-1)}):null,
+        n>1?el('button',{class:'btn',type:'button',text:'次の写真 →',onclick:go(i+1)}):null,
+        el('button',{class:'btn main',type:'button',text:'閉じる',onclick:closeModal})),
+      j.owner===viewer?el('button',{class:'btn danger',type:'button',text:'この写真を消す',onclick:()=>removeJPhoto(id,i)}):null)));
+  m.hidden=false;
 }
 
 /* ---------- 子孫へのメッセージ ---------- */
@@ -1509,9 +1648,35 @@ async function resetCousin(){
 function setViewer(u){viewer=u;selected=null;qiSet=false;needCenter=true;try{localStorage.setItem('gs-viewer',u);}catch(e){}render();}
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;render();}));
 (function(){const d=new Date();$('#j-date').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
-$('#j-add').addEventListener('click',()=>{const t=$('#j-text').value.trim();if(!t){$('#j-text').focus();return;}
-  if(!selfRec(viewer)){banner('先に「家系図」で、自分を登録してください。');return;}
-  const id=uid('j');$('#j-text').value='';commit([{col:'journal',id:id,data:{id:id,owner:viewer,date:$('#j-date').value,text:t,ts:Date.now()}}]);});
+try{const dr=localStorage.getItem('fl-jdraft');if(dr)$('#j-text').value=dr;}catch(e){}
+$('#j-text').addEventListener('input',()=>{try{localStorage.setItem('fl-jdraft',$('#j-text').value);}catch(e){}});
+if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)$('#j-cam-b').hidden=false;
+$('#j-cam-b').addEventListener('click',()=>$('#j-cam').click());
+$('#j-pick-b').addEventListener('click',()=>$('#j-pick').click());
+$('#j-cam').addEventListener('change',()=>pickPics($('#j-cam')));
+$('#j-pick').addEventListener('change',()=>pickPics($('#j-pick')));
+$('#j-stop').addEventListener('click',()=>{jCancel=true;$('#j-stop').disabled=true;});
+$('#j-add').addEventListener('click',async()=>{
+  const err=$('#j-err');err.textContent='';jStatus('');
+  const t=$('#j-text').value.trim();
+  if(!t&&!jPics.length){err.textContent='書くことを書くか、写真を付けてください。';$('#j-text').focus();return;}
+  if(!selfRec(viewer)){err.textContent='先に「家系図」で、自分を登録してください。';return;}
+  if(jPics.length&&!assets){err.textContent='いまは、写真を保存できません。画面を開き直してください。';return;}
+  const add=$('#j-add'),stop=$('#j-stop');
+  let urls=[];
+  if(jPics.length){
+    jBusy=true;jCancel=false;add.disabled=true;stop.hidden=false;stop.disabled=false;jThumbs();
+    try{urls=await uploadPics(jPics.map(p=>p.blob),jStatus);}
+    catch(e){jStatus('');err.textContent=e&&e.code==='cancel'?'写真の保存をやめました。書いたことと写真は、そのまま残っています。':'写真を保存できませんでした。もう一度「日誌に残す」を押してください。（'+((e&&e.code)||'原因不明')+'）';}
+    jBusy=false;add.disabled=false;stop.hidden=true;jThumbs();
+    if(urls.length!==jPics.length)return;
+  }
+  const id=uid('j');const data={id:id,owner:viewer,date:$('#j-date').value,text:t,ts:Date.now()};if(urls.length)data.photos=urls;
+  $('#j-text').value='';try{localStorage.removeItem('fl-jdraft');}catch(e){}
+  jPics.forEach(p=>URL.revokeObjectURL(p.url));jPics=[];jThumbs();
+  const ok=await commit([{col:'journal',id:id,data:data}]);
+  if(ok)jStatus(urls.length?'写真'+urls.length+'枚つきで、日誌に残しました。':'日誌に残しました。');
+});
 $('#l-to').addEventListener('change',()=>{$('#l-name-box').hidden=$('#l-to').value!=='*';});
 document.querySelectorAll('input[name="l-kind"]').forEach(x=>x.addEventListener('change',()=>{$('#l-later').hidden=!$('#l-kind-later').checked;}));
 $('#l-years').addEventListener('change',showWhen);

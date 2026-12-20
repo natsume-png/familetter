@@ -53,7 +53,7 @@ def route(r):
             return r.fulfill(status=200, content_type='image/png' if f.endswith('.png') else 'image/jpeg', body=open(f, 'rb').read())
         return r.fulfill(status=404, body='')
     if u.startswith('https://firebasestorage.googleapis.com/'):
-        return r.fulfill(status=404, body='')
+        return r.fulfill(status=200, content_type='video/webm', body=b'')
     if 'fonts.googleapis.com' in u or 'fonts.gstatic.com' in u:
         return r.fulfill(status=200, content_type='text/css', body='')
     return r.abort()
