@@ -395,8 +395,8 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
     <h2>この試しの版でできること</h2>
     <p>これは、Familetterの本番の置き場所で動く、最初の試しの版です。あなたが登録した内容は、日本（東京）の置き場所に保存されます。あなたが登録した内容は、あなたがログインした時だけ見られます。ほかの会員と、会員でない人は、見られません。Familetterを運営する会社の係の人は、故障を直す時などに、保存された内容を見ることができます。</p>
     <table class="can">
-      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する（名前だけでも登録できる）。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。配偶者を何人でも登録する（2人目の配偶者、離婚した人、同性の配偶者など）。親がわからないところに「×」の印を付ける。家系図の人に、秘密の印を付ける。戸籍を見ながら、家系図にまとめて入れる。日誌を、写真つきで残す（スマホのカメラで撮った写真も付けられる）。今から読めるメッセージと、あと何年後かに公開するメッセージを残す。</td></tr>
-      <tr><th>まだできない</th><td>親戚の家系図とつながること（2人が別々に登録した同じ人を、1人にまとめること）。親戚どうしで、メッセージを送りあうこと。残したメッセージを、相手が読めるようにすること。戸籍の写真を読んで、自動で書き写すこと。自分のページを、グーグルの検索に出すこと。秘密の印は、親戚の家系図とつながる仕組みができた時に、ほかの親戚に見せないために使います。</td></tr>
+      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する（名前だけでも登録できる）。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。配偶者を何人でも登録する（2人目の配偶者、離婚した人、同性の配偶者など）。親がわからないところに「×」の印を付ける。家系図の人に、秘密の印を付ける。戸籍を見ながら、家系図にまとめて入れる。日誌を、写真つきで残す（スマホのカメラで撮った写真も付けられる）。今から読めるメッセージと、あと何年後かに公開するメッセージを残す。親戚の家系図をさがして、相手が認めると、家系図がつながる（申しこむには、マイナンバーカードでの本人確認が要る）。旧友を名前でさがして、つながる。見つけてくれた子孫や旧友へのメッセージを、写真や動画つきで残す。</td></tr>
+      <tr><th>まだできない</th><td>親戚どうしで、メッセージを送りあうこと。「子孫へのメッセージ」で、決まった人にあてて残したメッセージを、相手が読めるようにすること。戸籍の写真を読んで、自動で書き写すこと。自分のページを、グーグルの検索に出すこと。</td></tr>
     </table>
   </div>
 </section>
@@ -496,7 +496,8 @@ const S={people:{},links:{},journal:{},letters:{},meta:{self:{}}};
 let db=null,assets=null,ready=false,memory=false;
 let viewer='me',selected=null,tab='tree',needCenter=true,candHit=null;
 const other=u=>u==='me'?'cousin':'me';
-const selfRec=u=>S.people[(S.meta.self||{})[u]]||null;
+/* S.peers は、家系図がつながった会員（connect/connect.js が入れる）。保存はしない */
+const selfRec=u=>S.people[(S.meta.self||{})[u]||((S.peers||{})[u]||{}).self]||null;
 const userName=u=>{const r=selfRec(u);return r?r.name:(u==='me'?'あなた':'いとこ役');};
 /* 名前に「さん」を付ける。本人をまだ登録していない時は「あなた」のまま */
 const san=u=>selfRec(u)?userName(u)+'さん':userName(u);
@@ -528,14 +529,15 @@ async function commit(changes){
 /* ---------- 家系図のつながり ---------- */
 function linkOf(u,v){return Object.values(S.links).find(l=>(l.from===u&&l.to===v)||(l.from===v&&l.to===u))||null;}
 function buildGraph(u,merged){
-  const l=linkOf(u,other(u));const joined=merged&&l&&l.status==='accepted';
-  const users=joined?['me','cousin']:[u];
+  /* つながった家系図は、いくつでも重ねる（いとこ役の見本と、connect/connect.js が入れる本物の会員） */
+  const acc=merged?Object.values(S.links).filter(l=>l.status==='accepted'&&(l.from===u||l.to===u)):[];
+  const users=[u].concat(acc.map(l=>l.from===u?l.to:l.from));
   const uf={};const find=x=>{while(uf[x]!==x)x=uf[x];return x;};
   const ids=Object.keys(S.people).filter(id=>users.indexOf(S.people[id].owner)>=0);
   ids.forEach(id=>uf[id]=id);
-  if(joined)(l.pairs||[]).forEach(p=>{
+  acc.forEach(l=>(l.pairs||[]).forEach(p=>{
     if(!uf[p.a]||!uf[p.b])return;const ra=find(p.a),rb=find(p.b);if(ra===rb)return;
-    if(S.people[rb].owner===u)uf[ra]=rb;else uf[rb]=ra;});
+    if(S.people[rb].owner===u)uf[ra]=rb;else uf[rb]=ra;}));
   const nodes=new Map();
   ids.forEach(id=>{const c=find(id);
     if(!nodes.has(c))nodes.set(c,{id:c,rec:S.people[c],ids:[],owners:new Set(),parents:new Set(),spouses:new Set(),children:new Set(),spSt:new Map()});
@@ -806,9 +808,11 @@ function reject(l,u,at){commit([{col:'links',id:l.id,data:Object.assign(clone(l)
 /* ---------- 画面を描く ---------- */
 function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
-  ['tree','journal','letter','about'].forEach(t=>{$('#tab-'+t).hidden=t!==tab;});
+  document.querySelectorAll('.tabs button').forEach(b=>{const s=$('#tab-'+b.dataset.tab);if(s)s.hidden=b.dataset.tab!==tab;});
   if(!ready)return;
+  if(window.__flBeforeRender)window.__flBeforeRender();
   renderNotices();renderTree();renderDetail();renderJournal();renderLetter();renderPub();
+  (window.__flAfterRender||[]).forEach(f=>{try{f();}catch(e){console.error(e);}});
 }
 function renderNotices(){
   const box=$('#notices');box.textContent='';candHit=null;
@@ -929,7 +933,7 @@ function renderDetail(){
   add('出身地・住んだ所',r.place);
   const sps=(r.spouses||[]).map(i=>S.people[i]).filter(Boolean);
   add('配偶者',sps.map((s,i)=>(sps.length>1?(i+1)+'人目　':'')+s.name+'（'+SPST[spSt(r.id,s.id)]+'）').join('\n'));
-  add('登録した人',n.owners.size>1?'あなたと'+userName(other(viewer))+'さんの両方':mine?'あなた':userName(r.owner)+'さん');
+  add('登録した人',n.owners.size>1?[...n.owners].map(o=>o===viewer?'あなた':userName(o)+'さん').join('と')+'の両方':mine?'あなた':userName(r.owner)+'さん');
   box.append(dl);
   const memos=(n.ids.length>1?n.ids.map(i=>S.people[i]):[r]).filter(x=>x&&x.memo);
   if(memos.length){box.append(el('h3',{text:'思い出・ひとこと'}));
@@ -1593,9 +1597,14 @@ async function init(){
     const o={};snap.docs.forEach(d=>{const v=clone(d.data());v.id=d.id;o[d.id]=v;});S[col]=o;done(col);},onErr));
   db.doc('meta/app').onSnapshot(snap=>{S.meta=snap.exists?clone(snap.data()):{self:{}};if(!S.meta.self)S.meta.self={};done('meta');},onErr);
 }
+/* connect/connect.js（親戚の家系図とつながる機能）が使う */
+window.__flApp={S:S,render:render,commit:commit,buildGraph:buildGraph,relLabel:relLabel,years:years,avatar:avatar,el:el,clone:clone,norm:norm,
+  secretSet:secretSet,closeModal:closeModal,shrink:shrink,selfRec:selfRec,get viewer(){return viewer;},get tab(){return tab;},setTab:t=>{tab=t;render();},
+  select:id=>{selected=id;needCenter=true;tab='tree';render();}};
 init();
 })();
 </script>
+<script type="module" src="connect/connect.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,signOut,multiFactor,PhoneAuthProvider,PhoneMultiFactorGenerator,RecaptchaVerifier,getMultiFactorResolver} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -1605,6 +1614,7 @@ const app=initializeApp({apiKey:"AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo",authDo
 window.__gsModuleStarted=true;
 const auth=getAuth(app);auth.languageCode='ja';
 const fs=getFirestore(app),st=getStorage(app);
+window.__flFb={fs:fs,st:st,user:null};
 const $=s=>document.querySelector(s);
 const SCREENS=['load','mail','sent','ask','phone','code'];
 let cur='load';
@@ -1680,6 +1690,7 @@ function enter(user){
     upload:async blob=>{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);const r=ref(st,base+'/photos/'+id+'.jpg');await uploadBytes(r,blob,{contentType:'image/jpeg'});return {id:await getDownloadURL(r)};},
     delete:async url=>{try{await deleteObject(ref(st,url));}catch(e){}}
   };
+  window.__flFb.user={uid:user.uid};
   $('#me-mail').textContent=user.email||'';$('#logout').hidden=false;$('#gate').hidden=true;
   try{localStorage.setItem('fl-in','1');}catch(e){}
   view('app');window.scrollTo(0,0);

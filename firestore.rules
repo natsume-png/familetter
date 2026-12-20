@@ -1,11 +1,83 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function verified(u) { return exists(/databases/$(database)/documents/verified/$(u)); }
+    function peerKind(owner) {
+      return exists(/databases/$(database)/documents/shared/$(owner)/peers/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/shared/$(owner)/peers/$(request.auth.uid)).data.kind : '';
+    }
+
     // 会員が登録した内容は、その会員本人だけが読み書きできる。メールアドレスの確かめが済んでいることも条件。
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == uid
-        && request.auth.token.email_verified == true;
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // ---- 親戚の家系図とつながる機能（docs/connect/connect.js）----
+    // 名前でさがすための索引。{key} は、名前（空白を除く）の SHA-256。中身は、会員の番号、人の番号、生まれた年、性別だけ。
+    // だれの家系図かは、会員の番号しか分からない（名前は、つながるまで見えない）。
+    match /finders/{key}/owners/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && (resource == null || resource.data.uid == request.auth.uid);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // つながりの申しこみ。申しこむ人も、申しこまれる人も、マイナンバーカードでの本人確認が済んでいること（verified/{uid} があること）が条件。
+    // 申しこまれた人（to）が「認める」と、申しこんだ人（from）が「つなげる」を押せる。2人とも押すと、つながる（status が accepted）。
+    match /links/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.users;
+      allow create: if signedIn() && verified(request.auth.uid)
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.users == [request.auth.uid, request.resource.data.to]
+        && request.resource.data.status == 'asked'
+        && request.resource.data.kind in ['family', 'friend']
+        && verified(request.resource.data.to);
+      allow update: if signedIn() && request.auth.uid in resource.data.users
+        && request.resource.data.from == resource.data.from
+        && request.resource.data.to == resource.data.to
+        && request.resource.data.users == resource.data.users
+        && request.resource.data.kind == resource.data.kind
+        && request.resource.data.pairs == resource.data.pairs
+        && (
+          (request.auth.uid == resource.data.to
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'msgTo', 'proofTo', 'toName', 'rejectedBy', 'at'])
+            && ((resource.data.status == 'asked' && request.resource.data.status in ['approved', 'rejected'])
+              || (resource.data.status == 'rejected' && resource.data.rejectedBy == request.auth.uid && request.resource.data.status == 'asked')))
+          ||
+          (request.auth.uid == resource.data.from
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'msgFrom', 'proofFrom', 'fromName', 'rejectedBy', 'at'])
+            && ((resource.data.status == 'asked' && request.resource.data.status == 'asked')
+              || (resource.data.status == 'approved' && request.resource.data.status in ['accepted', 'rejected'])
+              || (resource.data.status == 'rejected' && resource.data.rejectedBy == request.auth.uid && request.resource.data.status == 'approved')))
+        );
+      allow delete: if signedIn() && request.auth.uid in resource.data.users;
+    }
+
+    // つながった相手に見せる物。書けるのは、その会員本人だけ。
+    // peers/{相手の uid}：見せる相手と、つながり方（family＝親戚、friend＝旧友）
+    // people：家系図の写し（秘密の印の人と、その子どもや孫は入れない）。親戚だけが読める
+    // forFamily：見つけてくれた親戚へのメッセージ。forFriends：見つけてくれた旧友へのメッセージ
+    match /shared/{owner} {
+      allow read: if signedIn() && (request.auth.uid == owner || peerKind(owner) != '');
+      allow write: if signedIn() && request.auth.uid == owner;
+      match /peers/{other} {
+        allow read: if signedIn() && (request.auth.uid == owner || request.auth.uid == other);
+        allow write: if signedIn() && request.auth.uid == owner;
+      }
+      match /people/{pid} {
+        allow read: if signedIn() && (request.auth.uid == owner || peerKind(owner) == 'family');
+        allow write: if signedIn() && request.auth.uid == owner;
+      }
+      match /forFamily/{id} {
+        allow read: if signedIn() && (request.auth.uid == owner || peerKind(owner) == 'family');
+        allow write: if signedIn() && request.auth.uid == owner;
+      }
+      match /forFriends/{id} {
+        allow read: if signedIn() && (request.auth.uid == owner || peerKind(owner) == 'friend');
+        allow write: if signedIn() && request.auth.uid == owner;
+      }
     }
   }
 }

@@ -60,5 +60,16 @@
 メッセージ（`users/{uid}/letters/{id}`）の `kind` は、`now`（今から読める）か `later`（あと何年後かに公開する）。
 `later` の時は、`years` に何年後かを、`date` に公開する日を入れる。前の版の記録には `kind` が無いので、`date` の日に公開するメッセージとみる。
 
+## 親戚の家系図とつながる機能（`docs/connect/`）
+
+`docs/connect/connect.js` が、「親戚とつながる」のタブと、「子孫へのメッセージ」のタブのいちばん上の「見つけてくれた子孫や旧友へのメッセージ」の欄を作ります。
+`docs/index.html` は、`window.__flApp`（家系図のデータと描く仕組み）と `window.__flFb`（保存先）を、この部品に渡すだけです。
+
+- `finders/{名前のハッシュ}/owners/{uid}_{人の番号}`：名前でさがすための索引。名前は入れず、会員の番号、人の番号、生まれた年、性別だけ。秘密の印の人は入れない。「親戚の家系図をさがす」を押した会員だけが入る
+- `links/{id}`：つながりの申しこみ。申しこむ人も、申しこまれる人も、本人確認（`verified/{uid}`）が済んでいることが条件。`asked`（申しこんだ）→ `approved`（相手が認めた）→ `accepted`（つながった）。`kind` は `family`（親戚）か `friend`（旧友）。旧友は、相手が認めると、そのままつながる
+- `shared/{uid}`：つながった相手にだけ見せる物。`peers/{相手の uid}`（見せる相手）、`people`（家系図の写し。親戚だけ）、`forFamily`・`forFriends`（見つけてくれた親戚・旧友へのメッセージ）。写真と動画は Storage の `shared/{uid}/media/`
+
+    python3 tests/test_connect.py
+
 戸籍の写真を読む仕組み（グーグルのAI）は、まだ入れていません。入れる時は、`window.__flKoseki = { read: async (files) => [{name, sex, by, dead, dy, father, mother, spouse}] }` の形の部品を置くと、
 戸籍の画面に「写真を読んで、下の表に書き写す」の欄が出ます。

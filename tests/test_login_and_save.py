@@ -36,6 +36,11 @@ def route(r):
         if os.path.exists(f):
             return r.fulfill(status=200, content_type='image/png' if f.endswith('.png') else 'image/jpeg', body=open(f, 'rb').read())
         return r.fulfill(status=404, body='')
+    if u.split('?')[0].split('#')[0].startswith(APP + 'connect/'):
+        f = os.path.join(os.path.dirname(os.path.abspath(HTML)), 'connect', u.split('?')[0].split('#')[0].rsplit('/', 1)[1])
+        if os.path.exists(f):
+            return r.fulfill(status=200, content_type='text/css' if f.endswith('.css') else 'text/javascript', body=open(f, encoding='utf-8').read())
+        return r.fulfill(status=404, body='')
     if u.startswith('https://firebasestorage.googleapis.com/'):
         return r.fulfill(status=200, content_type='image/jpeg', body=JPEG)
     if 'fonts.googleapis.com' in u or 'fonts.gstatic.com' in u:
