@@ -3,7 +3,7 @@
 
     python3 tools/build_slide_top.py
 
-写真は docs/slide/photos/01.jpg から 43.jpg まで（横1600、縦800）。
+写真は docs/slide/photos/01.jpg から 44.jpg まで（横1600、縦800）。
 写真の中に、コピーの字が入っている。下の COPIES は、写真の代わりに読み上げる字（alt）に使う。
 """
 import html
@@ -52,6 +52,7 @@ COPIES = [
     "おいしかったんだよ。あなたにも、食べさせたかった",
     "この部屋には、まだ私ひとりしかいませんでした",
     "親の言うことはちゃんと聞こう（でも従うかどうかはあなた次第でいい）",
+    "南部中の前のパン屋、うまいんだよ。まだあったら焼きそばパン食べてみ。",
     "続きは、あなたが生きてください",
 ]
 
@@ -141,7 +142,7 @@ PAGE = f"""<!DOCTYPE html>
 </section>
 
 <section class="last">
-  <img src="photos/43.jpg" width="1600" height="800" alt="続きは、あなたが生きてください" loading="lazy">
+  <img src="photos/{N:02d}.jpg" width="1600" height="800" alt="続きは、あなたが生きてください" loading="lazy">
   <a class="cta" href="{START}">自分から、家系図をはじめる{ARROW}</a>
 </section>
 </main>

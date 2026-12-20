@@ -10,7 +10,7 @@
   var playLabel = document.getElementById('playLabel');
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var cur = 0;
-  var paused = still;
+  var paused = false;
   var timer = 0;
 
   function seconds() {

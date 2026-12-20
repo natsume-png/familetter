@@ -135,7 +135,3 @@ svg { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor;
   html { scroll-behavior: auto; }
   .slide, .bar i, .cta, .ph img { transition: none; }
 }
-@media (prefers-reduced-motion: reduce) and (max-width: 760px) {
-  .slide { overflow-x: auto; }
-  .slide.is-active img { animation: none; }
-}
