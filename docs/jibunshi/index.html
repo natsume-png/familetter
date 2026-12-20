@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIと一緒に作る自分史｜Familetter（ファミレター）</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="jibunshi.css">
+</head>
+<body>
+<header class="bar">
+  <a class="back" href="../" id="to-tree"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>家系図に戻る</span></a>
+  <a class="logo" href="../"><img src="../img/logo.png" alt="Familetter（ファミレター）" width="626" height="115"></a>
+  <span class="where">AIと一緒に作る自分史</span>
+</header>
+
+<!-- 読みこみ中、ログインしていない時、AIの機能を払っていない時の画面 -->
+<section id="gate" class="gate">
+  <div class="g-book" aria-hidden="true">
+    <div class="g-page left">
+      <img src="../img/old_kids.jpg" alt="">
+      <img src="../img/sepia_woman.jpg" alt="">
+    </div>
+    <div class="g-page right">
+      <p class="g-ch">第1章</p>
+      <p class="g-tt">路地裏の夕焼け</p>
+      <p class="g-tx">私が生まれたのは、商店街の裏にある、二軒長屋だった。夕方になると、母は豆腐屋のラッパの音を合図に、鍋を持って外へ出た。</p>
+      <img src="../img/old_house.jpg" alt="">
+    </div>
+  </div>
+  <div class="g-text">
+    <h1>写真と思い出が、<br>毎月1章ずつ、<br>あなたの自分史になる。</h1>
+    <ol class="g-steps">
+      <li><b>1</b>AIが、あなたの年表と写真に合わせて、質問をします。</li>
+      <li><b>2</b>あなたは、文章か、声か、動画で答えます。</li>
+      <li><b>3</b>AIが、毎月、答えから章の下書きを書きます。章は1冊にまとめて、PDFでダウンロードできます。</li>
+    </ol>
+    <p id="g-msg" class="g-msg" role="status">読みこんでいます。</p>
+    <div class="g-btns" id="g-btns"></div>
+    <p class="g-price" id="g-price" hidden>月300円（240回払ったら終わり）か、一括64,800円</p>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <!-- 今月の質問 -->
+  <section class="hero" aria-labelledby="q-text">
+    <figure class="q-pic" id="q-pic"><img id="q-img" alt=""><figcaption id="q-cap"></figcaption></figure>
+    <div class="q-card">
+      <p class="q-label"><span id="q-month"></span>の質問</p>
+      <h1 class="q-text" id="q-text"></h1>
+      <div class="seg" role="radiogroup" aria-label="答え方">
+        <button type="button" role="radio" data-mode="text" aria-checked="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>文章で答える</button>
+        <button type="button" role="radio" data-mode="voice" aria-checked="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>声で答える</button>
+        <button type="button" role="radio" data-mode="video" aria-checked="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>動画で答える</button>
+      </div>
+      <div id="a-text-box">
+        <label class="lbl" for="a-text">あなたの答え</label>
+        <textarea id="a-text" rows="6" placeholder="例：1985年の夏、父と豊橋の海へ行った時の写真。父は、この日だけは仕事を休んでくれた。"></textarea>
+      </div>
+      <div id="a-rec-box" hidden>
+        <div class="rec">
+          <button type="button" class="recbtn" id="rec-go"><span class="dot" aria-hidden="true"></span><span id="rec-go-t">録音を始める</span></button>
+          <span class="rec-time" id="rec-time" aria-live="polite">0:00 ／ 5:00</span>
+        </div>
+        <video id="rec-live" muted playsinline hidden></video>
+        <div id="rec-play"></div>
+        <p class="hint">声と動画は、AIが文字に書き起こします。書き起こした文は、あとで直せます。</p>
+      </div>
+      <p class="err" id="a-err" role="alert"></p>
+      <div class="q-act">
+        <button type="button" class="btn main big" id="a-save">答えを保存</button>
+        <button type="button" class="btn ghost" id="q-skip">別の質問にする</button>
+      </div>
+      <div class="q-photo">
+        <button type="button" class="btn line" id="p-pick-b"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>写真を入れて、質問をもらう</button>
+        <input type="file" id="p-pick" accept="image/*" multiple hidden>
+        <span class="hint" id="p-hint">写真1枚ごとに、AIが質問を1つ作ります（1回に10枚まで）。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 今月の答え -->
+  <section class="month" aria-labelledby="m-h">
+    <div class="sec-h">
+      <h2 id="m-h"><span id="m-month"></span>の答え <span class="count" id="m-count"></span></h2>
+      <button type="button" class="btn line" id="ch-now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-4"/><path d="M17 9l2 2 3-4"/></svg>今月の分で、章の下書きを書く</button>
+    </div>
+    <p class="hint" id="m-hint">月が変わると、AIが、その月の答えから章の下書きを自動で書きます。</p>
+    <ul class="alist" id="m-list"></ul>
+  </section>
+
+  <!-- 自分史 -->
+  <section class="book" aria-labelledby="b-h">
+    <div class="sec-h">
+      <h2 id="b-h">あなたの自分史 <span class="count" id="b-count"></span></h2>
+      <div class="b-btns">
+        <button type="button" class="btn line" id="b-read"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>1冊にまとめて読む</button>
+        <button type="button" class="btn line" id="b-pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>PDFでダウンロード</button>
+      </div>
+    </div>
+    <div class="shelf" id="b-list"></div>
+    <p class="small-links"><button type="button" class="linkbtn" id="b-export">答えと章を、テキストのファイルに書き出す</button></p>
+  </section>
+
+  <section class="older" aria-labelledby="o-h" id="older" hidden>
+    <h2 id="o-h">前の月の答え</h2>
+    <div id="o-list"></div>
+  </section>
+</main>
+
+<!-- 章を読む、直す -->
+<div class="over" id="ed" hidden role="dialog" aria-modal="true" aria-labelledby="ed-h">
+  <div class="sheet">
+    <div class="sheet-top"><h2 id="ed-h"></h2><button type="button" class="x" id="ed-x" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>閉じる</span></button></div>
+    <label class="lbl" for="ed-title">章の題</label>
+    <input id="ed-title" type="text" maxlength="40">
+    <label class="lbl" for="ed-body">本文 <span class="count" id="ed-len"></span></label>
+    <textarea id="ed-body" rows="16"></textarea>
+    <p class="err" id="ed-err" role="alert"></p>
+    <p class="hint" id="ed-ai-hint"></p>
+    <div class="ed-act">
+      <button type="button" class="btn main" id="ed-save">保存</button>
+      <button type="button" class="btn line" id="ed-ai">AIに書き直してもらう</button>
+      <button type="button" class="btn danger" id="ed-del"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>この章を消す</button>
+    </div>
+  </div>
+</div>
+
+<!-- 1冊にまとめた自分史 -->
+<div class="over reader" id="rd" hidden role="dialog" aria-modal="true" aria-labelledby="rd-h">
+  <div class="rd-bar">
+    <button type="button" class="x" id="rd-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>自分史の画面に戻る</span></button>
+    <h2 id="rd-h">1冊にまとめた自分史</h2>
+    <button type="button" class="btn main" id="rd-pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>PDFでダウンロード</button>
+  </div>
+  <div class="rd-meta">
+    <label class="lbl" for="rd-title">本の題</label><input id="rd-title" type="text" maxlength="40" placeholder="例：豊橋の海と、父の背中">
+    <label class="lbl" for="rd-author">書いた人の名前</label><input id="rd-author" type="text" maxlength="30" placeholder="例：山田 太郎">
+  </div>
+  <p class="hint rd-st" id="rd-st" role="status"></p>
+  <div class="pages" id="rd-pages"></div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden><span id="toast-t"></span><button type="button" class="linkbtn" id="toast-undo" hidden>取り消す</button></div>
+
+<script src="core.js"></script>
+<script type="module" src="ai.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

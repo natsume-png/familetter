@@ -163,6 +163,7 @@ html[data-view="landing"] body{background:#fff}
 .tabs{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid var(--line);overflow-x:auto}
 .tabs button{border:0;background:none;padding:10px 14px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;white-space:nowrap}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ai)}
+.tabs a.tablink{padding:10px 14px;font-weight:700;color:var(--ai);white-space:nowrap;text-decoration:none;border-bottom:3px solid transparent}
 #banner{margin:12px 20px 0;padding:10px 14px;border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn);border-radius:6px;font-size:14px}
 </style>
 <header class="top">
@@ -173,6 +174,7 @@ html[data-view="landing"] body{background:#fff}
   <button type="button" role="tab" data-tab="tree" aria-selected="true">家系図</button>
   <button type="button" role="tab" data-tab="journal" aria-selected="false">日誌・残したい言葉</button>
   <button type="button" role="tab" data-tab="letter" aria-selected="false">子孫へのメッセージ</button>
+  <a class="tablink" href="jibunshi/">AIと一緒に作る自分史</a>
   <button type="button" role="tab" data-tab="about" aria-selected="false">この試しの版でできること</button>
 </nav>
 <div id="banner" hidden></div>
