@@ -2,3 +2,7 @@ node_modules
 functions/node_modules
 tests/honnin/out/
 *.log
+functions/.env.local
+tests/flow/out/
+functions/.secret.local
+tests/flow/__pycache__/

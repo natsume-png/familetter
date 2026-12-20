@@ -174,7 +174,7 @@ html[data-view="landing"] body{background:#fff}
   <button type="button" role="tab" data-tab="tree" aria-selected="true">家系図</button>
   <button type="button" role="tab" data-tab="journal" aria-selected="false">日誌・残したい言葉</button>
   <button type="button" role="tab" data-tab="letter" aria-selected="false">子孫へのメッセージ</button>
-  <a class="tablink" href="jibunshi/">AIと一緒に作る自分史</a>
+  <a class="tablink" href="jibunshi/">AIと一緒に自分史を作る</a>
   <button type="button" role="tab" data-tab="about" aria-selected="false">この試しの版でできること</button>
 </nav>
 <div id="banner" hidden></div>
@@ -1695,6 +1695,8 @@ $('#g-code-ok').addEventListener('click',async()=>{const c=$('#g-otp').value.tri
 let entered=false;const resolveBackend=window.__gsBackendResolve;
 function enter(user){
   if(entered)return;entered=true;
+  /* 本人確認の画面や年表の画面から「ログインする」を押して来た人は、ログインが済んだら、その画面に戻す（同じサイトの中だけ） */
+  try{const n=localStorage.getItem('fl-next');if(n){localStorage.removeItem('fl-next');const o=JSON.parse(n);/* 1時間より前に押した物は使わない */if(o&&Date.now()-o.at<3600000&&/^\/(?!\/)[^\s]*$/.test(o.p)){location.assign(o.p);return;}}}catch(e){}
   const base='users/'+user.uid;
   const snapOf=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
   const plain=o=>JSON.parse(JSON.stringify(o));

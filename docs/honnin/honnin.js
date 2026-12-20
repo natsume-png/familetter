@@ -178,7 +178,11 @@ async function main() {
   $('#t-go').onclick = testComplete;
 
   const user = await whenUser();
-  if (!user) { show('login'); return; }
+  if (!user) {
+    // ログインが済んだら、家系図の画面（docs/index.html）が、この画面に戻す。
+    $('#login-link').onclick = () => { try { localStorage.setItem('fl-next', JSON.stringify({ p: location.pathname + location.search, at: Date.now() })); } catch (e) {} };
+    show('login'); return;
+  }
   uid = user.uid;
   const verified = !!(await read(`verified/${uid}`));
   showDue(verified);
@@ -187,6 +191,15 @@ async function main() {
 
   // 前に入れた本名を、入力欄にもどす（画面を閉じても、入れた字は消えない）。
   const saved = (await read(`users/${uid}/honnin/request`)) || {};
+  // 年表の画面で入れた本名（users/{uid}/meta/nenpyo の realName）があれば、姓と名の欄に入れておく。
+  if (!saved.sei) {
+    const nen = (await read(`users/${uid}/meta/nenpyo`)) || {};
+    // ログインする前に年表を作った人は、このブラウザの中に保存した年表（familetter-nenpyo-v1）の本名を使う。
+    let local = {}; try { local = JSON.parse(localStorage.getItem('familetter-nenpyo-v1') || '{}') || {}; } catch (e) {}
+    const parts = String(nen.realName || local.name || '').trim().split(/[\s　]+/).filter(Boolean);
+    if (parts.length >= 2) { saved.sei = parts[0]; saved.mei = parts.slice(1).join(''); }
+    else if (parts.length === 1) saved.sei = parts[0];
+  }
   const d = { ...saved, ...draft() };
   $('#sei').value = d.sei || ''; $('#mei').value = d.mei || ''; $('#maiden').value = d.maiden || '';
   plate({ name: (d.sei || '') + (d.mei || ''), maiden: d.maiden });

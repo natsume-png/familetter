@@ -19,7 +19,7 @@ let mateIds = [];   // この人が、あだ名を書きこんだ classmates の
 let timer = 0;
 
 function noteOut() {
-  N.note('入力した内容は、このブラウザの中に保存されます。<a href="' + LOGIN + '">ログイン</a>すると、Familetter にも保存され、ほかのスマホやパソコンでも続きを入力できます。');
+  N.note('入力した内容は、このブラウザの中に保存されます。<a href="' + LOGIN + '" onclick="try{localStorage.setItem(\'fl-next\',JSON.stringify({p:location.pathname+\'#nenpyo\',at:Date.now()}))}catch(e){}">ログイン</a>すると、Familetter にも保存され、ほかのスマホやパソコンでも続きを入力できます。');
 }
 function noteIn() {
   N.note('ログインしています。入力した内容は、Familetter に保存されます。' + (verified ? '' : '本人確認をすると、同じ学年の人のあだ名が見えます。'));

@@ -185,3 +185,31 @@ test('ページの写真：置けるのは本人だけ。ほかの人は、公�
   await assertFails(deleteObject(theirs));
   await assertSucceeds(deleteObject(mine));
 });
+
+// ---- 5つの機能をまとめた時に足した試験（年表のあだ名、親戚の家系図とつながる機能、自分史の録音）----
+test('年表のあだ名：本人確認をした人だけが、本人確認をした人のあだ名を読める。v に本当と違う値は書けない', async () => {
+  await makeVerified('natsume');
+  const path = ['classmates', 'kou1988', 'members'];
+  await assertFails(setDoc(doc(fs('mikakunin'), ...path, 'mikakunin'), { nick: 'うそ', v: true, at: 1 }));
+  await assertSucceeds(setDoc(doc(fs('mikakunin'), ...path, 'mikakunin'), { nick: 'みかくにん', v: false, at: 1 }));
+  await assertSucceeds(setDoc(doc(fs('natsume'), ...path, 'natsume'), { nick: 'なっちゃん', v: true, at: 1 }));
+  await assertSucceeds(getDoc(doc(fs('natsume'), ...path, 'natsume')));
+  await assertFails(getDoc(doc(fs('mikakunin'), ...path, 'natsume')));
+  await assertFails(getDoc(doc(fs('natsume'), ...path, 'mikakunin')));
+});
+
+test('親戚の家系図とつながる申しこみ：2人とも本人確認が済んでいる時だけ出せる', async () => {
+  await makeVerified('natsume');
+  const req = to => ({ from: 'natsume', to, users: ['natsume', to], status: 'asked', kind: 'family', pairs: [] });
+  await assertFails(setDoc(doc(fs('natsume'), 'links', 'l1'), req('mikakunin')));
+  await makeVerified('itoko');
+  await assertSucceeds(setDoc(doc(fs('natsume'), 'links', 'l2'), req('itoko')));
+  await assertFails(setDoc(doc(fs('mikakunin'), 'links', 'l3'), { ...req('natsume'), from: 'mikakunin', users: ['mikakunin', 'natsume'] }));
+});
+
+test('自分史の録音は、本人だけが置けて読める', async () => {
+  const st = uid => user(uid).storage();
+  await assertSucceeds(uploadBytes(ref(st('natsume'), 'users/natsume/jibunshi/a.webm'), new Uint8Array([1, 2, 3]), { contentType: 'audio/webm' }));
+  await assertFails(uploadBytes(ref(st('tanin'), 'users/natsume/jibunshi/b.webm'), new Uint8Array([1]), { contentType: 'audio/webm' }));
+  await assertFails(getBytes(ref(st('tanin'), 'users/natsume/jibunshi/a.webm')));
+});

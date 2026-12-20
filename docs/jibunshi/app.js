@@ -96,7 +96,7 @@ function loaded() { return ['plan', 'meta', 'answers', 'chapters', 'app'].every(
 function render() {
   if (!loaded()) return;
   if (!paid()) {
-    gate('AIと一緒に自分史を作る機能は、AIの機能のお金を払った人が使えます。', [{ main: true, href: '../plan/index.html#ai', text: '料金プランを見る' }, { href: '../', text: '家系図に戻る' }], true);
+    gate('AIと一緒に自分史を作る機能は、AIの機能のお金を払った人が使えます。', [{ main: true, href: '../#plan-ai', text: '料金と、AIの機能の支払いの画面を開く' }, { href: '../', text: '家系図に戻る' }], true);
     return;
   }
   $('#gate').hidden = true; $('#app').hidden = false;

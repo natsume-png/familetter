@@ -1,4 +1,4 @@
-# 「AIと一緒に作る自分史」（docs/jibunshi/）の試験。
+# 「AIと一緒に自分史を作る」（docs/jibunshi/）の試験。
 # Firebase の部品は、にせもの（tests/fb と tests/jibunshi_fb）に差しかえる。AIの返事も、にせものが返す。
 # 使い方: python3 tests/test_jibunshi.py   （Python と Playwright が要る。Chromium を使う）
 import sys, os, json, base64, zlib, struct, datetime
@@ -111,7 +111,7 @@ with sync_playwright() as p:
     seed(pg, login=False); open_page()
     ok('B1 ログインしていない時は、ログインの案内が出る', seen('#gate') and not seen('#app') and pg.locator('#g-btns a[href="../#login"]').count() == 1, pg.inner_text('#g-msg'))
     seed(pg, paid=False); open_page()
-    ok('B2 AIの機能を払っていない人には、料金プランの案内が出て、自分史の画面は出ない', seen('#gate') and not seen('#app') and pg.locator('#g-btns a[href="../plan/index.html#ai"]').count() == 1 and seen('#g-price'), pg.inner_text('#g-msg'))
+    ok('B2 AIの機能を払っていない人には、料金プランの案内が出て、自分史の画面は出ない', seen('#gate') and not seen('#app') and pg.locator('#g-btns a[href="../#plan-ai"]').count() == 1 and seen('#g-price'), pg.inner_text('#g-msg'))
     ok('B3 払っていない人の画面には、本の見本の写真が出る', pg.evaluate("()=>[...document.querySelectorAll('.g-book img')].every(i=>i.complete&&i.naturalWidth>0)") and pg.locator('.g-book img').count() == 3)
     ok('B4 払っていない人の時は、AIを呼ばない', calls() == [], calls())
     pg.screenshot(path=SHOTS + '自分史_払っていない人の画面_パソコン.png')

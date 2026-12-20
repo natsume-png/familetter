@@ -343,6 +343,8 @@ const quote=(who,t)=>t?el('div',{class:'msg'},el('div',{class:'who',text:who+'�
 function card(cls,...c){return el('div',{class:'notice'+(cls?' '+cls:'')},...c);}
 function btn(t,f,cls,dis){return el('button',{class:'btn'+(cls?' '+cls:''),type:'button',text:t,onclick:f,disabled:!!dis});}
 const NEED_ID='申しこむには、マイナンバーカードでの本人確認が要ります。';
+/* 本人確認がまだの人に、本人確認の画面への入口を出す。済んだら、この画面に戻る */
+const needIdLink=()=>verifiedMe===false?el('a',{class:'btn',href:'honnin/?purpose=find&back=../',text:'マイナンバーカードで本人確認をする'}):null;
 
 function renderInbox(){
   const box=$('#kin-inbox');box.textContent='';
@@ -408,6 +410,7 @@ function renderKin(){
       el('h2',{text:'あなたの家系図と同じ名前の人が'+r.pairs.length+'人いる家系図が、見つかりました'}),
       el('ul',{class:'kin-names'},r.pairs.map(p=>el('li',{text:p.name}))),
       el('p',{class:'small',text:'だれの家系図かは、相手が認めるまで見えません。'+(verifiedMe===false?NEED_ID:'')}),
+      needIdLink(),
       el('div',{class:'btns kin-split'},
         btn('親戚として申しこむ',()=>askFamily(r),'main',verifiedMe===false),
         btn('この家系図は、ちがう',async()=>{state.hidden=(state.hidden||[]).concat([r.uid]);A.render();await saveState();
@@ -419,7 +422,7 @@ function renderKin(){
     else if(qres.err)q.append(el('p',{class:'err',text:qres.err}));
     else if(!qres.list.length)q.append(el('p',{class:'small',text:'「'+qres.name+'」という名前で登録している会員は、いまは、いません。'}));
     else qres.list.forEach(x=>{const l=linkWith(x.uid);
-      q.append(el('div',{class:'kin-peer'},el('div',{class:'kp-tx'},el('b',{text:'「'+qres.name+'」さん'+(x.by?'（'+x.by+'年生まれ）':'')}),el('p',{class:'small',text:'この名前で登録している会員がいます。'+(verifiedMe===false?NEED_ID:'')})),
+      q.append(el('div',{class:'kin-peer'},el('div',{class:'kp-tx'},el('b',{text:'「'+qres.name+'」さん'+(x.by?'（'+x.by+'年生まれ）':'')}),el('p',{class:'small',text:'この名前で登録している会員がいます。'+(verifiedMe===false?NEED_ID:'')}),needIdLink()),
         el('div',{class:'btns'},l?el('span',{class:'small',text:l.status==='accepted'?'もう、つながっています。':'申しこみが、もうあります。上の知らせを見てください。'}):btn('旧友として申しこむ',()=>askFriend(x),'main',verifiedMe===false))));});
   }
   const pn=$('#kin-pub-note'),pb=$('#kin-pub-btns');pb.textContent='';
@@ -557,7 +560,7 @@ $('#fnd-text').addEventListener('input',()=>{try{localStorage.setItem('fl-fdraft
   const F=window.__flFb;if(!F||!F.user)return;
   fs=F.fs;st=F.st;me=F.user.uid;on=true;
   const quiet=e=>console.warn(e&&e.code);
-  onSnapshot(doc(fs,'verified/'+me),s=>{verifiedMe=s.exists();A.render();},()=>{verifiedMe=false;A.render();});
+  onSnapshot(doc(fs,'verified/'+me),s=>{verifiedMe=s.exists();window.__flVerified=verifiedMe;if(window.__flPlan)window.__flPlan.refresh();A.render();},()=>{verifiedMe=false;window.__flVerified=false;A.render();});
   onSnapshot(doc(fs,'users/'+me+'/connect/state'),s=>{if(s.exists())state=Object.assign({find:false,published:[],hidden:[]},s.data());loaded.state=true;A.render();},quiet);
   onSnapshot(query(collection(fs,'links'),where('users','array-contains',me),limit(500)),s=>{
     const o={};s.docs.forEach(d=>{const v=d.data();v.id=d.id;o[d.id]=v;});links=o;loaded.links=true;

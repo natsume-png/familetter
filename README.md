@@ -142,3 +142,14 @@ Firestore の置き場所：
     cd functions && npm install && npm test              # 計算の部品
     cd tests/rules && npm install && npm test             # firestore.rules と storage.rules（Java が要る）
     python3 tests/honnin/test_honnin.py                   # 画面（見本の絵は tests/honnin/out/）
+
+## 5つの機能を通して試す（`tests/flow/`）
+
+年表、本人確認、料金と残りの量、AIと一緒に自分史を作る機能、親戚の家系図とつながる機能を、利用者の動きの順に、最初から最後まで1回たどる試験です。
+グーグルが配っている本物の Firebase の部品を使い、つなぐ先だけを、試験用の Firebase（エミュレーター。ログイン、Firestore、Storage、Cloud Functions）に向けます。
+本人確認は、サーバーの試験用の仕組み（`HONNIN_TEST=1`）で、済んだことにします。AIの返事は、にせもの（`tests/jibunshi_fb/`）が返します。
+
+    cd tests/rules && npm install && cd ../../functions && npm install && cd ..
+    python3 tests/flow/test_flow.py            # 見本の絵は tests/flow/out/
+
+ログインが要る画面（本人確認の画面、年表の画面）から「ログインする」を押した人は、ログインが済むと、元の画面に戻ります（`localStorage` の `fl-next`。1時間で使えなくなる）。

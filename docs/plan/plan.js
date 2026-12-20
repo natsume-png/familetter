@@ -313,6 +313,7 @@ function open(focus){
   pin.append(testNote(),meter(r),
     r.paid?h('p',{class:'swap',text:'動画1分のかわりに、写真15枚を入れられます。残りの量に、期限はありません。支払いをやめても、入れた物と残りの量は消えません。'}):null,
     stateLine(t),
+    honninNote(t),
     h('h3',{text:t.paid?'入れられる量を増やす':'お金を払うと、動画も入れられます'}),h('div',{class:'offers'},storageOffers(t,focus)),
     h('h3',{id:'plan-ai',text:'AIと一緒に自分史を作る機能'}),h('div',{class:'offers'},aiOffers(t)),
     history(t),
@@ -324,6 +325,13 @@ function open(focus){
   if(t.aiActive)far.append(h('button',{class:'btn',type:'button',text:'AIの月払いをやめる',disabled:busy,onclick:()=>act('stop','ai')}));
   if(PAY().mode==='test'&&(t.active||t.aiActive))far.append(h('button',{class:'btn',type:'button',text:'次の月の支払いが済んだことにする（試験用）',disabled:busy,onclick:()=>act('month')}));
   if(far.childNodes.length){far.prepend(h('p',{text:'月払いをやめても、入れた物と残りの量は消えません。'}));pin.append(far);}
+}
+/* お金を払った人で、本人確認がまだの人への知らせ（本人確認が済むと、入れた物が30日後に100年保管に移る） */
+function honninNote(t){
+  if(!t.paid||window.__flVerified!==false)return null;
+  return h('div',{class:'offer'},h('div',{class:'ot'},h('b',{text:'お支払いから30日のうちに、本人確認をしてください'}),
+    h('span',{text:'マイナンバーカードで本人確認をすると、入れた写真と動画とメッセージが、入れた日から30日後に100年保管に移ります。'})),
+    h('a',{class:'btn',href:'honnin/?purpose=pay&back=../',text:'本人確認をする'}));
 }
 /* 入れられない時の案内 */
 const WHY={
@@ -398,7 +406,9 @@ function refreshAll(reopen,msg){
 window.__flPlan={
   attach(o){
     db=o.db;style();
-    db.doc('meta/plan').onSnapshot(s=>{plan=s.exists?s.data():{};loaded=true;bar();letterCount();},()=>{plan={};loaded=true;bar();letterCount();});
+    let first=true;
+    db.doc('meta/plan').onSnapshot(s=>{plan=s.exists?s.data():{};loaded=true;bar();letterCount();
+      if(first){first=false;const hs=location.hash;if(hs==='#plan'||hs==='#plan-ai'){open();if(hs==='#plan-ai'){const a=$('#plan-ai');if(a)a.scrollIntoView({block:'start'});}window.history.replaceState(null,'',location.pathname+location.search);}}},()=>{plan={};loaded=true;bar();letterCount();});
     const ta=$('#l-text');if(ta)ta.addEventListener('input',letterCount);
   },
   refresh(){bar();letterCount();},
