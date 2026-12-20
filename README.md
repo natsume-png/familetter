@@ -62,3 +62,41 @@
 
 戸籍の写真を読む仕組み（グーグルのAI）は、まだ入れていません。入れる時は、`window.__flKoseki = { read: async (files) => [{name, sex, by, dead, dy, father, mother, spouse}] }` の形の部品を置くと、
 戸籍の画面に「写真を読んで、下の表に書き写す」の欄が出ます。
+
+## 料金と残りの量（`docs/plan/`）
+
+- `docs/plan/index.html`：料金のページ（ログインしなくても見られる）。墓石、納骨堂、樹木葬の平均の金額と、Familetter の料金を、棒の長さでくらべる
+- `docs/plan/plan.js`：残りの量の計算と、ログインしたあとの「料金と残りの量」の画面。`docs/index.html` が読みこむ
+- `docs/plan/video.js`：動画を、保存する前に小さくする部品（1分あたり約15MB）
+- 試験：`python3 tests/test_plan.py`（見本の絵は `tests/out/plan_*.png`）
+
+料金（2026年12月21日に決まった形）
+
+- 無料：写真1枚と、メッセージ（手紙）1通（1,000文字まで）。動画は入れられない
+- 月払い：月380円。1回払うごとに、動画5分と写真10枚が、残りの量に足される。240回で払い終わり
+- 一括払い：82,080円。払った日に、動画1,200分と写真2,400枚が足される。月払いの途中からは、82,080円から払った合計を引いた額
+- 足す：100円で、動画1分か、写真15枚（お金を払っている人だけ）
+- AIと一緒に自分史を作る機能：月300円（240回で払い終わり）か、一括64,800円
+- 動画1分と写真15枚は、取りかえられる。残りの量に期限は無い。支払いをやめても、入れた物と残りの量は消えない。入れた物を消すと、その分は残りの量にもどる
+- 払った日から8日のうちで、払った分をまだ使っていない支払いは、取り消せる
+
+入れた量は、`docs/index.html` の `window.__flUsage()` が数える（家系図の人の写真と、日誌の写真の枚数、メッセージの数、インタビュー動画の `dur` の合計）。
+写真、動画、メッセージを入れる前に `window.__flPlan.allow(種類, 量, もう一度やる関数)` を呼ぶ。足りない時は料金の案内を出す。案内の画面で払って足りるようになると、止めていた保存をそのまま続ける。
+インタビュー動画（PR #2）を main に入れる時は、保存の前に `window.__flPlan.allow('video', 秒, retry)` を呼び、録画の設定に `window.__flVideo.BITS` を使う。
+
+支払いの記録は、Firestore の `users/{uid}/meta/plan`。
+
+    { pays: [{id, item, yen, at}], stop: {monthly, ai}, firstPaidAt, monthly: {count, active}, lump, ai: {paid, kind} }
+
+`item` は `monthly`、`lump`、`addVideo`、`addPhoto`、`aiMonthly`、`aiLump`。`monthly`、`lump`、`ai`、`firstPaidAt` は、ほかの機能（AIと一緒に自分史を作る機能、本人確認）が読むための写しで、`pays` と `stop` から計算し直して書く。
+
+### いまは、試しの支払い
+
+クレジットカードの会社とは、まだつながっていない。`plan.js` の中の `testPay` が、ボタンを押すと「払ったことにして」、利用者のブラウザから `meta/plan` に書く。画面には「試しの版です。いまは、お金は払われません」と出る。
+
+本物の支払いにつなぐ時にやること。
+
+1. `window.__flPay` に、`testPay` と同じ形の部品（`mode`、`pay`、`refund`、`stop`、`restore`）を置く。`pay` は、クレジットカードの会社の支払いの画面（Stripe なら Checkout）へ移す
+2. 支払いが済んだ知らせ（Webhook）を Cloud Functions で受けて、サーバーが `meta/plan` に書く。月払いは、毎月の支払いが済むたびに `pays` に1つ足し、240回で定期の支払いを止める
+3. 初めて払った時に、サーバーが `honninDue/{uid}` に `{paidAt: firstPaidAt と同じ値}` を書く（本人確認の機能が使う）
+4. `firestore.rules` を直して、`users/{uid}/meta/plan` を、利用者のブラウザからは読むだけにする
