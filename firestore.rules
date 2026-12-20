@@ -1,11 +1,40 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    // 本人確認が済んだ人の印。verified/{uid} の文書は、サーバー（Cloud Functions）だけが書く。
+    function isVerified() {
+      return exists(/databases/$(database)/documents/verified/$(request.auth.uid));
+    }
+
     // 会員が登録した内容は、その会員本人だけが読み書きできる。メールアドレスの確かめが済んでいることも条件。
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null
         && request.auth.uid == uid
         && request.auth.token.email_verified == true;
+    }
+
+    // 本人確認の印。本人は、自分の印だけ読める。利用者の画面からは書けない。
+    match /verified/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // 年表の、同じ学校の同じ学年の人のあだ名。cohort は、学校と学年から作った印（SHA-256）。
+    // 書けるのは本人の文書だけ。v は「書いた時に本人確認が済んでいたか」で、本当の状態と違う値は書けない。
+    // 読めるのは、本人の文書と、本人確認をした人が、本人確認をした人（v が true）の文書を読む時だけ。
+    match /classmates/{cohort}/members/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || (isVerified() && resource.data.v == true));
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nick', 'v', 'at'])
+        && request.resource.data.nick is string
+        && request.resource.data.nick.size() > 0
+        && request.resource.data.nick.size() <= 40
+        && request.resource.data.v == isVerified()
+        && request.resource.data.at is int;
+      allow delete: if signedIn() && request.auth.uid == uid;
     }
   }
 }

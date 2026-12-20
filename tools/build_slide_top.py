@@ -146,6 +146,7 @@ PAGE = f"""<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="slide.css">
+<link rel="stylesheet" href="nenpyo.css">
 </head>
 <body>
 <header class="head">
@@ -228,14 +229,16 @@ PAGE = f"""<!DOCTYPE html>
   <p class="birth-err" id="birthErr" role="alert" hidden></p>
   <div id="nenOut" hidden>
     <div class="nen-tools">
-      <p class="nen-note">見本のページです。入力した内容は、このブラウザの中にだけ保存されます。</p>
+      <p class="nen-note" id="nenNote">入力した内容は、このブラウザの中に保存されます。<a href="../#login">ログイン</a>すると、Familetter にも保存され、ほかのスマホやパソコンでも続きを入力できます。</p>
       <p class="saved" id="saved" role="status"></p>
       <button type="button" id="clearAll" class="tool danger">入力を全部消す</button>
       <button type="button" id="undo" class="tool" hidden>消した入力を元に戻す</button>
     </div>
     <div class="nen-body">
+      <div class="nen-prog" id="nenProg" aria-live="polite"></div>
       <div class="nen-head" aria-hidden="true"><span>その年の出来事</span><span>あなたのこと</span></div>
       <div id="periods"></div>
+      <p class="nen-src">学校の候補は、文部科学省「学校コード」（https://www.mext.go.jp/b_menu/toukei/mext_01087.html）を加工して作成しています。</p>
     </div>
     <div class="nen-end">
       <button type="button" class="cta" id="findMe">同級生や子孫に見つけてもらう{ARROW}</button>
@@ -259,7 +262,10 @@ PAGE = f"""<!DOCTYPE html>
 </footer>
 <script src="slide.js"></script>
 <script src="events.js"></script>
+<script src="renamed.js"></script>
+<script src="schools.js"></script>
 <script src="nenpyo.js"></script>
+<script type="module" src="nenpyo-cloud.js"></script>
 </body>
 </html>
 """
