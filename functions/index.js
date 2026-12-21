@@ -11,6 +11,8 @@ import { createHmac } from 'node:crypto';
 import * as H from './lib/honnin.js';
 import * as DA from './lib/digital-auth.js';
 import { notifyUser, notifyAdmin, copyToArchives } from './lib/hooks.js';
+import * as PJ from './lib/payjp.js';
+import * as B from './lib/billing.js';
 
 initializeApp();
 const db = getFirestore();
@@ -166,5 +168,84 @@ export const daily = onSchedule({ region: REGION, schedule: '0 4 * * *', timeZon
     const deadline = H.verifyDeadline(d.data().paidAt);
     const left = H.daysUntil(deadline, now);
     if ([7, 3, 1].includes(left) && !(await db.doc(`verified/${d.id}`).get()).exists) await notifyUser(d.id, 'verify-due', { deadline, left });
+  }
+});
+
+// ---- 本物の支払い（PAY.JP。クレジットカードの支払いを受け付ける会社）----
+// 秘密鍵と、Webhook（PAY.JP からの知らせ）を確かめる文字列は、Secret Manager に置く。
+//   firebase functions:secrets:set PAYJP_SECRET_KEY        （PAY.JP の管理画面の「API」にある、sk_ で始まる秘密鍵）
+//   firebase functions:secrets:set PAYJP_WEBHOOK_TOKEN     （PAY.JP の管理画面の「Webhook」にある、whook_ で始まる文字列）
+// 本物の支払いに切りかえるのは、Firestore の config/payment に { mode: 'payjp', publicKey: 'pk_...' } を書いた時。
+// mode が 'payjp' でない間は、料金の画面は試しの支払いのまま動き、ここは使われない。
+const PAYJP_SECRET = defineSecret('PAYJP_SECRET_KEY');
+const PAYJP_WEBHOOK = defineSecret('PAYJP_WEBHOOK_TOKEN');
+// 試験用：エミュレーターの時だけ、にせものの PAY.JP に向けられる。
+const PAYJP_BASE = process.env.FUNCTIONS_EMULATOR === 'true' && process.env.PAYJP_API_BASE ? process.env.PAYJP_API_BASE : PJ.API_BASE;
+
+const store = {
+  read: async (path) => { const s = await db.doc(path).get(); return s.exists ? s.data() : null; },
+  update: (path, fn) => db.runTransaction(async (tx) => {
+    const ref = db.doc(path);
+    const s = await tx.get(ref);
+    const next = fn(s.exists ? s.data() : null);
+    tx.set(ref, next);
+    return next;
+  }),
+  setIfMissing: (path, data) => db.runTransaction(async (tx) => {
+    const ref = db.doc(path);
+    if (!(await tx.get(ref)).exists) tx.set(ref, data);
+  }),
+  merge: (path, data) => db.doc(path).set(data, { merge: true }),
+};
+
+async function usageFor(uid) {
+  const col = async (c) => (await db.collection(`users/${uid}/${c}`).get()).docs.map((d) => d.data());
+  const [people, journal, letters, interviews] = await Promise.all(['people', 'journal', 'letters', 'interviews'].map(col));
+  return B.usageOf({ people, journal, letters, interviews });
+}
+
+function payApi() {
+  const secret = PAYJP_SECRET.value();
+  if (!secret) throw new HttpsError('failed-precondition', 'not-configured');
+  return PJ.client({ secret, base: PAYJP_BASE });
+}
+
+// 失敗した時は、画面に出す文を message に入れて返す
+async function billing(fn) {
+  try { return await fn(); }
+  catch (e) {
+    if (e instanceof HttpsError) throw e;
+    if (e instanceof B.BillingError) throw new HttpsError('failed-precondition', e.message, { code: e.code });
+    if (e instanceof PJ.PayjpError && e.status === 402) throw new HttpsError('aborted', 'カードの会社が、支払いを受け付けませんでした。別のカードを登録するか、カードの会社に問い合わせてください。', { code: e.code });
+    console.error('billing', e);
+    throw new HttpsError('internal', '支払いの手続きができませんでした。時間をおいて、もう一度ためしてください。');
+  }
+}
+const payOpts = { region: REGION, secrets: [PAYJP_SECRET] };
+
+export const payjpPay = onCall(payOpts, (req) => billing(async () => {
+  const uid = requireUser(req);
+  const d = req.data || {};
+  return B.pay({ api: payApi(), store, uid, email: req.auth.token.email, item: String(d.item || ''), token: d.token ? String(d.token) : null });
+}));
+export const payjpCard = onCall(payOpts, (req) => billing(async () => B.setCard({ api: payApi(), store, uid: requireUser(req), email: req.auth.token.email, token: String((req.data || {}).token || '') })));
+export const payjpStop = onCall(payOpts, (req) => billing(async () => B.stop({ api: payApi(), store, uid: requireUser(req), kind: String((req.data || {}).kind || '') })));
+export const payjpResume = onCall(payOpts, (req) => billing(async () => B.resume({ api: payApi(), store, uid: requireUser(req), kind: String((req.data || {}).kind || '') })));
+export const payjpRefund = onCall(payOpts, (req) => billing(async () => {
+  const uid = requireUser(req);
+  return B.refund({ api: payApi(), store, uid, payId: String((req.data || {}).payId || ''), usage: await usageFor(uid) });
+}));
+
+// PAY.JP からの知らせ。PAY.JP の管理画面の「Webhook」に、この関数のアドレスを登録する。
+export const payjpWebhook = onRequest({ region: REGION, secrets: [PAYJP_SECRET, PAYJP_WEBHOOK] }, async (req, res) => {
+  const want = PAYJP_WEBHOOK.value();
+  if (req.method !== 'POST' || !want || req.get('X-Payjp-Webhook-Token') !== want) return res.status(401).send('');
+  try {
+    const out = await B.webhook({ api: payApi(), store, event: req.body });
+    if (out.paused) await notifyUser(out.paused, 'pay-failed', {});
+    return res.status(200).send('');
+  } catch (e) {
+    console.error('payjpWebhook', e);
+    return res.status(500).send(''); // PAY.JP が3分ごとに3回まで送り直す
   }
 });

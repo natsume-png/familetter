@@ -42,8 +42,23 @@ service cloud.firestore {
     }
 
     // 会員が登録した内容は、その会員本人だけが読み書きできる。メールアドレスの確かめが済んでいることも条件。
+    // ただし、支払いの記録（meta/plan）と、PAY.JP の顧客の記録（meta/payjp）は、本人も書けない。サーバーだけが書く。
+    // 例外：config/payment の mode が 'payjp' でない間（試しの支払いの間）は、meta/plan を本人のブラウザが書ける。
     match /users/{uid}/{document=**} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if signedIn() && request.auth.uid == uid
+        && document != path('meta/payjp')
+        && (document != path('meta/plan') || !realPayment());
+    }
+    function realPayment() {
+      return exists(/databases/$(database)/documents/config/payment)
+        && get(/databases/$(database)/documents/config/payment).data.get('mode', 'test') == 'payjp';
+    }
+    // 支払いの設定。{ mode: 'test' か 'payjp', publicKey: PAY.JP の公開鍵（pk_ で始まる。だれに見えてもよい鍵） }。
+    // 料金の画面が読む。書くのは、運営の人が Firebase の管理画面から。
+    match /config/payment {
+      allow read: if true;
+      allow write: if false;
     }
 
     // ---- 親戚の家系図とつながる機能（docs/connect/connect.js）----
