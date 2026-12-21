@@ -28,6 +28,9 @@ def ok(name, cond, extra=''):
 TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg'}
 def route(r):
     u = r.request.url.split('#')[0]
+    # 公開前の鍵（docs/gate.js）は、tests/test_gate.py で試す。この試験では、中身の無いファイルを返す
+    if r.request.url.split('?')[0].endswith('/gate.js'):
+        return r.fulfill(status=200, content_type='text/javascript', body='')
     if u.startswith('https://www.gstatic.com/firebasejs/10.14.1/'):
         return r.fulfill(status=200, content_type='text/javascript', body=open(os.path.join(FB, u.rsplit('/', 1)[1]), encoding='utf-8').read())
     if u.startswith('https://firebasestorage.googleapis.com/'):

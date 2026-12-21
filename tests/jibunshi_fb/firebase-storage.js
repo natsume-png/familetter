@@ -20,3 +20,7 @@ export async function uploadBytes(r, blob, meta) {
 }
 export async function getDownloadURL(r) { return BASE + encodeURIComponent(r.path) + '?alt=media'; }
 export async function deleteObject(r) { const d = load(); delete d[r.path]; save(d); window.__deleted = (window.__deleted || []).concat([r.path]); }
+// インタビュー動画（docs/index.html）が読みこむ部品。自分史の試験では使わないので、すぐ終わる形だけを置く
+export function uploadBytesResumable(r, blob, meta) {
+  return { cancel() { return true; }, on(ev, p, f, o) { uploadBytes(r, blob, meta).then(() => o && o(), e => f && f(e)); return () => {}; } };
+}

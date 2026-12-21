@@ -138,6 +138,8 @@ PAGE = f"""<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<!-- 公開前の鍵（夏目はんのアカウントでログインした時だけ見せる）。公開する時は、この1行を消す -->
+<script src="../gate.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Familetter（ファミレター）</title>
 <meta name="claude:search" content="Familetter（ファミレター）のトップページの見本。家族の写真とコピーが、横にスライドして次々に出る。写真の下に、家系図がつながる動く図と、生年月日を入れると年表ができる欄がある。">

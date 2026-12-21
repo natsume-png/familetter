@@ -40,6 +40,9 @@ def ok(name, cond, extra=''):
 
 def route(r):
     u = r.request.url
+    # 公開前の鍵（docs/gate.js）は、tests/test_gate.py で試す。この試験では、中身の無いファイルを返す
+    if r.request.url.split('?')[0].endswith('/gate.js'):
+        return r.fulfill(status=200, content_type='text/javascript', body='')
     if u.startswith('https://www.gstatic.com/firebasejs/10.14.1/'):
         return r.fulfill(status=200, content_type='text/javascript', body=open(FB + u.rsplit('/', 1)[1], encoding='utf-8').read())
     if u.startswith('https://www.gstatic.com/firebasejs/13.5.1/'):
@@ -51,6 +54,15 @@ def route(r):
         f = IMG + b.rsplit('/', 1)[1]
         if os.path.exists(f):
             return r.fulfill(status=200, content_type='image/png' if f.endswith('.png') else 'image/jpeg', body=open(f, 'rb').read())
+        return r.fulfill(status=404, body='')
+    # 料金と残りの量（docs/plan/）は、tests/test_plan.py で試す。この試験では、無料の上限を外すために、中身の無いファイルを返す
+    if b.startswith(APP + 'plan/') and b.endswith('.js'):
+        return r.fulfill(status=200, content_type='text/javascript', body='')
+    # 親戚とつながる機能（docs/connect/）は、tests/test_connect.py で試す。この試験では、ファイルをそのまま返す
+    if b.startswith(APP + 'connect/'):
+        f = os.path.join(os.path.dirname(os.path.abspath(HTML)), 'connect', b.rsplit('/', 1)[1])
+        if os.path.exists(f):
+            return r.fulfill(status=200, content_type='text/css' if f.endswith('.css') else 'text/javascript', body=open(f, encoding='utf-8').read())
         return r.fulfill(status=404, body='')
     if u.startswith('https://firebasestorage.googleapis.com/'):
         return r.fulfill(status=200, content_type='video/webm', body=b'')
