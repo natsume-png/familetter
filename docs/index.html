@@ -499,7 +499,7 @@ h3.sec{font-family:var(--disp);font-size:19px;margin:28px 0 6px;padding-top:16px
     <h2>この試しの版でできること</h2>
     <p>これは、Familetterの本番の置き場所で動く、最初の試しの版です。あなたが登録した内容は、日本（東京）の置き場所に保存されます。あなたが登録した内容は、あなたがログインした時だけ見られます。ほかの会員と、会員でない人は、見られません。Familetterを運営する会社の係の人は、故障を直す時などに、保存された内容を見ることができます。</p>
     <table class="can">
-      <tr><th>できる</th><td>メールのリンクと、携帯電話に届く番号で、入会とログインをする。自分と親戚を登録する（名前だけでも登録できる）。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。配偶者を何人でも登録する（2人目の配偶者、離婚した人、同性の配偶者など）。親がわからないところに「×」の印を付ける。家系図の人に、秘密の印を付ける。戸籍を見ながら、家系図にまとめて入れる。戸籍の写真を、グーグルのAIに読ませて、表に書き写す（18歳以上の人だけ）。日誌を、写真つきで残す（スマホのカメラで撮った写真も付けられる）。画面に出る質問に答える姿を、動画で残す（無音と「えー」「あのー」は、自動で取る）。今から読めるメッセージと、あと何年後かに公開するメッセージを残す。親戚の家系図をさがして、相手が認めると、家系図がつながる（申しこむには、マイナンバーカードでの本人確認が要る）。旧友を名前でさがして、つながる。見つけてくれた子孫や旧友へのメッセージを、写真や動画つきで残す。</td></tr>
+      <tr><th>できる</th><td>メールのリンクで、入会とログインをする（携帯電話の番号は使わない）。自分と親戚を登録する（名前だけでも登録できる）。自分にも、親戚の1人1人にも、写真を付ける。家系図を見る。自分から見た続柄（母、祖母、いとこ など）が自動で出る。配偶者を何人でも登録する（2人目の配偶者、離婚した人、同性の配偶者など）。親がわからないところに「×」の印を付ける。家系図の人に、秘密の印を付ける。戸籍を見ながら、家系図にまとめて入れる。戸籍の写真を、グーグルのAIに読ませて、表に書き写す（18歳以上の人だけ）。日誌を、写真つきで残す（スマホのカメラで撮った写真も付けられる）。画面に出る質問に答える姿を、動画で残す（無音と「えー」「あのー」は、自動で取る）。今から読めるメッセージと、あと何年後かに公開するメッセージを残す。親戚の家系図をさがして、相手が認めると、家系図がつながる（申しこむには、マイナンバーカードでの本人確認が要る）。旧友を名前でさがして、つながる。見つけてくれた子孫や旧友へのメッセージを、写真や動画つきで残す。</td></tr>
       <tr><th>まだできない</th><td>親戚どうしで、メッセージを送りあうこと。「子孫へのメッセージ」で、決まった人にあてて残したメッセージを、相手が読めるようにすること。自分のページを、グーグルの検索に出すこと。</td></tr>
     </table>
   </div>
@@ -2098,13 +2098,13 @@ function enter(user){
   view('app');window.scrollTo(0,0);
   resolveBackend({db,assets});
 }
-/* 別のタブで入会やログインをした時は、携帯電話の登録が済んでいるかを、保存先に聞き直してから、出す画面を決める */
+/* 別のタブで入会やログインをした時は、保存先に聞き直してから、ログインしたあとの画面を出す */
 let checking=false;
 async function recheck(){
   if(entered||step||checking||document.visibilityState!=='visible')return;
   const u=auth.currentUser;if(!u)return;
   checking=true;
-  try{await u.reload();if(!entered&&!step&&auth.currentUser===u&&multiFactor(u).enrolledFactors.length)enter(u);}catch(e){}
+  try{await u.reload();if(!entered&&!step&&auth.currentUser===u)enter(u);}catch(e){}
   checking=false;
 }
 document.addEventListener('visibilitychange',recheck);window.addEventListener('focus',recheck);
@@ -2112,12 +2112,8 @@ onAuthStateChanged(auth,async user=>{
   const first=!ready;ready=true;
   if(step)return;
   if(user){
-    if(multiFactor(user).enrolledFactors.length){enter(user);return;}
-    view('gate');
-    try{await user.reload();}catch(e){}
-    if(entered||step||auth.currentUser!==user)return;
-    if(multiFactor(user).enrolledFactors.length)enter(user);else show('phone');
-    return;}
+    /* ログインは、メールのリンクだけで済ませる。携帯電話の番号の登録は求めない（2026-12-22 夏目はんの決まり） */
+    enter(user);return;}
   try{localStorage.removeItem('fl-in');}catch(e){}
   if(entered){location.replace(here());return;}
   if(isSignInWithEmailLink(auth,location.href)){view('gate');let m=null;try{m=localStorage.getItem('gs-mail');}catch(e){}

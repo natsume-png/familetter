@@ -98,8 +98,7 @@ with sync_playwright() as p:
     pg.goto(APP + '#login'); wait(400)
     pg.fill('#g-email', 'taro@example.com'); pg.click('#g-send'); wait()
     pg.goto(APP + '?apiKey=k&oobCode=c1&mode=signIn&lang=ja'); wait(500)
-    pg.fill('#g-tel', '090-1234-5678'); pg.click('#g-tel-send'); wait()
-    pg.fill('#g-otp', '123456'); pg.click('#g-code-ok'); wait(600)
+    # 携帯電話の番号は聞かない（メールのリンクだけでログインする）
     ok('B0 入会できた', pg.evaluate("()=>document.documentElement.getAttribute('data-view')") == 'app')
     bar = lambda: pg.inner_text('#plan-bar')
     ok('B1 上に「無料で入れられる量」が出る（写真1枚、メッセージ1通）', '無料で入れられる量' in bar() and '1枚' in bar().replace('\n', '') and '1通' in bar().replace('\n', ''), bar())
@@ -163,8 +162,7 @@ with sync_playwright() as p:
     pg.goto(APP + '#login'); wait(400)
     pg.fill('#g-email', 'hana@example.com'); pg.click('#g-send'); wait()
     pg.goto(APP + '?apiKey=k&oobCode=c3&mode=signIn&lang=ja'); wait(500)
-    pg.fill('#g-tel', '090-2222-3333'); pg.click('#g-tel-send'); wait()
-    pg.fill('#g-otp', '123456'); pg.click('#g-code-ok'); wait(600)
+    # 携帯電話の番号は聞かない（メールのリンクだけでログインする）
     pg.get_by_role('button', name='自分を登録する', exact=True).click(); wait(150)
     pg.fill('#f-name', '佐藤 花'); pg.fill('#f-by', '1990'); pg.check('#f-sex-f'); pg.locator('#modal .sheet .btn.main').click(); wait(500)
     pg.locator('.tabs button', has_text='子孫へのメッセージ').click(); wait(200)
@@ -225,8 +223,7 @@ with sync_playwright() as p:
     mp.goto(APP + '#login'); mp.wait_for_timeout(400)
     mp.fill('#g-email', 'ken@example.com'); mp.click('#g-send'); mp.wait_for_timeout(250)
     mp.goto(APP + '?apiKey=k&oobCode=c4&mode=signIn&lang=ja'); mp.wait_for_timeout(500)
-    mp.fill('#g-tel', '090-4444-5555'); mp.click('#g-tel-send'); mp.wait_for_timeout(250)
-    mp.fill('#g-otp', '123456'); mp.click('#g-code-ok'); mp.wait_for_timeout(700)
+    # 携帯電話の番号は聞かない（メールのリンクだけでログインする）
     ok('H1 スマホの幅でも、上に無料で入れられる量が出る', mp.is_visible('#plan-bar') and '無料で入れられる量' in mp.inner_text('#plan-bar'), '')
     mp.screenshot(path=OUT + 'plan_bar_phone.png')
     mp.click('#plan-open'); mp.wait_for_timeout(300)

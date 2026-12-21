@@ -116,21 +116,11 @@ with sync_playwright() as p:
 
     # B. メールのリンクを押す（同じブラウザ）
     pg.goto(APP + '?apiKey=k&oobCode=c1&mode=signIn&lang=ja'); wait(500)
-    ok('B1 初めての人は、携帯電話の番号の画面', shown() == 'phone', shown() + ' / ' + gerr())
-    ok('B1b メールのリンクから来た時は、トップページを出さない', 'landing' not in views_of(pg) and view_of(pg) == 'gate', views_of(pg))
+    ok('B1 携帯電話の番号を聞かずに、ログインしたあとの画面に入る', view_of(pg) == 'app' and not seen(pg, '#g-tel') and not seen(pg, '#g-otp'), shown() + ' / ' + gerr())
+    ok('B1b メールのリンクから来た時は、トップページを出さない', 'landing' not in views_of(pg), views_of(pg))
     ok('B2 アドレスから、リンクの文字が消える', pg.url == APP, pg.url)
+    ok('B3 携帯電話の番号は、登録しない', pg.evaluate("()=>JSON.parse(localStorage.getItem('__fake_auth')).users['taro@example.com'].factors.length") == 0)
 
-    # C. 携帯電話の番号
-    pg.fill('#g-tel', '0312345678'); pg.click('#g-tel-send'); wait()
-    ok('C1 固定電話の番号で言葉が出る', '携帯電話の番号の形' in gerr() and shown() == 'phone', gerr())
-    pg.fill('#g-tel', '090-1234-5678'); pg.click('#g-tel-send'); wait()
-    ok('C2 番号を打つ画面へ進む', shown() == 'code' and '090-1234-5678' in pg.inner_text('#g-code-text'), shown() + ' / ' + gerr())
-    ok('C3 送り先が +81 の形', pg.evaluate("()=>window.__sms") == ['+819012345678'], pg.evaluate("()=>window.__sms"))
-
-    # D. 6けたの番号
-    pg.fill('#g-otp', '000000'); pg.click('#g-code-ok'); wait()
-    ok('D1 違う番号で言葉が出る', '番号が違います' in gerr() and shown() == 'code', gerr())
-    pg.fill('#g-otp', '123456'); pg.click('#g-code-ok'); wait(500)
     ok('D2 入会できて、ログインの画面が消える', gate_hidden() and view_of(pg) == 'app' and not seen(pg, '#landing') and seen(pg, 'body>header.top'), shown() + ' / ' + gerr())
     ok('D3 上にメールアドレスと「ログアウトする」が出る', pg.inner_text('#me-mail') == 'taro@example.com' and pg.is_visible('#logout'))
     ok('D4 注意の帯が出ていない', banner() == '', banner())
@@ -182,7 +172,8 @@ with sync_playwright() as p:
     ok('I1 ログアウトすると、トップページにもどる', top_page(pg) and set(views_of(pg)) == {'landing'}, [view_of(pg), views_of(pg)])
     ok('I2 ログアウトしたあとは、家系図が見えない', pg.locator('#tree .pcard').count() == 0, pg.locator('#tree .pcard').count())
 
-    # J. 2回目のログイン（携帯電話の番号で確かめる）
+    # J. 前に携帯電話の番号を登録した人（夏目はんの前のアカウントと同じ形）は、2回目のログインで、番号を打つ画面になる
+    pg.evaluate("()=>{const a=JSON.parse(localStorage.getItem('__fake_auth'));a.users['taro@example.com'].factors=[{factorId:'phone',displayName:'携帯電話',phoneNumber:'+819012345678'}];localStorage.setItem('__fake_auth',JSON.stringify(a));}")
     to_mail(pg)
     pg.fill('#g-email', 'taro@example.com'); pg.click('#g-send'); wait()
     pg.goto(APP + '?apiKey=k&oobCode=c2&mode=signIn&lang=ja'); wait(500)
@@ -225,13 +216,7 @@ with sync_playwright() as p:
     to_mail(pg)
     pg.fill('#g-email', 'jiro@example.com'); pg.click('#g-send'); wait()
     pg.goto(APP + '?apiKey=k&oobCode=c5&mode=signIn&lang=ja'); wait(500)
-    ok('M1 別の人は、携帯電話の番号の画面から始まる', shown() == 'phone', shown() + ' / ' + gerr())
-    pg.click('#g-phone-back'); wait(400)
-    ok('M2 「メールアドレスを打つ所からやり直す」で、メールアドレスの画面にもどる', shown() == 'mail' and mail_page(pg), [shown(), view_of(pg)])
-    pg.fill('#g-email', 'jiro@example.com'); pg.click('#g-send'); wait()
-    pg.goto(APP + '?apiKey=k&oobCode=c6&mode=signIn&lang=ja'); wait(500)
-    pg.fill('#g-tel', '08011112222'); pg.click('#g-tel-send'); wait()
-    pg.fill('#g-otp', '123456'); pg.click('#g-code-ok'); wait(600)
+    ok('M1 別の人も、携帯電話の番号を聞かずに、ログインしたあとの画面に入る', gate_hidden() and view_of(pg) == 'app', shown() + ' / ' + gerr())
     ok('M3 別の人の家系図は、空から始まる', gate_hidden() and pg.locator('#tree .pcard').count() == 0, pg.locator('#tree .pcard').count())
     ok('M4 注意の帯が出ていない', banner() == '', banner())
 
@@ -335,13 +320,7 @@ with sync_playwright() as p:
     pb.fill('#g-email', 'saburo@example.com'); pb.click('#g-send'); pb.wait_for_timeout(300)
     ok('R1 タブBは「メールを送りました」の画面', shown_b() == 'sent', shown_b())
     pg.goto(APP + '?apiKey=k&oobCode=c7&mode=signIn&lang=ja'); wait(600)
-    ok('R2 メールのリンクを開いたタブAは、携帯電話の番号の画面', shown() == 'phone', shown() + ' / ' + gerr())
-    pb.wait_for_timeout(300)
-    ok('R3 タブBも、携帯電話の番号の画面になる', shown_b() == 'phone', shown_b())
-    pg.fill('#g-tel', '07033334444'); pg.click('#g-tel-send'); wait()
-    pg.fill('#g-otp', '123456'); pg.click('#g-code-ok'); wait(600)
-    ok('R4 タブAで入会できる', gate_hidden(), shown() + ' / ' + gerr())
-    ok('R5 タブBは、まだ携帯電話の番号の画面のまま', shown_b() == 'phone' and not gate_b(), shown_b())
+    ok('R2 メールのリンクを開いたタブAで、入会できる', gate_hidden() and view_of(pg) == 'app', shown() + ' / ' + gerr())
     pb.bring_to_front(); pb.evaluate("()=>window.dispatchEvent(new Event('focus'))"); pb.wait_for_timeout(500)
     ok('R6 タブBにもどると、タブBもアプリの画面へ進む', gate_b() and pb.inner_text('#me-mail') == 'saburo@example.com', shown_b())
     pg.bring_to_front(); pg.click('#logout'); wait(600); pb.wait_for_timeout(500)
@@ -349,9 +328,8 @@ with sync_playwright() as p:
     to_mail(pb)
     pb.fill('#g-email', 'saburo@example.com'); pb.click('#g-send'); pb.wait_for_timeout(300)
     pg.goto(APP + '?apiKey=k&oobCode=c8&mode=signIn&lang=ja'); wait(600)
-    ok('R8 2回目のログイン。タブAは、番号を打つ画面', shown() == 'code', shown() + ' / ' + gerr())
-    pg.fill('#g-otp', '123456'); pg.click('#g-code-ok'); wait(700); pb.wait_for_timeout(500)
-    ok('R9 タブAでログインすると、タブBは、携帯電話の登録の画面を出さずに、アプリの画面へ進む', gate_hidden() and gate_b(), shown() + ' / ' + shown_b())
+    pb.wait_for_timeout(500)
+    ok('R9 2回目のログインも、番号を聞かずに進み、タブBもアプリの画面へ進む', gate_hidden() and gate_b(), shown() + ' / ' + shown_b())
     pb.close()
 
     # S. トップページを、スマホの幅で開く
@@ -378,9 +356,7 @@ with sync_playwright() as p:
     # U. 配偶者を何人でも、父を2人、「×」の印、秘密の印、2つの形のメッセージ、戸籍からまとめて入れる（新しい会員で試す）
     to_mail(pg)
     pg.fill('#g-email', 'goro@example.com'); pg.click('#g-send'); wait()
-    pg.goto(APP + '?apiKey=k&oobCode=c9&mode=signIn&lang=ja'); wait(500)
-    pg.fill('#g-tel', '09055556666'); pg.click('#g-tel-send'); wait()
-    pg.fill('#g-otp', '123456'); pg.click('#g-code-ok'); wait(600)
+    pg.goto(APP + '?apiKey=k&oobCode=c9&mode=signIn&lang=ja'); wait(600)
     U = pg.evaluate("()=>JSON.parse(localStorage.getItem('__fake_auth')).users['goro@example.com'].uid")
     ok('U0 新しい会員でログインできて、家系図は空', gate_hidden() and pg.locator('#tree .pcard').count() == 0, [U, shown()])
     recs = lambda: {k.rsplit('/', 1)[1]: v for k, v in fs().items() if k.startswith('users/' + U + '/people/')}
@@ -657,8 +633,7 @@ with sync_playwright() as p:
     p2.goto(APP + '#login'); p2.wait_for_timeout(400)
     p2.fill('#g-email', 'yuki@example.com'); p2.click('#g-send'); p2.wait_for_timeout(250)
     p2.goto(APP + '?apiKey=k&oobCode=c9&mode=signIn&lang=ja'); p2.wait_for_timeout(500)
-    p2.fill('#g-tel', '090-2222-3333'); p2.click('#g-tel-send'); p2.wait_for_timeout(250)
-    p2.fill('#g-otp', '123456'); p2.click('#g-code-ok'); p2.wait_for_timeout(800)
+    p2.wait_for_timeout(400)
     ok('Y1 メールのリンクでログインすると、ログインが済んだあと、トップページ（slide/）へ移る', p2.url.split('#')[0] == APP + 'slide/', p2.url)
     p2.goto(APP); p2.wait_for_timeout(600)
     ok('Y2 ログインしている人が、アドレスに何も付けずに開き直した時も、トップページ（slide/）へ移る', p2.url.split('#')[0] == APP + 'slide/', p2.url)

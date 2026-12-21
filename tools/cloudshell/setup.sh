@@ -1,6 +1,6 @@
 #!/bin/bash
 # Google Cloud Shell で、Familetter の Firebase の設定をまとめてやる。
-# 使い方：bash tools/cloudshell/setup.sh [段階]  段階：apis rules functions key admin（省くと、この5つを全部）。enforce と status は、名前を書いた時だけ動く
+# 使い方：bash tools/cloudshell/setup.sh [段階]  段階：apis rules functions key admin（省くと、この5つを全部）。enforce、status、nophone は、名前を書いた時だけ動く
 P=gosenzosama-sns
 APP=1:437212787290:web:593e1d6fb188440079de63
 cd "$(dirname "$0")/../.."
@@ -63,6 +63,11 @@ fi
 
 if step admin; then
   node tools/cloudshell/set_admin.mjs 2>&1 | tee -a $LOG
+fi
+# 鍵で許可したアカウントから、携帯電話の番号（2段階目の確認）を外す。メールのリンクだけでログインできるようにする
+if [ "$ONLY" = nophone ]; then
+  (cd functions && [ -d node_modules ] || npm ci --silent >>$LOG 2>&1)
+  node tools/cloudshell/drop_phone.mjs 2>&1 | tee -a $LOG
 fi
 # AI の呼び出しを、App Check を通ったページからだけに限る（ほかの場所から AI を使われて、料金がかかるのを防ぐ）。
 AC="https://firebaseappcheck.googleapis.com/v1/projects/$P/services/firebaseml.googleapis.com"
