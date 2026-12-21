@@ -105,8 +105,7 @@ try:
     from urllib.parse import urlparse, parse_qs
     q = parse_qs(urlparse(link).query)
     pg.goto(q['continueUrl'][0] + '?mode=signIn&oobCode=' + q['oobCode'][0] + '&apiKey=fake&lang=ja'); W(2500)
-    pg.fill('#g-tel', '09012345678'); pg.click('#g-tel-send'); W(2000)
-    pg.fill('#g-otp', sms_code('+819012345678')); pg.click('#g-code-ok'); W(3500)
+    # 携帯電話の番号は聞かない（メールのリンクだけでログインする）
     ok('ログイン：済んだら、本人確認の画面に戻る', '/honnin/' in pg.url and vis('#s-name'), pg.url)
     ok('本人確認：年表で入れた本名が、姓と名の欄に入っている', pg.input_value('#sei') == '山田' and pg.input_value('#mei') == '太郎', pg.input_value('#sei') + '/' + pg.input_value('#mei'))
     shot(pg, '本人確認_1本名')

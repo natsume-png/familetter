@@ -90,8 +90,7 @@ with sync_playwright() as p:
     pg.locator('#landing a', has_text='ログイン').click(); wait(250)
     pg.fill('#g-email', 'video@example.com'); pg.click('#g-send'); wait()
     pg.goto(APP + '?apiKey=k&oobCode=v1&mode=signIn&lang=ja'); wait(500)
-    pg.fill('#g-tel', '09011112222'); pg.click('#g-tel-send'); wait()
-    pg.fill('#g-otp', '123456'); pg.click('#g-code-ok'); wait(600)
+    # 携帯電話の番号は聞かない（メールのリンクだけでログインする）
     U = pg.evaluate("()=>JSON.parse(localStorage.getItem('__fake_auth')).users['video@example.com'].uid")
     pg.get_by_role('button', name='自分を登録する', exact=True).click(); wait(150)
     pg.fill('#f-name', '森田 一郎'); pg.fill('#f-by', '1948'); pg.check('#f-sex-m')

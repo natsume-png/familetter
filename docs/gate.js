@@ -10,7 +10,8 @@
   if (H === 'localhost' || H === '127.0.0.1') return;
   var ALLOW = [
     '487284ea7ae32293bff0d9e6e6437e0a49c70d14d9f3b69123839cf5c42ebaad',
-    '84ae313a05528fd9873f54f0d9f78424d488ca4b753c73ec3a4aab7123fb9904'
+    '84ae313a05528fd9873f54f0d9f78424d488ca4b753c73ec3a4aab7123fb9904',
+    '99d29e0d5f2cf798179b3fea70e7230b73089b1ee491f0dadf6da60a524764ab'
   ];
   var KEY = 'firebase:authUser:AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo:[DEFAULT]';
   var me = document.currentScript && document.currentScript.src;
