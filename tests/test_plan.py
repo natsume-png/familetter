@@ -49,6 +49,8 @@ with sync_playwright() as p:
     except Exception: b = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
     ctx = b.new_context(viewport={'width': 1280, 'height': 900})
     ctx.route('**/*', route)
+    # メールのリンクでログインした直後にトップページ（slide/）へ移る動きは、tests/test_login_and_save.py で試す。この試験では移らないようにする
+    ctx.add_init_script("window.FL_AFTER_LOGIN=''")
     pg = ctx.new_page()
     logs = []
     pg.on('pageerror', lambda e: logs.append('PAGEERR ' + str(e)))
@@ -217,6 +219,8 @@ with sync_playwright() as p:
     # H. スマホの幅
     m = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     m.route('**/*', route)
+    # メールのリンクでログインした直後にトップページ（slide/）へ移る動きは、tests/test_login_and_save.py で試す。この試験では移らないようにする
+    m.add_init_script("window.FL_AFTER_LOGIN=''")
     mp = m.new_page()
     mp.goto(APP + '#login'); mp.wait_for_timeout(400)
     mp.fill('#g-email', 'ken@example.com'); mp.click('#g-send'); mp.wait_for_timeout(250)
@@ -237,6 +241,8 @@ with sync_playwright() as p:
     for name, vp in (('pc', {'width': 1280, 'height': 900}), ('phone', {'width': 390, 'height': 844})):
         c = b.new_context(viewport=vp, device_scale_factor=2 if name == 'phone' else 1, is_mobile=name == 'phone')
         c.route('**/*', route)
+        # メールのリンクでログインした直後にトップページ（slide/）へ移る動きは、tests/test_login_and_save.py で試す。この試験では移らないようにする
+        c.add_init_script("window.FL_AFTER_LOGIN=''")
         q = c.new_page(); errs = []
         q.on('pageerror', lambda e: errs.append(str(e)))
         q.goto(APP + 'plan/'); q.wait_for_timeout(600)

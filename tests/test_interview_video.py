@@ -75,6 +75,8 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1280, 'height': 900})
     ctx.grant_permissions(['camera', 'microphone'], origin=ORIGIN)
     ctx.route('**/*', route)
+    # メールのリンクでログインした直後にトップページ（slide/）へ移る動きは、tests/test_login_and_save.py で試す。この試験では移らないようにする
+    ctx.add_init_script("window.FL_AFTER_LOGIN=''")
     pg = ctx.new_page()
     logs = []
     pg.on('pageerror', lambda e: logs.append('PAGEERR ' + str(e)))

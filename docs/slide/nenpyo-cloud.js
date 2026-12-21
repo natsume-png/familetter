@@ -118,8 +118,18 @@ N.onSave(() => {
   timer = setTimeout(push, 800);
 });
 
+// 上の「ログイン」のボタン。ログインしている人には、「家系図を開く」にして、ログインしたあとの画面（../#app）へ行けるようにする
+function headBtn(signedIn) {
+  const a = document.querySelector('.head-btns .btn-line');
+  if (!a) return;
+  if (!a.dataset.href) a.dataset.href = a.getAttribute('href');
+  a.textContent = signedIn ? '家系図を開く' : 'ログイン';
+  a.setAttribute('href', signedIn ? '../#app' : a.dataset.href);
+}
+
 onAuthStateChanged(auth, async u => {
   user = u && u.emailVerified ? u : null;
+  headBtn(!!user);
   if (!user) { verified = false; noteOut(); N.setMates({}); return; }
   try {
     verified = (await getDoc(doc(db, 'verified/' + user.uid))).exists();
