@@ -1,6 +1,6 @@
 #!/bin/bash
 # Google Cloud Shell で、Familetter の Firebase の設定をまとめてやる。
-# 使い方：bash tools/cloudshell/setup.sh [段階]  段階：apis rules functions key admin（省くと全部）
+# 使い方：bash tools/cloudshell/setup.sh [段階]  段階：apis rules functions key admin（省くと、この5つを全部）。enforce と status は、名前を書いた時だけ動く
 P=gosenzosama-sns
 APP=1:437212787290:web:593e1d6fb188440079de63
 cd "$(dirname "$0")/../.."
@@ -63,5 +63,17 @@ fi
 
 if step admin; then
   node tools/cloudshell/set_admin.mjs 2>&1 | tee -a $LOG
+fi
+# AI の呼び出しを、App Check を通ったページからだけに限る（ほかの場所から AI を使われて、料金がかかるのを防ぐ）。
+AC="https://firebaseappcheck.googleapis.com/v1/projects/$P/services/firebaseml.googleapis.com"
+if [ "$ONLY" = enforce ]; then
+  T=$(gcloud auth print-access-token)
+  curl -s -X PATCH -H "Authorization: Bearer $T" -H "x-goog-user-project: $P" -H 'Content-Type: application/json' \
+    "$AC?updateMask=enforcementMode" -d '{"enforcementMode":"ENFORCED"}' | tee -a $LOG | grep -q ENFORCED && ok enforce || ng enforce
+fi
+if [ "$ONLY" = status ]; then
+  T=$(gcloud auth print-access-token)
+  curl -s -H "Authorization: Bearer $T" -H "x-goog-user-project: $P" "$AC" | grep enforcementMode
+  gcloud functions list --format='value(name.basename(),state)' 2>/dev/null
 fi
 echo "---- done ----"
