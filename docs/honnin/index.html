@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 公開前の鍵（夏目はんのアカウントでログインした時だけ見せる）。公開する時は、この1行を消す -->
+<script src="../gate.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本人確認 | Familetter（ファミレター）</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&family=Zen+Maru+Gothic:wght@400;500;700&family=Klee+One:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="honnin.css">
+</head>
+<body>
+<header class="bar">
+  <a class="home" href="../"><img src="../img/logo.png" alt="Familetter（家系図の画面へ）" width="626" height="115" style="width:auto;height:26px"></a>
+  <span class="where">本人確認</span>
+  <span class="right"><a href="../page/">自分のページ</a></span>
+</header>
+
+<main>
+  <div id="due" class="notice warn" hidden><span class="ic">⏳</span><div class="body"></div></div>
+
+  <ol class="steps" id="steps" aria-label="本人確認の進み具合">
+    <li data-s="name">本名</li>
+    <li data-s="card">マイナンバーカード</li>
+    <li data-s="done">完了</li>
+  </ol>
+
+  <div class="split">
+    <!-- 左（スマホの幅では上）：子孫が見つける時の名札 -->
+    <div>
+      <div class="plate" aria-hidden="true">
+        <div class="ancestors">
+          <figure><img src="../img/sepia_man.jpg" alt=""><figcaption>祖父</figcaption></figure>
+          <figure><img src="../img/sepia_woman.jpg" alt=""><figcaption>祖母</figcaption></figure>
+          <span class="arrow">→</span>
+          <figure class="me"><img src="../img/you.jpg" alt=""><figcaption>あなた</figcaption></figure>
+        </div>
+        <div class="tag">
+          <small>子孫や同級生が見つける名前</small>
+          <div class="nm" id="plate-name">あなたの本名<span class="yr">（生まれた年）</span></div>
+          <div class="mdn" id="plate-maiden" hidden></div>
+          <div class="seal" id="seal">本人</div>
+        </div>
+        <p class="cap" id="plate-cap">マイナンバーカードで本人確認をすると、名札に「本人」の印が付きます。</p>
+      </div>
+    </div>
+
+    <!-- 右（スマホの幅では下）：今の手順 -->
+    <div class="panel">
+      <p id="loading" class="sub">読み込み中…</p>
+
+      <!-- ログインしていない時 -->
+      <section id="s-login" hidden>
+        <h1>本人確認をするには、ログインが必要です</h1>
+        <p class="lead">ログインが済むと、この画面に戻ります。</p>
+        <div class="actions"><a class="btn primary" id="login-link" href="../#login">ログインする</a></div>
+      </section>
+
+      <!-- 1. 本名 -->
+      <section id="s-name" hidden>
+        <h1>子孫や同級生に、見つけてもらいましょう</h1>
+        <p class="lead">あなたの子孫に検索してもらう時に必要なので、本名を教えてください。</p>
+        <form id="f-name" novalidate>
+          <div class="row2">
+            <div class="field">
+              <label for="sei">姓</label>
+              <input type="text" id="sei" autocomplete="family-name" placeholder="例：夏目" maxlength="20">
+              <p class="err" id="sei-err" hidden></p>
+            </div>
+            <div class="field">
+              <label for="mei">名</label>
+              <input type="text" id="mei" autocomplete="given-name" placeholder="例：幸明" maxlength="20">
+              <p class="err" id="mei-err" hidden></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="maiden">旧姓<span class="opt">（結婚などで姓が変わった方）</span></label>
+            <input type="text" id="maiden" placeholder="例：佐藤" maxlength="20">
+            <p class="hint">同級生は、旧姓であなたを探すことがあります。</p>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn primary">次へ</button>
+            <a class="linkbtn" id="later1" href="../">あとでする</a>
+          </div>
+        </form>
+      </section>
+
+      <!-- 2. お詫びとマイナンバーカード -->
+      <section id="s-card" hidden>
+        <h1>マイナンバーカードで、本人確認をお願いします</h1>
+        <div class="apology">
+          <p><b>お手数をおかけします。</b></p>
+          <p>当サイトはなりすましを確実に防ぐため、マイナンバーカードの承認を必須にしています。</p>
+          <p>マイナンバーカードの情報は当サイトには保管されませんが、本名と、生年月日を確認します。</p>
+        </div>
+        <h2>用意するもの</h2>
+        <ul class="need">
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="11" width="40" height="26" rx="4" fill="#fff" stroke="#126e6c" stroke-width="2.5"/><rect x="9" y="17" width="11" height="14" rx="2" fill="#bcd9d6"/><path d="M24 19h14M24 24h14M24 29h9" stroke="#126e6c" stroke-width="2.5" stroke-linecap="round"/></svg>マイナンバーカード</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="4" width="20" height="40" rx="4" fill="#fff" stroke="#126e6c" stroke-width="2.5"/><circle cx="24" cy="38" r="2" fill="#126e6c"/><rect x="18" y="11" width="12" height="16" rx="2" fill="#bcd9d6"/></svg>スマホと<br>デジタル認証アプリ</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="14" width="36" height="20" rx="4" fill="#fff" stroke="#126e6c" stroke-width="2.5"/><g fill="#126e6c"><circle cx="15" cy="24" r="2.6"/><circle cx="21" cy="24" r="2.6"/><circle cx="27" cy="24" r="2.6"/><circle cx="33" cy="24" r="2.6"/></g></svg>暗証番号<br>（数字4桁）</li>
+        </ul>
+        <div class="privacy">
+          <div class="show"><b>ほかの人に見せる</b><span id="show-name">本名と、生まれた年</span></div>
+          <div class="hide"><b>ほかの人に見せない</b>住所、誕生日の月日、マイナンバー</div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="go">マイナンバーカードで本人確認をする</button>
+          <button type="button" class="linkbtn" id="back-name">本名を直す</button>
+        </div>
+        <p class="hint">デジタル認証アプリは、デジタル庁が作った無料のアプリです。パソコンで開いている時は、画面に出る QR コード（四角い模様のコード）をスマホのカメラで読み取ります。</p>
+      </section>
+
+      <!-- 待っている間 -->
+      <section id="s-wait" hidden>
+        <div class="spinner" role="status" aria-label="手続き中"></div>
+        <h1 style="text-align:center">デジタル認証アプリを開いています</h1>
+        <p class="lead" style="text-align:center">画面が切りかわるまで、お待ちください。</p>
+        <div class="actions"><button type="button" class="btn ghost" id="stop">やめる</button></div>
+      </section>
+
+      <!-- 試験用（グーグルの試験用の Firebase で動かしている時だけ出る） -->
+      <section id="s-test" hidden>
+        <h1>試験用：本人確認が済んだことにする</h1>
+        <p class="lead">この画面は、試験の時だけ出ます。本物のサイトでは、ここでデジタル認証アプリが開きます。</p>
+        <div class="field"><label for="t-name">マイナンバーカードの名前</label><input type="text" id="t-name"></div>
+        <div class="field"><label for="t-birth">生年月日</label><input type="date" id="t-birth" value="1972-03-04"></div>
+        <div class="field"><label for="t-sex">性別</label><select id="t-sex"><option value="1">男</option><option value="2">女</option></select></div>
+        <div class="actions"><button type="button" class="btn primary" id="t-go">本人確認が済んだことにする</button></div>
+      </section>
+
+      <!-- 3. 完了 -->
+      <section id="s-done" hidden>
+        <div class="notice ok"><span class="ic">✓</span><div class="body"><b>本人確認が済みました。</b></div></div>
+        <h1 id="done-title"></h1>
+        <p class="lead" id="done-lead"></p>
+        <p class="notice warn" id="done-diff" hidden></p>
+        <label class="switch" for="listed">
+          <input type="checkbox" id="listed">
+          <span class="t"><b>子孫と同級生の検索に出す</b><span id="listed-sub"></span></span>
+        </label>
+        <div class="actions" style="margin-top:18px">
+          <a class="btn primary" href="../page/">自分のページを見る</a>
+          <a class="btn ghost" id="back-link" hidden href="../">年表にもどる</a>
+        </div>
+      </section>
+
+      <!-- うまくいかなかった時 -->
+      <section id="s-error" hidden>
+        <div class="notice bad"><span class="ic">!</span><div class="body"><b id="err-title">本人確認が済みませんでした</b><p id="err-body"></p></div></div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="retry">もう一度やる</button>
+          <a class="linkbtn" href="../">トップページにもどる</a>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="honnin.js"></script>
+</body>
+</html>

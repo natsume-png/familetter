@@ -1,0 +1,57 @@
+/* 親戚の家系図とつながる機能（connect.js）の見た目 */
+.kin{max-width:46em}
+.kin-hero{position:relative;height:270px;margin:0 0 4px;border-radius:14px;background:linear-gradient(100deg,var(--ai-soft) 0%,var(--ai-soft) 48%,#fbe6df 52%,#fbe6df 100%)}
+.kin-lines{position:absolute;left:0;right:0;top:0;width:100%;height:270px;overflow:visible}
+.kin-lines path{fill:none;stroke:var(--ai);stroke-width:4;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.kin-lines path.grow{stroke:#e07a5f;stroke-dasharray:8 7}
+.kh{position:absolute;width:80px;height:80px;border-radius:50%;transform:translate(-50%,0)}
+.kh img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:4px solid var(--card);box-shadow:0 3px 12px rgba(0,0,0,.2);display:block}
+.kh span{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;font-size:14px;font-weight:700;white-space:nowrap;color:var(--ink);background:var(--card);border-radius:999px;padding:1px 10px}
+.kh-g1{left:42%;top:20px}.kh-g2{left:58%;top:20px}
+.kh-g1 img,.kh-g2 img{filter:sepia(.5)}
+.kh-me{left:25%;top:150px;width:92px;height:92px}
+.kh-me img{border-color:var(--ai)}
+.kh-cz{left:75%;top:150px;width:92px;height:92px}
+.kh-cz img{border-color:#e07a5f}
+.kh-cz span{color:#a4442c}
+@media (prefers-reduced-motion:no-preference){
+  .kh-cz.grow{animation:kin-in 1.2s ease-out .2s both}
+  .kin-lines path.grow{animation:kin-draw 1.2s ease-out .2s both}
+}
+@keyframes kin-in{from{opacity:0;transform:translate(10%,-18px) scale(.6)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes kin-draw{from{opacity:0}to{opacity:1}}
+.nw{white-space:nowrap}
+.kin-h{font-family:var(--disp);font-size:26px;line-height:1.45;text-align:center;margin:22px 0 14px;text-wrap:balance}
+.kin-find{text-align:center;margin:8px 0 18px}
+.kin-big{font-size:18px;padding:14px 28px;border-radius:999px;min-width:min(100%,320px)}
+.kin-st{margin:0 0 12px;padding:10px 14px;border-left:5px solid #2f8f4e;background:var(--card);border-radius:6px;font-size:15px}
+.kin-split{justify-content:flex-start}
+.kin-split .kin-far{margin-left:auto}
+.notice.kin-in{border-left-color:#e07a5f}
+.notice.kin-hit{border-left-color:#e07a5f}
+.notice.kin-wait{border-left-color:var(--line)}
+.kin-names{list-style:none;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px}
+.kin-names li{background:var(--ai-soft);color:var(--ink);border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px}
+.kin-peer{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0}
+.kin-peer .btns{margin-top:0;flex:1 1 260px}
+.kp-tx{min-width:0;flex:1 1 200px}
+.kp-tx b{font-size:16px}
+.kp-tx p{margin:2px 0 0}
+.kp-kind{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;padding:1px 8px;border-radius:3px;background:var(--ai-soft);color:var(--ai);vertical-align:2px}
+.kp-kind.fam{background:#fbe6df;color:#a4442c}
+.kin-row{display:grid;grid-template-columns:minmax(0,1fr) 11em;gap:12px}
+@media (max-width:520px){.kin-row{grid-template-columns:minmax(0,1fr)}.kin-h{font-size:21px}}
+#kin-undo,#fnd-undo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#kin-undo[hidden],#fnd-undo[hidden]{display:none}
+/* 見つけてくれた人へのメッセージ */
+.fnd{background:var(--card);border:1px solid var(--line);border-top:5px solid #e07a5f;border-radius:8px;padding:16px 18px;margin:0 0 24px}
+.fnd h2{font-family:var(--disp);font-size:21px;margin:0 0 4px}
+.fnd-h3{font-size:15px;margin:18px 0 4px}
+.fnd-vtag{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;font-weight:700;padding:1px 6px;border-radius:3px}
+.jth video{display:block;width:100%;height:100%;object-fit:cover}
+.fnd-grid video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:6px}
+.fnd-grid a{display:block;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--ai-soft)}
+.fnd-grid a img{display:block;width:100%;height:100%;object-fit:cover}
+.fnd-grid.one a{aspect-ratio:auto;max-height:420px}
+.fnd-grid.one{grid-template-columns:minmax(0,1fr)}
+.fnd-in{border-left-color:#e07a5f}

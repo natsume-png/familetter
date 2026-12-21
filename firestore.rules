@@ -1,11 +1,242 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isMe(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    // 本人確認が済んだ印。verified/{uid} の文書は、サーバー（Cloud Functions）だけが書く。
+    function verifiedUser(uid) {
+      return exists(/databases/$(database)/documents/verified/$(uid));
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('admin', false) == true;
+    }
+    function pageOf(uid) {
+      return get(/databases/$(database)/documents/pages/$(uid));
+    }
+    function pageExists(uid) {
+      return exists(/databases/$(database)/documents/pages/$(uid));
+    }
+    // ほかの人に見せてよいページか。本人確認が済んでいて、本人が「検索に出す」にしていて、申し立てで止めていないページだけ。
+    function pageOpen(uid) {
+      return pageExists(uid)
+        && verifiedUser(uid)
+        && pageOf(uid).data.listed == true
+        && pageOf(uid).data.get('hidden', false) != true;
+    }
+    function pageClosed(uid) {
+      return pageExists(uid) && pageOf(uid).data.get('status', 'alive') == 'deceased';
+    }
+    // 自分が本人確認を済ませたか。
+    function isVerified() {
+      return signedIn() && verifiedUser(request.auth.uid);
+    }
+    function verified(u) { return verifiedUser(u); }
+    function peerKind(owner) {
+      return exists(/databases/$(database)/documents/shared/$(owner)/peers/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/shared/$(owner)/peers/$(request.auth.uid)).data.kind : '';
+    }
+
     // 会員が登録した内容は、その会員本人だけが読み書きできる。メールアドレスの確かめが済んでいることも条件。
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == uid
-        && request.auth.token.email_verified == true;
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // ---- 親戚の家系図とつながる機能（docs/connect/connect.js）----
+    // 名前でさがすための索引。{key} は、名前（空白を除く）の SHA-256。中身は、会員の番号、人の番号、生まれた年、性別だけ。
+    // だれの家系図かは、会員の番号しか分からない（名前は、つながるまで見えない）。
+    match /finders/{key}/owners/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && (resource == null || resource.data.uid == request.auth.uid);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // つながりの申しこみ。申しこむ人も、申しこまれる人も、マイナンバーカードでの本人確認が済んでいること（verified/{uid} があること）が条件。
+    // 申しこまれた人（to）が「認める」と、申しこんだ人（from）が「つなげる」を押せる。2人とも押すと、つながる（status が accepted）。
+    match /links/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.users;
+      allow create: if signedIn() && verified(request.auth.uid)
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.users == [request.auth.uid, request.resource.data.to]
+        && request.resource.data.status == 'asked'
+        && request.resource.data.kind in ['family', 'friend']
+        && verified(request.resource.data.to);
+      allow update: if signedIn() && request.auth.uid in resource.data.users
+        && request.resource.data.from == resource.data.from
+        && request.resource.data.to == resource.data.to
+        && request.resource.data.users == resource.data.users
+        && request.resource.data.kind == resource.data.kind
+        && request.resource.data.pairs == resource.data.pairs
+        && (
+          (request.auth.uid == resource.data.to
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'msgTo', 'proofTo', 'toName', 'rejectedBy', 'at'])
+            && ((resource.data.status == 'asked' && request.resource.data.status in ['approved', 'rejected'])
+              || (resource.data.status == 'rejected' && resource.data.rejectedBy == request.auth.uid && request.resource.data.status == 'asked')))
+          ||
+          (request.auth.uid == resource.data.from
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'msgFrom', 'proofFrom', 'fromName', 'rejectedBy', 'at'])
+            && ((resource.data.status == 'asked' && request.resource.data.status == 'asked')
+              || (resource.data.status == 'approved' && request.resource.data.status in ['accepted', 'rejected'])
+              || (resource.data.status == 'rejected' && resource.data.rejectedBy == request.auth.uid && request.resource.data.status == 'approved')))
+        );
+      allow delete: if signedIn() && request.auth.uid in resource.data.users;
+    }
+
+    // つながった相手に見せる物。書けるのは、その会員本人だけ。
+    // peers/{相手の uid}：見せる相手と、つながり方（family＝親戚、friend＝旧友）
+    // people：家系図の写し（秘密の印の人と、その子どもや孫は入れない）。親戚だけが読める
+    // forFamily：見つけてくれた親戚へのメッセージ。forFriends：見つけてくれた旧友へのメッセージ
+    match /shared/{owner} {
+      allow read: if signedIn() && (request.auth.uid == owner || peerKind(owner) != '');
+      allow write: if signedIn() && request.auth.uid == owner;
+      match /peers/{other} {
+        allow read: if signedIn() && (request.auth.uid == owner || request.auth.uid == other);
+        allow write: if signedIn() && request.auth.uid == owner;
+      }
+      match /people/{pid} {
+        allow read: if signedIn() && (request.auth.uid == owner || peerKind(owner) == 'family');
+        allow write: if signedIn() && request.auth.uid == owner;
+      }
+      match /forFamily/{id} {
+        allow read: if signedIn() && (request.auth.uid == owner || peerKind(owner) == 'family');
+        allow write: if signedIn() && request.auth.uid == owner;
+      }
+      match /forFriends/{id} {
+        allow read: if signedIn() && (request.auth.uid == owner || peerKind(owner) == 'friend');
+        allow write: if signedIn() && request.auth.uid == owner;
+      }
+    }
+
+    // 年表の、同じ学校の同じ学年の人のあだ名。cohort は、学校と学年から作った印（SHA-256）。
+    // 書けるのは本人の文書だけ。v は「書いた時に本人確認が済んでいたか」で、本当の状態と違う値は書けない。
+    // 読めるのは、本人の文書と、本人確認をした人が、本人確認をした人（v が true）の文書を読む時だけ。
+    match /classmates/{cohort}/members/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || (isVerified() && resource.data.v == true));
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nick', 'v', 'at'])
+        && request.resource.data.nick is string
+        && request.resource.data.nick.size() > 0
+        && request.resource.data.nick.size() <= 40
+        && request.resource.data.v == isVerified()
+        && request.resource.data.at is int;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // 本人確認の結果（誕生日の月日を含む）は、本人が読むだけ。書くのはサーバーだけ。
+    match /honninResults/{uid} {
+      allow read: if isMe(uid);
+      allow write: if false;
+    }
+
+    // 本人確認が済んだ印。本人は読める。だれも書けない（サーバーだけが書く）。
+    match /verified/{uid} {
+      allow read: if isMe(uid);
+      allow write: if false;
+    }
+
+    // お金を払った時刻。本人確認の期限（30日後）を出すために使う。サーバーだけが書く。
+    match /honninDue/{uid} {
+      allow read: if isMe(uid);
+      allow write: if false;
+    }
+
+    // 同じ人を見分ける鍵と、本人確認の途中の記録。利用者の画面からは読めず、書けない。
+    match /identities/{key} {
+      allow read, write: if false;
+    }
+    match /verifySessions/{id} {
+      allow read, write: if false;
+    }
+
+    // ほかの人に見せるページ。名前は「夏目幸明（1972年生まれ）」の形。
+    // 住所と誕生日の月日は、このページには置かない。
+    // ページを作るのは、本人確認をした時のサーバーだけ。本人が変えられるのは、「検索に出す」と旧姓だけ。
+    match /pages/{uid} {
+      allow get: if isMe(uid) || isAdmin() || (signedIn() && pageOpen(uid));
+      // 名前で探す時の問い合わせ。listed == true と hidden == false の両方を条件に入れた問い合わせだけ通す。
+      // ページは本人確認をした時にだけ作られるので、ページがあることが、本人確認が済んだ印にもなる。
+      allow list: if isAdmin() || (signedIn() && resource.data.listed == true && resource.data.hidden == false);
+      allow create, delete: if false;
+      allow update: if (isMe(uid)
+          && resource.data.get('status', 'alive') != 'deceased'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['listed', 'maiden'])
+          && request.resource.data.listed is bool
+          && request.resource.data.get('maiden', '') is string
+          && request.resource.data.get('maiden', '').size() <= 40)
+        // 運営の人は、申し立てを受けたページを画面に出さないようにできる。
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'hiddenAt']));
+
+      // ページに入れた写真と手紙。入れられるのは本人だけ。
+      // 最初の30日間は本人が消せる。30日を過ぎたら 100 年保管に移り、本人も消せない。
+      // ただし、本人確認がまだの人の物は、100 年保管に移さないので、本人が消せる。
+      match /items/{itemId} {
+        // ほかの人の問い合わせは、hidden == false を条件に入れた物だけ通す。
+        allow read: if isMe(uid) || isAdmin()
+          || (signedIn() && pageOpen(uid) && resource.data.hidden == false);
+        allow create: if isMe(uid)
+          && !pageClosed(uid)
+          && request.resource.data.keys().hasOnly(['kind', 'text', 'path', 'createdAt', 'hidden'])
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.hidden == false
+          && ((request.resource.data.kind == 'letter'
+                && request.resource.data.text is string
+                && request.resource.data.text.size() > 0
+                && request.resource.data.text.size() <= 10000
+                && !request.resource.data.keys().hasAny(['path']))
+              || (request.resource.data.kind == 'photo'
+                && request.resource.data.path == 'pages/' + uid + '/items/' + itemId + '.jpg'
+                && request.resource.data.get('text', '') is string
+                && request.resource.data.get('text', '').size() <= 200));
+        allow delete: if isMe(uid)
+          && resource.data.get('archived', false) != true
+          && (request.time < resource.data.createdAt + duration.value(30, 'd') || !verifiedUser(uid));
+        // 中身は、だれも書きかえられない。運営の人は、申し立てを受けた物を画面に出さないようにできる。
+        allow update: if isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'hiddenAt']);
+      }
+    }
+
+    // なりすましの申し立て。ログインした人ならだれでも出せる。出した人は、自分の申し立てを取り消せる。
+    match /reports/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reporter', 'pageUid', 'itemId', 'reason', 'createdAt'])
+        && request.resource.data.reporter == request.auth.uid
+        && request.resource.data.pageUid is string
+        && request.resource.data.pageUid != request.auth.uid
+        && (request.resource.data.itemId == null || request.resource.data.itemId is string)
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 1000
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if (signedIn() && resource.data.reporter == request.auth.uid) || isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['decision', 'decidedAt']);
+    }
+
+    // 亡くなったという届け出。文書の名前は、亡くなったと届けられた人の uid。
+    // 届け出られるのは、本人確認をした人だけ。本人は、届け出を消して「生きています」と答えられる。
+    match /deathReports/{uid} {
+      allow create: if signedIn()
+        && request.auth.uid != uid
+        && verifiedUser(request.auth.uid)
+        && pageExists(uid)
+        && pageOf(uid).data.get('status', 'alive') == 'alive'
+        && request.resource.data.keys().hasOnly(['reporter', 'relation', 'createdAt'])
+        && request.resource.data.reporter == request.auth.uid
+        && request.resource.data.relation is string
+        && request.resource.data.relation.size() > 0
+        && request.resource.data.relation.size() <= 40
+        && request.resource.data.createdAt == request.time;
+      allow read: if isMe(uid) || isAdmin() || (signedIn() && resource.data.reporter == request.auth.uid);
+      // 30日がたってページを閉じたあとは、届け出は消せない。
+      allow delete: if (isMe(uid) || (signedIn() && resource.data.reporter == request.auth.uid) || isAdmin())
+        && pageOf(uid).data.get('status', 'alive') != 'deceased';
     }
   }
 }

@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 HTML = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'docs', 'index.html')
 FB = os.path.join(HERE, 'fb') + os.sep
+FB13 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fb13') + '/'
 IMG = os.path.join(os.path.dirname(os.path.abspath(HTML)), 'img') + os.sep
 ORIGIN = 'https://natsume-png.github.io'
 APP = ORIGIN + '/familetter/'
@@ -26,15 +27,29 @@ def ok(name, cond, extra=''):
 
 def route(r):
     u = r.request.url
+    # 公開前の鍵（docs/gate.js）は、tests/test_gate.py で試す。この試験では、中身の無いファイルを返す
+    if r.request.url.split('?')[0].endswith('/gate.js'):
+        return r.fulfill(status=200, content_type='text/javascript', body='')
     if u.startswith('https://www.gstatic.com/firebasejs/10.14.1/'):
         name = u.rsplit('/', 1)[1]
         return r.fulfill(status=200, content_type='text/javascript', body=open(FB + name, encoding='utf-8').read())
+    if u.startswith('https://www.gstatic.com/firebasejs/13.5.1/'):
+        name = u.rsplit('/', 1)[1]
+        return r.fulfill(status=200, content_type='text/javascript', body=open(FB13 + name, encoding='utf-8').read())
     if u.split('?')[0].split('#')[0] == APP or u.split('?')[0].split('#')[0] == APP + 'index.html':
         return r.fulfill(status=200, content_type='text/html; charset=utf-8', body=open(HTML, encoding='utf-8').read())
     if u.split('?')[0].split('#')[0].startswith(APP + 'img/'):
         f = IMG + u.split('?')[0].split('#')[0].rsplit('/', 1)[1]
         if os.path.exists(f):
             return r.fulfill(status=200, content_type='image/png' if f.endswith('.png') else 'image/jpeg', body=open(f, 'rb').read())
+        return r.fulfill(status=404, body='')
+    # 料金と残りの量（docs/plan/）は、tests/test_plan.py で試す。この試験では、無料の上限を外すために、中身の無いファイルを返す
+    if u.split('?')[0].startswith(APP + 'plan/') and u.split('?')[0].endswith('.js'):
+        return r.fulfill(status=200, content_type='text/javascript', body='')
+    if u.split('?')[0].split('#')[0].startswith(APP + 'connect/'):
+        f = os.path.join(os.path.dirname(os.path.abspath(HTML)), 'connect', u.split('?')[0].split('#')[0].rsplit('/', 1)[1])
+        if os.path.exists(f):
+            return r.fulfill(status=200, content_type='text/css' if f.endswith('.css') else 'text/javascript', body=open(f, encoding='utf-8').read())
         return r.fulfill(status=404, body='')
     if u.startswith('https://firebasestorage.googleapis.com/'):
         return r.fulfill(status=200, content_type='image/jpeg', body=JPEG)
@@ -490,7 +505,9 @@ with sync_playwright() as p:
     # 戸籍を見ながら、まとめて入れる
     n0 = len(recs())
     btn('戸籍を見ながら、家系図にまとめて入れる')
-    ok('U30 戸籍の画面に、3人分の欄があり、写真を読む欄は出ない', pg.locator('#modal .kcard').count() == 3 and pg.locator('#k-files').count() == 0, pg.locator('#modal .kcard').count())
+    wait(300)
+    ok('U30 戸籍の画面に、3人分の欄と、写真を読む欄（18歳以上の確かめつき）がある', pg.locator('#modal .kcard').count() == 3 and pg.locator('#k-files').count() == 1 and pg.locator('#k-adult').count() == 1, pg.locator('#modal .kcard').count())
+    ok('U30b 戸籍の画面を開くと、AIの部品を、ログインとは別のアプリとして読みこむ', pg.evaluate("()=>window.__ai&&window.__ai.app&&window.__ai.app.name==='fl-koseki'&&window.__ai.appCheck.app==='fl-koseki'&&window.__ai.backend.location==='asia-northeast1'&&window.__ai.model==='gemini-3.8-flash'") and pg.evaluate("()=>window.__fbcfg.projectId")=='gosenzosama-sns', pg.evaluate("()=>JSON.stringify(window.__ai)"))
     ids = pg.evaluate("()=>[...document.querySelectorAll('#modal .kcard input[id^=k-name-]')].map(e=>e.id.slice(7))")
     f = lambda i, k, v: pg.fill('#k-%s-%s' % (k, ids[i]), v)
     f(0, 'name', '森田 正男'); f(0, 'by', '昭和15'); f(0, 'fa', '森田 源一'); f(0, 'mo', '森田 キヨ')
@@ -515,15 +532,28 @@ with sync_playwright() as p:
         ok('U36 続柄が「祖父」「祖母」「おば」と出る', sub('森田 源一').startswith('祖父') and sub('森田 キヨ').startswith('祖母') and sub('森田 和子').startswith('おば'), [sub('森田 源一'), sub('森田 キヨ'), sub('森田 和子')])
     ok('U37 入れたあとに、何人を入れたかの言葉が出る', '戸籍に書いてあった4人を、家系図に入れました。' in pg.inner_text('#flash'), pg.inner_text('#flash'))
     pg.screenshot(path=OUT + 'u_koseki_after.png', full_page=True)
-    # 写真を読む仕組みがある時（AIの代わりに、にせものの仕組みを入れて試す）
-    pg.evaluate("()=>{window.__flKoseki={read:async f=>{window.__kfiles=f.length;return [{name:'森田 花子',sex:'f',by:'1950',father:'森田 源一',mother:'森田 キヨ'}];}}}")
+    # 写真をAIに読ませる（AIの代わりに、にせものの Firebase AI Logic で試す）
+    pg.evaluate("()=>{window.__aiReply={people:[{name:'森田  花子',sex:'女',birth:'昭和25',dead:false,father:'森田 源一',mother:'森田 キヨ',spouse:''}]};window.__ai.calls=[];}")
     btn('戸籍を見ながら、家系図にまとめて入れる')
-    pg.set_input_files('#k-files', pic('k.png')); btn('写真を読んで、下の表に書き写す'); wait(300)
-    got = pg.evaluate("()=>[...document.querySelectorAll('#modal .kcard input[id^=k-name-]')].map(e=>e.value)")
-    ok('U38 写真を読む仕組みがある時は、読んだ人が表に入る', got == ['森田 花子'] and pg.evaluate("()=>window.__kfiles") == 1 and '1人を書き写しました' in pg.inner_text('#modal .kai'), got)
+    pg.set_input_files('#k-files', pic('k.png')); btn('写真を読んで、下の表に書き写す'); wait(200)
+    ok('U38 「私は18歳以上です」に印がないと、AIに送らない', '18歳以上の人だけが使えます' in pg.inner_text('#modal .kai') and pg.evaluate("()=>window.__ai.calls.length") == 0, pg.inner_text('#modal .kai'))
+    pg.check('#k-adult'); btn('写真を読んで、下の表に書き写す'); wait(600)
+    got = pg.evaluate("()=>[...document.querySelectorAll('#modal .kcard')].map(c=>[c.querySelector('input[id^=k-name-]').value,c.querySelector('select[id^=k-sex-]').value,c.querySelector('input[id^=k-by-]').value,c.querySelector('input[id^=k-fa-]').value])")
+    call = pg.evaluate("()=>window.__ai.calls[0]||[]")
+    ok('U38b AIが読んだ人が、表に入る（空白をそろえ、性別を直す）', got == [['森田 花子', 'f', '昭和25', '森田 源一']] and '1人を書き写しました' in pg.inner_text('#modal .kai'), [got, pg.inner_text('#modal .kai')])
+    ok('U38c AIには、頼む文と、JPEG に直した写真を送る', len(call) == 2 and '戸籍' in call[0].get('text', '') and '本籍' in call[0].get('text', '') and call[1].get('mimeType') == 'image/jpeg', call)
+    ok('U38d AIには、JSON の形で答えるように頼む', pg.evaluate("()=>window.__ai.generationConfig.responseMimeType==='application/json'&&window.__ai.generationConfig.responseSchema.type==='object'"), '')
     pg.screenshot(path=OUT + 'u_koseki_ai.png', full_page=True)
+    pg.evaluate("()=>{window.__aiFail={code:'429',message:'Resource exhausted'};}")
+    btn('写真を読んで、下の表に書き写す'); wait(400)
+    ok('U38e AIが混んでいる時は、日本語で知らせる', 'AIが混みあっています' in pg.inner_text('#modal .kai'), pg.inner_text('#modal .kai'))
+    pg.evaluate("()=>{window.__aiFail={code:'appCheck/fetch-status-error',message:'AppCheck failed'};}")
+    btn('写真を読んで、下の表に書き写す'); wait(400)
+    ok('U38f 確かめに失敗した時は、ページを開き直すように知らせる', 'ページを開き直して' in pg.inner_text('#modal .kai'), pg.inner_text('#modal .kai'))
+    pg.evaluate("()=>{delete window.__aiFail;window.__aiReply={people:[]};}")
+    btn('写真を読んで、下の表に書き写す'); wait(400)
+    ok('U38g だれも読み取れない時は、写真の写り方を確かめるように知らせる', '人を読み取れませんでした' in pg.inner_text('#modal .kai'), pg.inner_text('#modal .kai'))
     btn('やめる')
-    pg.evaluate("()=>{delete window.__flKoseki}")
     ok('U39 「やめる」を押すと、家系図は変わらない', len(recs()) == n0 + 3, len(recs()))
 
     # 2つの形のメッセージ
@@ -606,7 +636,8 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 1280, 'height': 900}); wait(200)
     pg.click('#logout'); wait(500)
 
-    expected = ('auth/invalid-email', 'auth/invalid-phone-number', 'auth/invalid-verification-code')
+    # koseki-busy と koseki-check は、U38e と U38f で、わざとAIのエラーを起こした時の記録
+    expected = ('auth/invalid-email', 'auth/invalid-phone-number', 'auth/invalid-verification-code', 'koseki-busy', 'koseki-check', 'Resource exhausted', 'AppCheck failed')
     real = [l for l in logs if not any(x in l for x in expected)]
     print('--- 想定どおりの言葉つきのエラー:', len(logs) - len(real), '件 / それ以外:', real if real else 'なし')
     ok('Z 想定していないページのエラーがない', not real, real)

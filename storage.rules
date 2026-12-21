@@ -7,5 +7,58 @@ service firebase.storage {
       allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
         && request.resource.size < 2 * 1024 * 1024 && request.resource.contentType == 'image/jpeg';
     }
+    // 自分史の質問に、声か動画で答えた録音。その会員本人だけが置ける・消せる・読める。置けるのは、50メガバイトまでの音声か動画だけ（5分まで録れる）。
+    match /users/{uid}/jibunshi/{file} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+      allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
+        && request.resource.size < 50 * 1024 * 1024 && request.resource.contentType.matches('(audio|video)/.*');
+    }
+
+    // ほかの人に見せるページに入れた写真。ファイルの名前は、Firestore の pages/{uid}/items/{itemId} の itemId と同じ。
+    // 置けるのは本人だけ。消せるのは、置いてから30日のあいだだけ（本人確認がまだの人は、いつでも消せる）。
+    // ほかの人が見られるのは、ページが公開されていて、写真が申し立てで止められていない時だけ。
+    match /pages/{uid}/items/{file} {
+      function me() {
+        return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+      }
+      function itemId() {
+        return file.split('[.]')[0];
+      }
+      function verifiedUser() {
+        return firestore.exists(/databases/(default)/documents/verified/$(uid));
+      }
+      function pageOpen() {
+        return verifiedUser()
+          && firestore.get(/databases/(default)/documents/pages/$(uid)).data.listed == true
+          && firestore.get(/databases/(default)/documents/pages/$(uid)).data.get('hidden', false) != true
+          && firestore.get(/databases/(default)/documents/pages/$(uid)/items/$(itemId())).data.get('hidden', false) != true;
+      }
+      allow read: if me()
+        || (request.auth != null && request.auth.token.email_verified == true && pageOpen());
+      allow create: if me()
+        && file.matches('^[A-Za-z0-9_-]{1,64}[.]jpg$')
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+      allow delete: if me()
+        && (request.time < resource.timeCreated + duration.value(30, 'd') || !verifiedUser());
+      allow update: if false;
+    }
+
+    // 見つけてくれた子孫や旧友へのメッセージに付ける写真と動画。置けるのは、その会員本人だけ。
+    // 写真は2メガバイトまでのJPEG。動画は100メガバイトまでの MP4、MOV、WebM。
+    // つながった相手は、メッセージに書いてある、写真や動画のアドレス（読むための鍵つき）で見る。
+    match /shared/{uid}/media/{file} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+      allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
+        && ((request.resource.size < 2 * 1024 * 1024 && request.resource.contentType == 'image/jpeg')
+          || (request.resource.size < 100 * 1024 * 1024 && request.resource.contentType.matches('video/(mp4|quicktime|webm)')));
+    }
+
+    // インタビュー動画は、その会員本人だけが置ける・消せる・読める。置けるのは150メガバイトまでの動画だけ（10分の動画で、約120メガバイト）。
+    match /users/{uid}/videos/{file} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+      allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
+        && request.resource.size < 150 * 1024 * 1024 && request.resource.contentType.matches('video/(mp4|webm)');
+    }
   }
 }
