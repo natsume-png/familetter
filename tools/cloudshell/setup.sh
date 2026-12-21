@@ -33,6 +33,14 @@ if step functions; then
     else ok "secret $s (already)"; fi
   done
   (cd functions && npm ci --silent >>$LOG 2>&1) && ok npm || ng npm
+  # デジタル庁との契約のあとで決まる値は、空のままにしておく（空の間は、本人確認は「準備中」になる）。
+  cat > functions/.env.$P <<ENV
+DIGITAL_AUTH_ISSUER=
+DIGITAL_AUTH_CLIENT_ID=
+DIGITAL_AUTH_SCOPE=openid
+DIGITAL_AUTH_REDIRECT_URI=
+SITE_ORIGIN=https://familetter.net
+ENV
   $FB deploy --only functions --project $P --non-interactive --force >>$LOG 2>&1 && ok functions || ng functions
 fi
 
@@ -54,6 +62,6 @@ if step key; then
 fi
 
 if step admin; then
-  (cd functions && node ../tools/cloudshell/set_admin.mjs) 2>&1 | tee -a $LOG
+  node tools/cloudshell/set_admin.mjs 2>&1 | tee -a $LOG
 fi
 echo "---- done ----"

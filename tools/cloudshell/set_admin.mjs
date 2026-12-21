@@ -1,8 +1,10 @@
 // 公開前の鍵（docs/gate.js）で許可したメールのアカウントに、運営者の印（admin）を付ける。
 // メールアドレスは書かず、gate.js と同じ SHA-256 の値で見分ける。
-import { initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+const require = createRequire(new URL('../../functions/package.json', import.meta.url));
+const { initializeApp } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
 import { createHash } from 'node:crypto';
 const gate = readFileSync(new URL('../../docs/gate.js', import.meta.url), 'utf8');
 const allow = [...gate.matchAll(/'([0-9a-f]{64})'/g)].map((m) => m[1]);
