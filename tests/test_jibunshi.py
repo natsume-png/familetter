@@ -167,7 +167,7 @@ with sync_playwright() as p:
     qc = calls('question')
     ok('F2 写真をAIに送って、質問を作ってもらう', qc and qc[-1]['parts'][1]['mimeType'] == 'image/jpeg' and '質問を、1つだけ' in qc[-1]['parts'][0]['text'], qc)
     ok('F3 写真の質問が、いちばん先に出る', 'いっしょに写っている人' in pg.inner_text('#q-text') and 'firebasestorage' in pg.get_attribute('#q-img', 'src') and 'あなたが入れた写真' in pg.inner_text('#q-cap'), pg.inner_text('#q-text'))
-    ok('F4 Firebase のAIは、戸籍の機能と同じ形（東京のそばの asia-northeast1、gemini-3.8-flash、App Check）で呼ぶ', pg.evaluate("()=>[window.__ai.backend.location,window.__ai.model,window.__ai.appCheck.siteKey,window.__ai.appName]") == ['asia-northeast1', 'gemini-3.8-flash', 'SITE_KEY_PENDING', 'fl-jibunshi'])
+    ok('F4 Firebase のAIは、戸籍の機能と同じ形（東京のそばの asia-northeast1、gemini-3.8-flash、App Check）で呼ぶ', pg.evaluate("()=>[window.__ai.backend.location,window.__ai.model,window.__ai.appCheck.siteKey,window.__ai.appName]") == ['asia-northeast1', 'gemini-3.8-flash', '6LdqdU0uAAAAAIaHGdzI3fNshF84aE1d5SfdNtHO', 'fl-jibunshi'])
     pg.fill('#a-text', '1985年の夏、父と豊橋の海へ行った。'); pg.click('#a-save'); wait(400)
     pa = [v for v in answers().values() if v.get('photo')]
     ok('F5 写真の質問への答えに、写真の場所が入る', len(pa) == 1 and pa[0]['qid'].startswith('p') and '豊橋の海' in pa[0]['text'], pa)
