@@ -8,10 +8,10 @@
 
    料金（2026年12月21日に決まった形）
    - 無料：写真1枚と、メッセージ（手紙）1通（1,000文字まで）。動画は入れられない。
-   - 月払い：月380円。1回払うごとに、動画5分と写真10枚が、残りの量に足される。240回で払い終わり。
-   - 一括：82,080円。払った日に、動画1,200分と写真2,400枚（240回分）が足される。
+   - 月払い：月380円。1回払うごとに、動画5分と写真10枚が、残りの量に足される。払い終わりの回数は無い（2026年12月21日、夏目はんが240回で終わる決まりをやめた）。
+   - 一括：82,080円。払った日に、動画1,200分と写真2,400枚（月払い240回分）が足される。一括で払うと、月払いは止まる。もう一度、月払いを始めることもできる。
    - 足す：100円で、動画1分か、写真15枚。お金を払っている人（月払いか一括）だけ。
-   - AIと一緒に自分史を作る機能：月300円（240回で払い終わり）か、一括64,800円。
+   - AIと一緒に自分史を作る機能：月300円（払い終わりの回数は無い）か、一括64,800円（ずっと使える）。
    - 動画1分と写真15枚は、取りかえられる（写真1枚は、動画4秒と同じ）。残りの量に、期限は無い。
    - 支払いをやめても、入れた物も、残りの量も、消えない。
    - 入れた物を消すと、消した分は、残りの量にもどる。
@@ -21,12 +21,13 @@
    item は monthly、lump、addVideo、addPhoto、aiMonthly、aiLump のどれか。
    monthly、lump、ai、firstPaidAt は、ほかの機能が読むための写し。pays と stop から、いつも計算し直して書く。
 
-   いまは、クレジットカードの会社とつながっていない。支払いは PAY（下）が受け持つ。
-   PAY.mode が 'test' の時は、ボタンを押すと、払ったことにして、このブラウザが meta/plan に書く。
-   本物につなぐ時は、window.__flPay に、同じ形の部品（mode、pay、refund、stop、resume）を置く。README を見ること。 */
+   支払いは PAY（下）が受け持つ。
+   PAY.mode が 'test' の時は、ボタンを押すと、払ったことにして、このブラウザが meta/plan に書く（お金は動かない）。
+   PAY.mode が 'payjp' の時は、plan/payjp.js が置いた window.__flPay が、PAY.JP（クレジットカードの支払いを受け付ける会社）で払い、
+   サーバーが meta/plan に書く。どちらになるかは、Firestore の config/payment の mode で決まる。README を見ること。 */
 (function(){
 'use strict';
-const P={monthly:380,lump:82080,times:240,aiMonthly:300,aiLump:64800,aiTimes:240,add:100,
+const P={monthly:380,lump:82080,lumpTimes:240,aiMonthly:300,aiLump:64800,add:100,
   perVideoSec:300,perPhotos:10,addVideoSec:60,addPhotos:15,photoSec:4,
   freePhotos:1,freeLetters:1,freeChars:1000,undoMs:15000,refundDays:8};
 const ITEM={
@@ -42,18 +43,18 @@ const ITEM={
 function tally(plan){
   plan=plan||{};const pays=Array.isArray(plan.pays)?plan.pays:[];const stop=plan.stop||{};
   const n=k=>pays.filter(p=>p&&p.item===k).length;
-  const lump=n('lump')>0,monthly=Math.min(n('monthly'),P.times);
-  const aiLump=n('aiLump')>0,aiTimes=Math.min(n('aiMonthly'),P.aiTimes);
-  const times=lump?P.times:monthly;
-  return {pays:pays,lump:lump,monthly:monthly,times:times,addVideo:n('addVideo'),addPhoto:n('addPhoto'),
+  const lumps=n('lump'),monthly=n('monthly');
+  const aiLump=n('aiLump')>0,aiTimes=n('aiMonthly');
+  /* 一括払い1回は、月払い240回分の量 */
+  const times=lumps*P.lumpTimes+monthly;
+  return {pays:pays,lump:lumps>0,lumps:lumps,monthly:monthly,times:times,addVideo:n('addVideo'),addPhoto:n('addPhoto'),
     paid:times>0,
-    done:lump||monthly>=P.times,
-    active:!lump&&monthly>0&&monthly<P.times&&!stop.monthly,
-    stopped:!lump&&monthly>0&&monthly<P.times&&!!stop.monthly,
+    active:monthly>0&&!stop.monthly,
+    stopped:monthly>0&&!!stop.monthly,
     aiLump:aiLump,aiTimes:aiTimes,
-    aiDone:aiLump||aiTimes>=P.aiTimes,
-    aiActive:!aiLump&&aiTimes>0&&aiTimes<P.aiTimes&&!stop.ai,
-    aiStopped:!aiLump&&aiTimes>0&&aiTimes<P.aiTimes&&!!stop.ai};
+    aiDone:aiLump,
+    aiActive:!aiLump&&aiTimes>0&&!stop.ai,
+    aiStopped:!aiLump&&aiTimes>0&&!!stop.ai};
 }
 function credits(t){
   return {videoSec:t.times*P.perVideoSec+t.addVideo*P.addVideoSec,
@@ -92,8 +93,8 @@ function check(plan,usage,kind,amount){
   }
   return {ok:true};
 }
-const lumpPrice=t=>Math.max(0,P.lump-t.monthly*P.monthly);
-const aiLumpPrice=t=>Math.max(0,P.aiLump-t.aiTimes*P.aiMonthly);
+const lumpPrice=()=>P.lump;
+const aiLumpPrice=()=>P.aiLump;
 /* 払った日から8日のうちで、払った分を、まだ使っていない時だけ、取り消せる */
 function refundable(plan,usage,payId,now){
   const p=(tally(plan).pays).find(x=>x.id===payId);if(!p)return false;
@@ -121,6 +122,8 @@ function addPay(plan,item,now){
   if(item==='aiLump')yen=aiLumpPrice(t);
   p.pays.push({id:'pay_'+(now||Date.now()).toString(36)+Math.random().toString(36).slice(2,6),item:item,yen:yen,at:now||Date.now()});
   if(item==='monthly')p.stop.monthly=false;
+  if(item==='lump')p.stop.monthly=true;
+  if(item==='aiLump')p.stop.ai=true;
   if(item==='aiMonthly')p.stop.ai=false;
   return normalize(p);
 }
@@ -253,9 +256,8 @@ function meter(r){
   return box;
 }
 function stateLine(t){
+  if(t.active)return h('p',{class:'state'},h('b',{text:'月払い'}),'：'+t.monthly+'回払いました。'+(t.lump?'一括払いも'+t.lumps+'回払いました。':''));
   if(t.lump)return h('p',{class:'state'},h('b',{text:'一括払い'}),'：払い終わっています。動画1,200分と写真2,400枚を、残りの量に足しました。');
-  if(t.done)return h('p',{class:'state'},h('b',{text:'月払い'}),'：240回払い終わりました。これからは、お金はかかりません。');
-  if(t.active)return h('p',{class:'state'},h('b',{text:'月払い'}),'：'+t.monthly+'回払いました。あと'+(P.times-t.monthly)+'回で、払い終わります。');
   if(t.stopped)return h('p',{class:'state'},h('b',{text:'月払いをやめています'}),'：'+t.monthly+'回払いました。入れた物と、残りの量は、そのまま残っています。');
   return h('p',{class:'state'},h('b',{text:'無料'}),'で使っています。写真1枚と、メッセージ1通（1,000文字まで）を入れられます。');
 }
@@ -266,25 +268,25 @@ function offer(title,sub,label,onclick,opt){opt=opt||{};
 function storageOffers(t,first){
   const list=[];
   if(!t.paid){
-    list.push(offer('月払い　月380円','1回払うごとに、動画5分と写真10枚が、残りの量に足されます。240回（20年）で払い終わります。','月380円で始める',()=>act('pay','monthly'),{hot:first!=='lump'}));
-    list.push(offer('一括払い　82,080円','払った日に、動画1,200分（20時間）と写真2,400枚を入れられます。月払いの18年分の料金で、20年分の量です。','82,080円を一括で払う',()=>act('pay','lump')));
+    list.push(offer('月払い　月380円','1回払うごとに、動画5分と写真10枚が、残りの量に足されます。いつでも、やめられます。','月380円で始める',()=>act('pay','monthly'),{hot:first!=='lump'}));
+    list.push(offer('一括払い　82,080円','払った日に、動画1,200分（20時間）と写真2,400枚を入れられます。月払い216回分の料金で、240回分の量です。','82,080円を一括で払う',()=>act('pay','lump')));
     return list;
   }
   if(t.stopped)list.push(offer('月払いを再開する　月380円','再開した日に1回目を払い、動画5分と写真10枚が足されます。','月払いを再開する',()=>act('pay','monthly'),{hot:true}));
+  if(!t.monthly)list.push(offer('月払い　月380円','1回払うごとに、動画5分と写真10枚が、残りの量に足されます。','月380円で始める',()=>act('pay','monthly')));
   list.push(offer('動画を1分足す　100円','いますぐ、残りの量に動画1分が足されます。','動画を1分足す',()=>act('pay','addVideo'),{hot:first==='video'}));
   list.push(offer('写真を15枚足す　100円','いますぐ、残りの量に写真15枚が足されます。','写真を15枚足す',()=>act('pay','addPhoto'),{hot:first==='photo'}));
-  if(!t.lump&&!t.done){const y=lumpPrice(t);
-    list.push(offer('残りを一括で払う　'+yen(y),'82,080円から、今までに払った月払いの合計（'+yen(t.monthly*P.monthly)+'）を引いた額です。払った日に、240回分の量がそろいます。','残りを一括で払う',()=>act('pay','lump')));}
+  list.push(offer('一括払い　82,080円','払った日に、動画1,200分と写真2,400枚が、残りの量に足されます。'+(t.active?'月払いは止まります。':''),'82,080円を一括で払う',()=>act('pay','lump')));
   return list;
 }
 function aiOffers(t){
   const list=[];
-  if(t.aiDone){list.push(h('p',{class:'state'},h('b',{text:'使えます'}),'：払い終わっています。'));return list;}
-  if(t.aiActive)list.push(h('p',{class:'state'},h('b',{text:'使えます'}),'：月払いを'+t.aiTimes+'回払いました。あと'+(P.aiTimes-t.aiTimes)+'回で、払い終わります。'));
+  if(t.aiDone){list.push(h('p',{class:'state'},h('b',{text:'使えます'}),'：一括で払い終わっています。ずっと使えます。'));return list;}
+  if(t.aiActive)list.push(h('p',{class:'state'},h('b',{text:'使えます'}),'：月払いを'+t.aiTimes+'回払いました。'));
   if(t.aiStopped)list.push(h('p',{class:'state'},h('b',{text:'月払いをやめています'}),'：AIの機能は、再開するまで使えません。作った自分史は、消えません。'));
-  if(!t.aiActive)list.push(offer(t.aiStopped?'月払いを再開する　月300円':'月払い　月300円','AIが質問をして、あなたの答えから自分史の文章を作ります。240回で払い終わります。',t.aiStopped?'AIの月払いを再開する':'AIを月300円で使う',()=>act('pay','aiMonthly')));
+  if(!t.aiActive)list.push(offer(t.aiStopped?'月払いを再開する　月300円':'月払い　月300円','AIが質問をして、あなたの答えから自分史の文章を作ります。いつでも、やめられます。',t.aiStopped?'AIの月払いを再開する':'AIを月300円で使う',()=>act('pay','aiMonthly')));
   const y=aiLumpPrice(t);
-  list.push(offer((t.aiTimes?'残りを一括で払う　':'一括払い　')+yen(y),t.aiTimes?'64,800円から、今までに払った月払いの合計を引いた額です。':'1回払えば、ずっと使えます。',t.aiTimes?'AIの残りを一括で払う':'AIを64,800円で使う',()=>act('pay','aiLump')));
+  list.push(offer('一括払い　'+yen(y),'1回払えば、ずっと使えます。'+(t.aiActive?'月払いは止まります。':''),'AIを64,800円で使う',()=>act('pay','aiLump')));
   return list;
 }
 function history(t){
@@ -310,21 +312,29 @@ function open(focus){
   const t=tally(plan),r=remaining(plan,usage());
   const ps=sheet('料金と残りの量');
   const pin=h('div',{class:'pin'});ps.append(pin);
-  pin.append(testNote(),meter(r),
+  pin.append(...[testNote(),meter(r),
     r.paid?h('p',{class:'swap',text:'動画1分のかわりに、写真15枚を入れられます。残りの量に、期限はありません。支払いをやめても、入れた物と残りの量は消えません。'}):null,
     stateLine(t),
+    cardLine(),
     honninNote(t),
     h('h3',{text:t.paid?'入れられる量を増やす':'お金を払うと、動画も入れられます'}),h('div',{class:'offers'},storageOffers(t,focus)),
     h('h3',{id:'plan-ai',text:'AIと一緒に自分史を作る機能'}),h('div',{class:'offers'},aiOffers(t)),
     history(t),
     h('p',{class:'swap'},h('a',{class:'more',href:'plan/',target:'_blank',rel:'noopener',text:'料金のくわしい説明（新しいタブで開きます）'})),
-    h('p',{class:'st',role:'status',id:'plan-st'}));
+    h('p',{class:'st',role:'status',id:'plan-st'})].filter(Boolean));
   /* めったに使わないボタンは、いちばん下に、離して置く */
   const far=h('div',{class:'far'});
   if(t.active)far.append(h('button',{class:'btn',type:'button',text:'月払いをやめる',disabled:busy,onclick:()=>act('stop','monthly')}));
   if(t.aiActive)far.append(h('button',{class:'btn',type:'button',text:'AIの月払いをやめる',disabled:busy,onclick:()=>act('stop','ai')}));
   if(PAY().mode==='test'&&(t.active||t.aiActive))far.append(h('button',{class:'btn',type:'button',text:'次の月の支払いが済んだことにする（試験用）',disabled:busy,onclick:()=>act('month')}));
   if(far.childNodes.length){far.prepend(h('p',{text:'月払いをやめても、入れた物と残りの量は消えません。'}));pin.append(far);}
+}
+/* 本物の支払いの時に、登録したカードを出す。カードを変えるボタンも置く */
+function cardLine(){
+  const pay=PAY();if(pay.mode!=='payjp'||!pay.card)return null;
+  const c=pay.card();if(!c)return null;
+  return h('p',{class:'swap'},h('span',{text:'登録したカード：'+(c.brand||'カード')+'（下4けた '+c.last4+'）　'}),
+    h('button',{class:'btn',type:'button',text:'カードを変える',disabled:busy,onclick:()=>act('card')}));
 }
 /* お金を払った人で、本人確認がまだの人への知らせ（本人確認が済むと、入れた物が30日後に100年保管に移る） */
 function honninNote(t){
@@ -347,10 +357,10 @@ function upsell(c,retry){
   const ps=sheet(t.paid?'残りの量が足りません':'お金を払うと、入れられます',true);
   const pin=h('div',{class:'pin'});ps.append(pin);
   pending={retry:retry,kind:c.why};
-  pin.append(testNote(),h('p',{class:'why',text:WHY[c.why](c)}),
+  pin.append(...[testNote(),h('p',{class:'why',text:WHY[c.why](c)}),
     h('div',{class:'offers'},storageOffers(t,c.why==='short-video'?'video':c.why==='short-photo'?'photo':'')),
     h('p',{class:'st',role:'status',id:'plan-st'}),
-    h('p',{class:'swap'},h('a',{class:'more',href:'plan/',target:'_blank',rel:'noopener',text:'料金のくわしい説明（新しいタブで開きます）'})));
+    h('p',{class:'swap'},h('a',{class:'more',href:'plan/',target:'_blank',rel:'noopener',text:'料金のくわしい説明（新しいタブで開きます）'}))].filter(Boolean));
 }
 async function write(job){
   const next=job.write(plan||{});
@@ -363,7 +373,7 @@ function showUndo(text,old){
   const box=h('div',{id:'plan-undo',role:'status'});
   const u={box:box,timer:0};
   box.append(h('span',{text:text}),h('button',{class:'btn',type:'button',text:'取り消す',onclick:async()=>{clearTimeout(u.timer);box.remove();if(undo===u)undo=null;
-    try{await write(await PAY().restore(old));}catch(e){}refreshAll(true);}}));
+    try{await write(await PAY().restore(old));refreshAll(true);}catch(e){refreshAll(true);status('取り消せませんでした。「料金と残りの量」の「払った記録」から、取り消してください。',true);}}}));
   document.body.append(box);
   u.timer=setTimeout(()=>{box.remove();if(undo===u)undo=null;},P.undoMs);
   undo=u;
@@ -372,7 +382,8 @@ const DONE={
   pay:i=>({monthly:'月380円を払いました。動画5分と写真10枚を、残りの量に足しました。',lump:'一括で払いました。動画1,200分と写真2,400枚を、残りの量に足しました。',
     addVideo:'100円を払いました。動画1分を、残りの量に足しました。',addPhoto:'100円を払いました。写真15枚を、残りの量に足しました。',
     aiMonthly:'月300円を払いました。AIと一緒に自分史を作る機能を、使えます。',aiLump:'一括で払いました。AIと一緒に自分史を作る機能を、ずっと使えます。'})[i],
-  refund:()=>'支払いを取り消しました。',
+  refund:()=>'支払いを取り消しました。払ったお金は、カードの会社を通して返します。',
+  card:()=>'カードを変えました。次の支払いから、新しいカードで払います。',
   stop:k=>k==='ai'?'AIの月払いをやめました。作った自分史は、消えません。':'月払いをやめました。入れた物と、残りの量は、そのまま残っています。',
   month:()=>'次の月の支払いが済んだことにしました（試験用）。'
 };
@@ -385,11 +396,18 @@ async function act(kind,arg){
     if(kind==='pay')await write(await PAY().pay(arg));
     else if(kind==='refund')await write(await PAY().refund(arg));
     else if(kind==='stop')await write(await PAY().stop(arg));
+    else if(kind==='card')await write(await PAY().changeCard());
     else if(kind==='month'){const t=tally(plan);if(t.active)await write(await PAY().pay('monthly'));if(tally(plan).aiActive)await write(await PAY().pay('aiMonthly'));}
-  }catch(e){busy=false;status('手続きができませんでした。もう一度、ボタンを押してください。（'+((e&&e.code)||'原因不明')+'）',true);return;}
+  }catch(e){busy=false;
+    /* カードを入れる画面を閉じた時は、何もしなかったことにする */
+    if(e&&e.code==='cancelled'){status('');return;}
+    /* 本物の支払いの時は、サーバーが、何が起きたかと、次に何をすればよいかを返す */
+    const real=PAY().mode==='payjp'&&e&&e.message&&/[ぁ-ん]/.test(e.message);
+    status(real?e.message:'手続きができませんでした。もう一度、ボタンを押してください。（'+((e&&e.code)||'原因不明')+'）',true);return;}
   busy=false;
   const msg=DONE[kind](arg);
-  showUndo(msg,old);
+  /* 本物の支払いの取り消し（返金）と、カードを変えた時は、元にもどせないので「取り消す」を出さない */
+  if(PAY().mode==='payjp'&&(kind==='refund'||kind==='card'))status(msg);else showUndo(msg,old);
   /* 案内の画面から払って、足りるようになった時は、止めていた保存を、そのまま続ける */
   if(wasPending&&wasPending.retry){const r=wasPending.retry;close();refreshAll(false);try{r();}catch(e){}return;}
   refreshAll(true,msg);

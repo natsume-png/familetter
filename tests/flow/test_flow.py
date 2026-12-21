@@ -38,7 +38,7 @@ ENV_LOCAL = os.path.join(ROOT, 'functions', '.env.local')
 SECRET_LOCAL = os.path.join(ROOT, 'functions', '.secret.local')
 if not port_open(5001):
     open(ENV_LOCAL, 'w').write('HONNIN_TEST=1\nSITE_ORIGIN=http://localhost:5055\nDIGITAL_AUTH_ISSUER=https://example.invalid\nDIGITAL_AUTH_CLIENT_ID=test\nDIGITAL_AUTH_SCOPE=openid\nDIGITAL_AUTH_REDIRECT_URI=http://localhost:5055/cb\n')
-    open(SECRET_LOCAL, 'w').write('DIGITAL_AUTH_CLIENT_KEY=test\nIDENTITY_HMAC_KEY=test-only\n')
+    open(SECRET_LOCAL, 'w').write('DIGITAL_AUTH_CLIENT_KEY=test\nIDENTITY_HMAC_KEY=test-only\nPAYJP_SECRET_KEY=\nPAYJP_WEBHOOK_TOKEN=\n')
     emu_proc = subprocess.Popen([os.path.join(ROOT, 'tests', 'rules', 'node_modules', '.bin', 'firebase'), 'emulators:start', '--only', 'auth,firestore,storage,functions', '--project', shims.PROJECT],
                                 cwd=ROOT, stdin=subprocess.DEVNULL, stdout=open(os.path.join(SHOTS, 'emulators.log'), 'w'), stderr=subprocess.STDOUT)
     for _ in range(240):

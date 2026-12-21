@@ -213,3 +213,31 @@ test('自分史の録音は、本人だけが置けて読める', async () => {
   await assertFails(uploadBytes(ref(st('tanin'), 'users/natsume/jibunshi/b.webm'), new Uint8Array([1]), { contentType: 'audio/webm' }));
   await assertFails(getBytes(ref(st('tanin'), 'users/natsume/jibunshi/a.webm')));
 });
+
+// ---- 本物の支払い（PAY.JP）----
+test('支払い：試しの支払いの間は、本人が支払いの記録を書ける。PAY.JP の記録は、だれも書けない', async () => {
+  await assertSucceeds(setDoc(doc(fs('me'), 'users/me/meta/plan'), { pays: [] }));
+  await assertSucceeds(setDoc(doc(fs('me'), 'users/me/meta/app'), { self: {} }));
+  await assertFails(setDoc(doc(fs('me'), 'users/me/meta/payjp'), { customer: 'fl_me' }));
+  await server(async (db) => { await setDoc(doc(db, 'config/payment'), { mode: 'test' }); });
+  await assertSucceeds(setDoc(doc(fs('me'), 'users/me/meta/plan'), { pays: [] }));
+});
+
+test('支払い：本物の支払い（mode が payjp）にしたら、本人も支払いの記録を書けない。読むことはできる', async () => {
+  await server(async (db) => {
+    await setDoc(doc(db, 'config/payment'), { mode: 'payjp', publicKey: 'pk_test_x' });
+    await setDoc(doc(db, 'users/me/meta/plan'), { pays: [{ id: 'ch_1', item: 'monthly', yen: 380, at: 1 }] });
+    await setDoc(doc(db, 'users/me/meta/payjp'), { customer: 'fl_me' });
+  });
+  await assertFails(setDoc(doc(fs('me'), 'users/me/meta/plan'), { pays: [] }));
+  await assertFails(deleteDoc(doc(fs('me'), 'users/me/meta/plan')));
+  await assertSucceeds(getDoc(doc(fs('me'), 'users/me/meta/plan')));
+  await assertSucceeds(getDoc(doc(fs('me'), 'users/me/meta/payjp')));
+  await assertFails(getDoc(doc(fs('tanin'), 'users/me/meta/plan')));
+  // ほかの記録（家系図など）は、今までどおり書ける
+  await assertSucceeds(setDoc(doc(fs('me'), 'users/me/people/p1'), { name: '夏目' }));
+  await assertSucceeds(setDoc(doc(fs('me'), 'users/me/meta/app'), { self: {} }));
+  // 支払いの設定は、だれでも読めるが、だれも書けない
+  await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'config/payment')));
+  await assertFails(setDoc(doc(fs('me'), 'config/payment'), { mode: 'test' }));
+});

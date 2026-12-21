@@ -84,10 +84,10 @@
 料金（2026年12月21日に決まった形）
 
 - 無料：写真1枚と、メッセージ（手紙）1通（1,000文字まで）。動画は入れられない
-- 月払い：月380円。1回払うごとに、動画5分と写真10枚が、残りの量に足される。240回で払い終わり
-- 一括払い：82,080円。払った日に、動画1,200分と写真2,400枚が足される。月払いの途中からは、82,080円から払った合計を引いた額
+- 月払い：月380円。1回払うごとに、動画5分と写真10枚が、残りの量に足される。払い終わりの回数は無い（2026年12月21日に、240回で終わる決まりをやめた）
+- 一括払い：82,080円。払った日に、動画1,200分と写真2,400枚（月払い240回分）が足される。一括で払うと、月払いは止まる
 - 足す：100円で、動画1分か、写真15枚（お金を払っている人だけ）
-- AIと一緒に自分史を作る機能：月300円（240回で払い終わり）か、一括64,800円
+- AIと一緒に自分史を作る機能：月300円（払い終わりの回数は無い）か、一括64,800円（ずっと使える）
 - 動画1分と写真15枚は、取りかえられる。残りの量に期限は無い。支払いをやめても、入れた物と残りの量は消えない。入れた物を消すと、その分は残りの量にもどる
 - 払った日から8日のうちで、払った分をまだ使っていない支払いは、取り消せる
 
@@ -101,16 +101,41 @@
 
 `item` は `monthly`、`lump`、`addVideo`、`addPhoto`、`aiMonthly`、`aiLump`。`monthly`、`lump`、`ai`、`firstPaidAt` は、ほかの機能（AIと一緒に自分史を作る機能、本人確認）が読むための写しで、`pays` と `stop` から計算し直して書く。
 
-### いまは、試しの支払い
+### 支払いの会社は PAY.JP（2026年12月21日に決めた）
 
-クレジットカードの会社とは、まだつながっていない。`plan.js` の中の `testPay` が、ボタンを押すと「払ったことにして」、利用者のブラウザから `meta/plan` に書く。画面には「試しの版です。いまは、お金は払われません」と出る。
+日本で使える支払いの会社のうち、Familetter の料金で手数料がいちばん安いのは PAY.JP だった（カード 3.3%、手数料に消費税がかからない、毎月の支払いの仕組みに追加のお金がかからない。振込1回 250円）。比べた会社：Stripe（3.6%＋毎月の支払いの仕組み 0.7%、どちらにも消費税）、KOMOJU（3.25%＋消費税）、fincode（3.6%）、Square（3.6%）。
 
-本物の支払いにつなぐ時にやること。
+どちらの支払いで動くかは、Firestore の `config/payment` で決まる。
 
-1. `window.__flPay` に、`testPay` と同じ形の部品（`mode`、`pay`、`refund`、`stop`、`restore`）を置く。`pay` は、クレジットカードの会社の支払いの画面（Stripe なら Checkout）へ移す
-2. 支払いが済んだ知らせ（Webhook）を Cloud Functions で受けて、サーバーが `meta/plan` に書く。月払いは、毎月の支払いが済むたびに `pays` に1つ足し、240回で定期の支払いを止める
-3. 初めて払った時に、サーバーが `honninDue/{uid}` に `{paidAt: firstPaidAt と同じ値}` を書く（本人確認の機能が使う）
-4. `firestore.rules` を直して、`users/{uid}/meta/plan` を、利用者のブラウザからは読むだけにする
+- `config/payment` が無いか、`mode` が `'test'` の時：試しの支払い。`plan.js` の中の `testPay` が、ボタンを押すと「払ったことにして」、利用者のブラウザから `meta/plan` に書く（お金は動かない）。画面には「試しの版です。いまは、お金は払われません」と出る
+- `{ mode: 'payjp', publicKey: 'pk_live_...' }` の時：本物の支払い。`docs/plan/payjp.js` が `window.__flPay` を置く
+
+本物の支払いの流れ。
+
+- 初めて払う時は、カードを入れる画面が出る。カードの番号は、PAY.JP の部品（`https://js.pay.jp/v2/pay.js`）の入力欄に入れ、Familetter のサーバーを通らない。3Dセキュア（カード会社の画面で、カードの持ち主かを確かめる仕組み）をしてから、カードを登録する
+- お金を動かすのはサーバー（`functions/index.js` の `payjpPay`、`payjpStop`、`payjpResume`、`payjpRefund`、`payjpCard`）。手続きの中身は `functions/lib/billing.js`、PAY.JP の API を呼ぶ部品は `functions/lib/payjp.js`
+- PAY.JP の顧客の番号は `fl_` ＋ 会員の番号。月払いは PAY.JP の定期課金（プランの番号 `fl_monthly_380` と `fl_ai_300`。無ければサーバーが作る）
+- 支払いの記録 `meta/plan` の `pays` の `id` は、PAY.JP の支払いの番号（`ch_...`）。同じ番号は2回足さない
+- 2回目からの月払いは、PAY.JP からの知らせ（Webhook。`payjpWebhook`）で `pays` に足す。毎月の支払いが失敗した知らせが来たら、月払いを止まった扱いにする
+- 「月払いをやめる」は、PAY.JP の月払いを今の期間の終わりで止める（cancel）。直後の「取り消す」で元にもどせる（resume）
+- 払った直後の「取り消す」と、払った記録の「この支払いを取り消す」は、PAY.JP で返金する。月払いの1回分を取り消した時は、その月払いも消す
+- 登録したカードの下4けたなどは `users/{uid}/meta/payjp` に置く。`meta/plan` と `meta/payjp` は、`mode` が `'payjp'` の時、利用者のブラウザからは読むだけ（`firestore.rules`）
+- 初めて払った時に、サーバーが `honninDue/{uid}` に `{paidAt}` を書く（本人確認の機能が使う）
+- 料金の計算は、画面とサーバーで同じファイルを使う。`docs/plan/plan.js` を直したら、`functions/lib/plan.js` にコピーする（試験が、2つが同じかを確かめる）
+
+本物の支払いに切りかえる手順。
+
+1. PAY.JP のアカウントを作り、本番利用申請をして、審査を通す（確定したサイトのアドレス、特定商取引法に基づく表記、利用規約、プライバシーポリシーが要る）
+2. `firebase functions:secrets:set PAYJP_SECRET_KEY`（PAY.JP の秘密鍵 `sk_live_...`）と、`firebase functions:secrets:set PAYJP_WEBHOOK_TOKEN`（PAY.JP の管理画面の Webhook の文字列）
+3. `firebase deploy --only functions,firestore:rules`
+4. PAY.JP の管理画面の Webhook に、`payjpWebhook` のアドレス（`https://asia-northeast1-<プロジェクト>.cloudfunctions.net/payjpWebhook`）を登録する
+5. Firebase の管理画面で、Firestore に `config/payment` を作り、`mode` を `payjp`、`publicKey` を公開鍵 `pk_live_...` にする。元にもどす時は、`mode` を `test` にする
+
+試験。
+
+- `cd functions && node --test test/*.test.js`：手続きの中身（にせものの PAY.JP `functions/test/fake-payjp.js` を使う）
+- `python3 tests/payment/test_payjp_flow.py`：画面から、カードの登録、月払い、次の月の知らせ、取り消し、一括払いまで（試験用の Firebase と、にせものの PAY.JP を使う）
+- `cd tests/rules && npm test`：Firebase のルール
 
 ## 本人確認と、なりすましを防ぐ決まり
 
