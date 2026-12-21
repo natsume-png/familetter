@@ -1346,7 +1346,9 @@ function openForm(kind,targetId){
   const kana=el('input',{type:'text',id:'f-kana',value:init.kana||'',autocomplete:'off'});
   const sexBox=el('div',{class:'radio'},[['m','男'],['f','女'],['','書かない']].map(o=>el('label',{},el('input',{type:'radio',name:'f-sex',id:'f-sex-'+(o[0]||'n'),value:o[0],checked:(init.sex||'')===o[0]}),' '+o[1])));
   const by=el('input',{type:'number',id:'f-by',value:init.by||'',min:'1500',max:'2100',inputmode:'numeric'});
-  const dead=el('input',{type:'checkbox',id:'f-dead',checked:!!init.dead});
+  /* 自分を登録する時と、自分を直す時は、「亡くなっている」の欄を出さない */
+  const isSelf=kind==='self'||!!(old&&old.id===(S.meta.self||{})[viewer]);
+  const dead=el('input',{type:'checkbox',id:'f-dead',checked:!isSelf&&!!init.dead});
   const dy=el('input',{type:'number',id:'f-dy',value:init.dy||'',min:'1500',max:'2100',inputmode:'numeric'});
   const dyField=f('f-dy','亡くなった年（西暦）',dy,'分からなければ、空のままでかまいません。');dyField.hidden=!init.dead;
   dead.addEventListener('change',()=>{dyField.hidden=!dead.checked;});
@@ -1410,8 +1412,8 @@ function openForm(kind,targetId){
     f('f-name','氏名',name,'姓と名のあいだに空白を入れても、入れなくてもかまいません。'),
     f('f-kana','よみ（ひらがな）',kana),
     el('div',{class:'field'},el('div',{class:'flabel',text:'性別'}),sexBox),
-    el('div',{class:'row2'},f('f-by','生まれた年（西暦）',by),el('div',{class:'field'},el('label',{for:'f-dead',text:'亡くなっている'}),el('div',{},dead,' はい'))),
-    dyField,
+    isSelf?f('f-by','生まれた年（西暦）',by):el('div',{class:'row2'},f('f-by','生まれた年（西暦）',by),el('div',{class:'field'},el('label',{for:'f-dead',text:'亡くなっている'}),el('div',{},dead,' はい'))),
+    isSelf?null:dyField,
     relBox?el('div',{class:'field'},el('div',{class:'flabel',text:relWith}),relBox):null,
     ordSel?f('f-ord','何人目の配偶者ですか',ordSel,'結婚した順番です。'):null,
     coSel?f('f-co','もう一人の親',coSel):null,
@@ -2070,6 +2072,9 @@ function enter(user){
   if(entered)return;entered=true;
   /* 本人確認の画面や年表の画面から「ログインする」を押して来た人は、ログインが済んだら、その画面に戻す（同じサイトの中だけ） */
   try{const n=localStorage.getItem('fl-next');if(n){localStorage.removeItem('fl-next');const o=JSON.parse(n);/* 1時間より前に押した物は使わない */if(o&&Date.now()-o.at<3600000&&/^\/(?!\/)[^\s]*$/.test(o.p)){location.assign(o.p);return;}}}catch(e){}
+  /* ログインしている人が、アドレスの最後に #app などの「#」を付けずに開いた時（メールのリンクでログインした直後も同じ）は、まずトップページ（slide/）を見せる。
+     トップページの「家系図を開く」は ../#app に来るので、ログインしたあとの画面を出す。window.FL_AFTER_LOGIN が空の文字の時は移らない（試験で使う） */
+  try{const to=window.FL_AFTER_LOGIN==null?'slide/':window.FL_AFTER_LOGIN;if(to&&!location.hash){location.replace(to);return;}}catch(e){}
   const base='users/'+user.uid;
   const snapOf=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
   const plain=o=>JSON.parse(JSON.stringify(o));

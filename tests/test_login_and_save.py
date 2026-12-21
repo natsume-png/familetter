@@ -61,6 +61,8 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome')
     ctx = b.new_context(viewport={'width': 1280, 'height': 900})
     ctx.route('**/*', route)
+    # メールのリンクでログインした直後にトップページ（slide/）へ移る動きは、最後の Y で試す。ほかの試験では移らないようにする
+    ctx.add_init_script("window.FL_AFTER_LOGIN=''")
     pg = ctx.new_page()
     logs = []
     pg.on('pageerror', lambda e: logs.append('PAGEERR ' + str(e)))
@@ -135,6 +137,7 @@ with sync_playwright() as p:
 
     # E. 自分を登録する
     pg.get_by_role('button', name='自分を登録する', exact=True).click(); wait(150)
+    ok('E0 自分を登録する画面には、「亡くなっている」の欄が無い', pg.locator('#f-dead').count() == 0 and pg.locator('#f-dy').count() == 0 and pg.is_visible('#f-by'))
     pg.fill('#f-name', '山田 太郎'); pg.fill('#f-by', '1970'); pg.check('#f-sex-m')
     pg.locator('#modal .sheet .btn.main').click(); wait(400)
     d = fs(); keys = sorted(d.keys())
@@ -144,6 +147,7 @@ with sync_playwright() as p:
 
     # F. 母を写真つきで足す
     pg.get_by_role('button', name='母を足す', exact=True).click(); wait(150)
+    ok('F00 親戚を足す画面には、「亡くなっている」の欄がある', pg.is_visible('#f-dead'))
     pg.fill('#f-name', '山田 花子'); pg.fill('#f-by', '1945')
     pg.set_input_files('#f-photo', {'name': 'a.png', 'mimeType': 'image/png', 'buffer': PNG}); wait(600)
     ok('F0 写真を読めた', pg.locator('#modal .err').inner_text() == '', pg.locator('#modal .err').inner_text())
@@ -641,6 +645,26 @@ with sync_playwright() as p:
     real = [l for l in logs if not any(x in l for x in expected)]
     print('--- 想定どおりの言葉つきのエラー:', len(logs) - len(real), '件 / それ以外:', real if real else 'なし')
     ok('Z 想定していないページのエラーがない', not real, real)
+
+    # Y. ログインしている人には、まずトップページ（slide/）を見せる
+    c2 = b.new_context(viewport={'width': 1280, 'height': 900})
+    def route2(r):
+        if r.request.url.split('?')[0].split('#')[0] == APP + 'slide/':
+            return r.fulfill(status=200, content_type='text/html; charset=utf-8', body='<!doctype html><title>slide</title><h1 id="slide-stub">top</h1>')
+        return route(r)
+    c2.route('**/*', route2)
+    p2 = c2.new_page()
+    p2.goto(APP + '#login'); p2.wait_for_timeout(400)
+    p2.fill('#g-email', 'yuki@example.com'); p2.click('#g-send'); p2.wait_for_timeout(250)
+    p2.goto(APP + '?apiKey=k&oobCode=c9&mode=signIn&lang=ja'); p2.wait_for_timeout(500)
+    p2.fill('#g-tel', '090-2222-3333'); p2.click('#g-tel-send'); p2.wait_for_timeout(250)
+    p2.fill('#g-otp', '123456'); p2.click('#g-code-ok'); p2.wait_for_timeout(800)
+    ok('Y1 メールのリンクでログインすると、ログインが済んだあと、トップページ（slide/）へ移る', p2.url.split('#')[0] == APP + 'slide/', p2.url)
+    p2.goto(APP); p2.wait_for_timeout(600)
+    ok('Y2 ログインしている人が、アドレスに何も付けずに開き直した時も、トップページ（slide/）へ移る', p2.url.split('#')[0] == APP + 'slide/', p2.url)
+    p2.goto(APP + '#app'); p2.wait_for_timeout(600)
+    ok('Y3 トップページの「家系図を開く」の行き先（#app）では、ログインしたあとの画面を出す', p2.url == APP + '#app' and p2.evaluate("()=>document.documentElement.getAttribute('data-view')") == 'app', p2.url)
+    c2.close()
     b.close()
 
 bad = [r for r in results if not r[1]]
