@@ -87,6 +87,11 @@ with sync_playwright() as p:
         ok(f'{tag} ほかの人のメールアドレスには、ログインのメールを送らない', pg.is_visible('#fl-gate-msg') and pg.is_visible('#g-email'))
         if tag == 'パソコン':
             pg.screenshot(path=os.path.join(HERE, 'out', 'gate_login_refused.png'))
+        pg.goto(ORIGIN + '/#login'); pg.wait_for_timeout(500)
+        pg.evaluate("(m)=>{document.getElementById('g-email').value=m}", OK_MAIL)
+        pg.click('#g-send'); pg.wait_for_timeout(800)
+        ok(f'{tag} 自動入力などで、入力の知らせが無いまま押しても、夏目はんのメールアドレスならメールを送る', pg.is_visible('#g-sent-text'))
+        pg.click('#g-again'); pg.wait_for_timeout(300)
         pg.fill('#g-email', OK_MAIL); pg.wait_for_timeout(200)
         pg.click('#g-send'); pg.wait_for_timeout(800)
         ok(f'{tag} 夏目はんのメールアドレスには、ログインのメールを送る', pg.is_visible('#g-sent-text') if pg.query_selector('#g-sent-text') else False,

@@ -98,22 +98,29 @@
 
   /* ログインの画面：決めたメールアドレスの時だけ、ログインのメールを送る */
   if (isTop) {
-    var okMail = false;
-    document.addEventListener('input', function (e) {
-      if (!e.target || e.target.id !== 'g-email') return;
-      var v = e.target.value;
-      hash(v).then(function (h) { if (e.target.value === v) okMail = ALLOW.indexOf(h) >= 0; });
-    }, true);
-    document.addEventListener('click', function (e) {
-      var b = e.target && e.target.closest ? e.target.closest('#g-send') : null;
-      if (!b || okMail || opened) return;
-      e.preventDefault(); e.stopImmediatePropagation();
+    /* okMail：欄に今入っているメールアドレスが、許可したメールアドレスか（確かめた値と、その時の欄の字） */
+    var okMail = false, okFor = null;
+    function say(b, text) {
       var old = document.getElementById('fl-gate-msg');
       if (!old) {
         old = document.createElement('p'); old.id = 'fl-gate-msg'; old.className = 'fl-gate-msg'; old.setAttribute('role', 'alert');
         b.parentNode.insertBefore(old, b.nextSibling);
       }
-      old.textContent = 'Familetter は、いまは準備中です。このメールアドレスでは、ログインできません。';
+      old.textContent = text;
+    }
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('#g-send') : null;
+      if (!b || opened) return;
+      var input = document.getElementById('g-email');
+      var v = input ? input.value : '';
+      if (okMail && okFor === v) return; /* 確かめ済みの許可したメールアドレス。ページの仕組みがメールを送る */
+      e.preventDefault(); e.stopImmediatePropagation();
+      /* 自動入力などで、欄の字を確かめる前に押された時も、ここで確かめてから送る */
+      hash(v).then(function (h) {
+        okFor = v; okMail = ALLOW.indexOf(h) >= 0;
+        if (okMail) { var m = document.getElementById('fl-gate-msg'); if (m) m.remove(); b.click(); }
+        else say(b, 'Familetter は、いまは準備中です。このメールアドレスでは、ログインできません。');
+      });
     }, true);
   }
 })();
