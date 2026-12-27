@@ -56,7 +56,7 @@ COPIES = [
     "続きは、あなたが生きてください",
 ]
 
-START = "https://familetter.net/#login"
+START = "https://carryletters.com/#login"
 N = len(COPIES)
 
 

@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.join(HERE, '..', 'docs')
 FB = os.path.join(HERE, 'fb') + os.sep
-ORIGIN = 'https://familetter.net'
+ORIGIN = 'https://carryletters.com'
 KEY = 'firebase:authUser:AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo:[DEFAULT]'
 OK_MAIL = 'natsume@izm.ne.jp'
 

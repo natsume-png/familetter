@@ -69,7 +69,7 @@ with sync_playwright() as p:
     # A. 生年月日を入れると、すぐに年表ができる（ログインしていない人）
     pg.goto(PAGE); wait(400)
     ok('A0 最初は、年表の場所が隠れている', pg.locator('#nenOut').is_hidden())
-    ok('A0c ログインしていない時、上のボタンは「ログイン」', pg.inner_text('.head-btns .btn-line') == 'ログイン' and pg.get_attribute('.head-btns .btn-line', 'href') == 'https://familetter.net/#login')
+    ok('A0c ログインしていない時、上のボタンは「ログイン」', pg.inner_text('.head-btns .btn-line') == 'ログイン' and pg.get_attribute('.head-btns .btn-line', 'href') == 'https://carryletters.com/#login')
     ok('A0b ログインしていない時の説明と、ログインのリンクがある', 'このブラウザの中に保存' in pg.inner_text('#nenNote') and pg.locator('#nenNote a[href="../#login"]').count() == 1, pg.inner_text('#nenNote'))
     pg.fill('#by', '1972'); pg.select_option('#bm', '5'); pg.select_option('#bd', '20'); wait(300)
     ok('A1 年表が出る', pg.locator('#nenOut').is_visible() and pg.locator('.period').count() == 5, pg.locator('.period').count())
