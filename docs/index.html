@@ -24,132 +24,65 @@ button{cursor:pointer}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<!-- landing-head:start（tools/build_landing.py が書きこむ。直す時は、tools/build_landing.py を直して、もう一度動かす） -->
+<!-- landing-head:start -->
 <script>
 /* 最初に出す画面を決める。landing＝トップページ。gate＝入会とログインの画面。app＝ログインしたあとの画面。
-   アドレスの最後が #login の時、メールのリンクから来た時、前にログインしたブラウザの時は、gate から始める。 */
+   アドレスの最後の「#」で、出す画面が決まる。
+   ・何も無い時と、トップページの中の位置（#family など）の時：トップページ。ログインしている人にも、まずトップページを見せる
+   ・#login の時：入会とログインの画面。ログインしている人には、ログインしたあとの画面
+   ・そのほか（#app、#app-letter、#plan など）の時：ログインしたあとの画面。ログインしていない人には、先にログインの画面を出し、ログインが済んだら続きの画面を出す
+   window.FL_AFTER_LOGIN が空の文字の時は、「#」が無くても、ログインしたあとの画面を出す（試験で使う） */
 (function(){
   var d=document.documentElement,was=false,link=/[?&]oobCode=/.test(location.search);
+  var TOP=['','#','#top','#main','#letters','#family','#history','#reunion'];
   try{was=!!localStorage.getItem('fl-in');}catch(e){}
   window.__flView=function(v){d.setAttribute('data-view',v);};
-  window.__flView(link||was||location.hash==='#login'?'gate':'landing');
-  function open(){window.__flView('gate');if(window.__flOpenLogin)window.__flOpenLogin();}
-  window.addEventListener('hashchange',function(){
-    if(d.getAttribute('data-view')==='app')return;
-    if(location.hash==='#login')open();
+  window.__flIsTop=function(){return TOP.indexOf(location.hash)>=0;};
+  window.__flView(link||!window.__flIsTop()||(was&&window.FL_AFTER_LOGIN==='')?'gate':'landing');
+  function open(){
+    window.__flView('gate');if(window.__flOpenLogin)window.__flOpenLogin();
+  }
+  window.__flRoute=function(){
+    if(window.__flShow&&window.__flShow())return; /* ログインしている時 */
+    if(!window.__flIsTop())open();
     else if(!(window.__flBusy&&window.__flBusy()))window.__flView('landing');
-  });
+  };
+  window.addEventListener('hashchange',window.__flRoute);
   document.addEventListener('click',function(e){
-    var a=e.target&&e.target.closest?e.target.closest('a[href="#login"]'):null;
-    if(a&&location.hash==='#login'&&d.getAttribute('data-view')==='landing')open();
+    var a=e.target&&e.target.closest?e.target.closest('#landing a[href^="#"]'):null;
+    if(a&&a.getAttribute('href')===location.hash&&!window.__flIsTop()&&d.getAttribute('data-view')==='landing')window.__flRoute();
   });
 })();
 </script>
 <style>
-html[data-view="landing"] #gate,html[data-view="landing"] body>header.top,html[data-view="landing"] body>nav.tabs,html[data-view="landing"] #banner,html[data-view="landing"] body>main,html[data-view="landing"] #modal{display:none}
+html[data-view="landing"] #gate,html[data-view="landing"] body>header.top,html[data-view="landing"] body>nav.tabs,html[data-view="landing"] #banner,html[data-view="landing"] #plan-bar,html[data-view="landing"] body>main,html[data-view="landing"] #modal{display:none}
 html:not([data-view="landing"]) #landing{display:none}
-html[data-view="landing"] body{background:#fff}
-#landing :focus-visible{outline-color:#126e6c}
-/* 長さの単位。--u＝ページの箱の幅の100分の1。--s＝家系図の絵の幅の100分の1。--t1、--t2、--t3＝下の写真1枚の幅の100分の1。
-   まず、画面の幅から計算する（古いブラウザ用）。新しいブラウザでは、下の @supports の中で、箱の幅からじかに決まる長さ（cqw）に取りかえる。 */
-#landing{--u:min(1vw,15.36px);--s:calc(var(--u)*.6094);--t1:calc(var(--u)*.3537);--t2:calc(var(--u)*.3244);--t3:calc(var(--u)*.3166)}
-.lp-hero{display:grid;grid-template-columns:39.06% 60.94%}
-.lp-tiles{display:grid;grid-template-columns:544fr 499fr 487fr;gap:calc(var(--u)*.26)}
-.lp-nw{white-space:nowrap}
-.lp-btn{transition:filter .15s}
-.lp-btn:hover{filter:brightness(1.06)}
-.lp-link:hover{text-decoration:underline!important;text-underline-offset:.3em}
-@supports (container-type:inline-size){
-#landing{--u:1cqw;--s:1cqw;--t1:1cqw;--t2:1cqw;--t3:1cqw}
-@container lpw (max-width:1123px){.lp-nw{white-space:normal}}
-@container lpw (max-width:980px){.lp-nav{display:none!important}}
-@container lpw (max-width:860px){.lp-hero{grid-template-columns:minmax(0,1fr)}.lp-blob{display:none}.lp-lc{background:#ffffff;padding:28px 20px 30px!important}.lp-tiles{grid-template-columns:minmax(0,1fr);gap:4px}}
-}
-@supports not (container-type:inline-size){
-@media (max-width:1123px){.lp-nw{white-space:normal}}
-@media (max-width:980px){.lp-nav{display:none!important}}
-@media (max-width:860px){#landing{--s:var(--u);--t1:var(--u);--t2:var(--u);--t3:var(--u)}.lp-hero{grid-template-columns:minmax(0,1fr)}.lp-blob{display:none}.lp-lc{background:#ffffff;padding:28px 20px 30px!important}.lp-tiles{grid-template-columns:minmax(0,1fr);gap:4px}}
-}
 </style>
+<link rel="preload" href="top/mincho-regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="top/top.css">
+<script src="top/top.js" defer></script>
 <!-- landing-head:end -->
 </head>
 <body>
-<!-- landing:start（tools/build_landing.py が書きこむ。直す時は、tools/build_landing.py を直して、もう一度動かす） -->
-<div id="landing" style="background: #ffffff; color: #0b4041; font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif; line-height: normal">
-<header style="background: #ffffff; border-bottom: 1px solid #d9ebf2; font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif">
-<div style="max-width: 1536px; margin: 0 auto; container-type: inline-size; container-name: lpw">
-<div style="box-sizing: border-box; min-height: clamp(56px, calc(var(--u) * 4.948), 76px); padding: 4px max(12px, calc(var(--u) * 1.172)) 8px max(16px, calc(var(--u) * 4.362)); display: flex; align-items: center; flex-wrap: wrap; column-gap: calc(var(--u) * 1.302); row-gap: 6px">
-<a href="#landing" style="flex: none; min-width: calc(var(--u) * 18.750); display: flex; align-items: center; text-decoration: none"><img src="img/logo.png" alt="Familetter（ファミレター）" decoding="async" style="display: block; width: max(min(calc(var(--u) * 38), 150px), calc(var(--u) * 16.276)); height: auto; aspect-ratio: 626 / 115"></a>
-<nav class="lp-nav" aria-label="おもなメニュー" style="position: relative; top: calc(var(--u) * -0.195); margin-left: calc(var(--u) * 5.208); display: flex; align-items: center; gap: calc(var(--u) * 1.497); font-size: clamp(13px, calc(var(--u) * 1.367), 21px); font-size: clamp(13px, round(calc(var(--u) * 1.367), 1px), 21px); font-weight: 500; letter-spacing: 0.03em; white-space: nowrap">
-<a href="#lp-photos" class="lp-link" style="display: inline-flex; align-items: center; min-height: 44px; color: #16393a; text-decoration: none">家族の写真</a><span aria-hidden="true" style="color: #c3d2d3">/</span>
-<a href="#lp-tree" class="lp-link" style="display: inline-flex; align-items: center; min-height: 44px; color: #16393a; text-decoration: none">家系図</a><span aria-hidden="true" style="color: #c3d2d3">/</span>
-<a href="#lp-message" class="lp-link" style="display: inline-flex; align-items: center; min-height: 44px; color: #16393a; text-decoration: none">メッセージ</a><span aria-hidden="true" style="color: #c3d2d3">/</span>
-<a href="#lp-message" class="lp-link" style="display: inline-flex; align-items: center; min-height: 44px; color: #16393a; text-decoration: none">未来への手紙</a>
-</nav>
-<div style="margin-left: auto; display: flex; align-items: center; gap: max(6px, calc(var(--u) * 0.911))">
-<a href="#login" class="lp-btn" style="display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 0 max(12px, calc(var(--u) * 1.758)) calc(var(--u) * 0.195); border: 1.5px solid #0b4041; border-radius: 999px; font-size: clamp(13px, calc(var(--u) * 1.107), 17px); font-size: clamp(13px, round(calc(var(--u) * 1.107), 1px), 17px); font-weight: 500; letter-spacing: 0.03em; color: #0b4041; text-decoration: none; white-space: nowrap">ログイン</a>
-<a href="#login" class="lp-btn" style="display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 0 max(12px, calc(var(--u) * 1.758)) calc(var(--u) * 0.260); border-radius: 999px; background: #fc8e6c; font-size: clamp(13px, calc(var(--u) * 1.237), 19px); font-size: clamp(13px, round(calc(var(--u) * 1.237), 1px), 19px); font-weight: 700; letter-spacing: 0.09em; color: #ffffff; text-decoration: none; white-space: nowrap">はじめる</a>
-</div>
-</div>
-</div>
-</header>
-<section style="background: linear-gradient(90deg, #ffffff 0%, #ffffff 50%, #dcf1f9 50%, #dcf1f9 100%)">
-<div style="max-width: 1536px; margin: 0 auto; container-type: inline-size; container-name: lpw">
-<div class="lp-hero" style="position: relative; overflow: hidden; background: linear-gradient(90deg, #e6f5fb 0%, #e2f4fa 50%, #dcf1f9 100%)">
-<svg class="lp-blob" viewBox="0 0 1536 709" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"><path d="M0 0H690C628 100 588 196 598 292C610 396 676 458 642 566C620 640 556 690 480 709H0Z" fill="#ffffff" opacity="0.6"/><path d="M0 0H652C598 96 566 190 578 290C590 392 650 452 618 560C596 632 530 684 452 709H0Z" fill="#ffffff"/></svg>
-<div class="lp-lc" style="position: relative; z-index: 1; min-width: 0; box-sizing: border-box; padding: calc(var(--u) * 4.557) 0 calc(var(--u) * 3.385) max(20px, calc(var(--u) * 2.539)); display: flex; flex-direction: column; align-items: flex-start">
-<h1 style="margin: 0 0 0 calc(var(--u) * 0.130); font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif; font-weight: 700; font-size: clamp(34px, calc(var(--u) * 4.688), 72px); font-size: clamp(34px, round(calc(var(--u) * 4.688), 1px), 72px); line-height: 1.25; letter-spacing: 0; font-feature-settings: 'palt'; white-space: nowrap; color: #0b4041">家族は、<br>思っているより<br><span style="position: relative; display: inline-block">つながっている。<svg viewBox="0 0 255 23" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 3.06em; top: 101%; width: 3.55em; height: 0.32em; overflow: visible"><path d="M0 18.5C40 4 100 -0.5 140 0C180 1 220 6 254 12L254 13.2C220 8.5 180 4.5 140 3.6C100 3.5 40 8 0 22.5Z" fill="#fdae90"/></svg></span></h1>
-<p class="lp-nw" style="margin: max(26px, calc(var(--u) * 3.776)) 0 0; font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif; font-weight: 500; font-size: clamp(15px, calc(var(--u) * 1.367), 21px); font-size: clamp(15px, round(calc(var(--u) * 1.367), 1px), 21px); line-height: 1.66; letter-spacing: 0.08em; color: #2f3d3e">親戚と家系図をつなぎ、写真や近況を分かち合う。<br>親や祖父母の写真とあなたの手紙を、まだ見ぬ子孫へ。</p>
-<a href="#login" class="lp-btn" style="margin: max(22px, calc(var(--u) * 2.930)) 0 0 calc(var(--u) * -0.260); display: inline-flex; align-items: center; justify-content: center; gap: 0.65em; box-sizing: border-box; width: calc(var(--u) * 31.901); min-width: min(300px, 100%); max-width: 100%; padding: max(10px, calc(var(--u) * 1.074)) 1em max(14px, calc(var(--u) * 1.465)) calc(1em + calc(var(--u) * 0.391)); border-radius: 999px; background: linear-gradient(180deg, #137270, #106b69); box-shadow: 0 calc(var(--u) * 0.456) calc(var(--u) * 1.172) rgba(16,107,105,0.26); font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif; font-weight: 700; font-size: clamp(16px, calc(var(--u) * 1.693), 26px); font-size: clamp(16px, round(calc(var(--u) * 1.693), 1px), 26px); line-height: 1.3; letter-spacing: 0.05em; color: #ffffff; text-decoration: none; white-space: nowrap">自分から、家系図をはじめる<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 1.15em; height: 1.15em; flex: none"><path d="M3 12h18M14.5 5.5l6.5 6.5-6.5 6.5"/></svg></a>
-</div>
-<div style="position: relative; z-index: 1; min-width: 0; aspect-ratio: 936 / 709; container-type: inline-size; font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif">
-<svg viewBox="0 0 936 709" preserveAspectRatio="none" fill="none" stroke="#0a8f81" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%">
-<path d="M157 187V173Q157 163 167 163H394Q404 163 404 153V139M191 139V163M290 163V186"/>
-<path d="M142 333V343Q142 354 153 354H203Q217 354 217 368V378M430 333V343Q430 354 419 354H231Q217 354 217 368"/>
-<path d="M317 401Q340 401 350 390Q360 379 378 379H611Q626 379 626 364V264Q626 249 641 249H668M493 379V402"/>
-<path d="M200 582V606Q200 620 214 620H226"/>
-</svg>
-<div style="position: absolute; left: 11.538%; top: 2.116%; width: 17.521%; aspect-ratio: 164 / 125; box-sizing: border-box; border: calc(var(--s) * 0.427) solid #ffffff; border-radius: calc(var(--s) * 1.496); overflow: hidden; background: #ffffff; box-shadow: 0 calc(var(--s) * 0.855) calc(var(--s) * 2.350) rgba(52,110,130,0.22)"><img src="img/sepia_man.jpg" alt="祖父の若いころの白黒写真（見本）" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: center"></div>
-<div style="position: absolute; left: 34.402%; top: 2.116%; width: 17.628%; aspect-ratio: 165 / 125; box-sizing: border-box; border: calc(var(--s) * 0.427) solid #ffffff; border-radius: calc(var(--s) * 1.496); overflow: hidden; background: #ffffff; box-shadow: 0 calc(var(--s) * 0.855) calc(var(--s) * 2.350) rgba(52,110,130,0.22)"><img src="img/sepia_woman.jpg" alt="祖母の若いころの白黒写真（見本）" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: center"></div>
-<div style="position: absolute; left: 1.175%; top: 26.375%; width: 26.603%; aspect-ratio: 249 / 147; box-sizing: border-box; border: calc(var(--s) * 0.427) solid #ffffff; border-radius: calc(var(--s) * 1.496); overflow: hidden; background: #ffffff; box-shadow: 0 calc(var(--s) * 0.855) calc(var(--s) * 2.350) rgba(52,110,130,0.22)"><img src="img/elder_couple.jpg" alt="年配の夫婦の写真（見本）" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: center"></div>
-<div style="position: absolute; left: 34.722%; top: 26.375%; width: 27.350%; aspect-ratio: 256 / 147; box-sizing: border-box; border: calc(var(--s) * 0.427) solid #ffffff; border-radius: calc(var(--s) * 1.496); overflow: hidden; background: #ffffff; box-shadow: 0 calc(var(--s) * 0.855) calc(var(--s) * 2.350) rgba(52,110,130,0.22)"><img src="img/sakura_family.jpg" alt="桜の下の3人家族の写真（見本）" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: center"></div>
-<div style="position: absolute; left: 71.368%; top: 25.247%; width: 26.389%; aspect-ratio: 247 / 155; box-sizing: border-box; border: calc(var(--s) * 0.427) solid #ffffff; border-radius: calc(var(--s) * 1.496); overflow: hidden; background: #ffffff; box-shadow: 0 calc(var(--s) * 0.855) calc(var(--s) * 2.350) rgba(52,110,130,0.22)"><img src="img/hiking_family.jpg" alt="山を歩く親戚の家族の写真（見本）" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: center"></div>
-<div style="position: absolute; left: 40.705%; top: 56.700%; width: 25.534%; aspect-ratio: 239 / 154; box-sizing: border-box; border: calc(var(--s) * 0.427) solid #ffffff; border-radius: calc(var(--s) * 1.496); overflow: hidden; background: #ffffff; box-shadow: 0 calc(var(--s) * 0.855) calc(var(--s) * 2.350) rgba(52,110,130,0.22)"><img src="img/glasses_family.jpg" alt="父と子と母の写真（見本）" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: center"></div>
-<div style="position: absolute; left: 8.974%; top: 53.173%; width: 25.000%; aspect-ratio: 234 / 189; box-sizing: border-box; border: calc(var(--s) * 0.855) solid #fccda3; border-radius: calc(var(--s) * 2.350); overflow: hidden; background: #fccda3; box-shadow: 0 0 0 calc(var(--s) * 0.321) rgba(255,255,255,0.85), 0 calc(var(--s) * 1.068) calc(var(--s) * 2.778) rgba(52,110,130,0.26)"><img src="img/you.jpg" alt="あなたの写真（見本）" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; border-radius: calc(var(--s) * 1.496)"></div>
-<div style="position: absolute; left: 15.278%; top: 76.446%; width: 12.179%; height: 5.642%; border-radius: 999px; background: #fdcfac; box-shadow: 0 0 0 calc(var(--s) * 0.214) rgba(255,255,255,0.7), 0 calc(var(--s) * 0.321) calc(var(--s) * 0.855) rgba(120,70,40,0.16); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: max(10px, calc(var(--s) * 2.030)); font-size: max(10px, round(calc(var(--s) * 2.030), 1px)); letter-spacing: 0.06em; color: #0b4041; white-space: nowrap">あなた</div>
-<div style="position: absolute; left: 66.453%; top: 12.271%; width: 21.581%; height: 10.578%; border-radius: calc(var(--s) * 2.991); background: #feeee4; box-shadow: 0 0 0 calc(var(--s) * 0.214) rgba(255,255,255,0.6), 0 calc(var(--s) * 0.427) calc(var(--s) * 1.282) rgba(120,70,40,0.1); box-sizing: border-box; padding: calc(var(--s) * 0.748) 0 0 calc(var(--s) * 0.641); display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; font-size: max(10px, calc(var(--s) * 2.137)); font-size: max(10px, round(calc(var(--s) * 2.137), 1px)); line-height: 1.45; letter-spacing: 0.015em; color: #0b4041; white-space: nowrap">親戚の家系図と<br>つながりました</div>
-<div aria-hidden="true" style="position: absolute; left: 78.205%; top: 22.708%; width: 2.778%; height: 2.539%; background: #feeee4; clip-path: polygon(0 0, 100% 0, 46% 100%)"></div>
-<svg viewBox="0 0 50 48" fill="none" stroke="#fb9f7c" stroke-width="3" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 85.256%; top: 7.616%; width: 5.342%; height: 6.770%"><path d="M4 5.3L6 19.7M24.7 10L17 24M40 22L27.3 32M46.3 39.3L34 42.7"/></svg>
-<svg viewBox="0 0 70 78" aria-hidden="true" style="position: absolute; left: 18.162%; top: 87.729%; width: 7.479%; height: 11.001%"><rect width="70" height="78" rx="3" fill="#f3d9c9"/><path d="M0 3L48 39L0 75Z" fill="#f8e3d6"/><path d="M0 3L48 39L0 75" fill="none" stroke="#eec3a8" stroke-width="1.5"/></svg>
-<div style="position: absolute; left: 23.718%; top: 84.344%; width: 43.269%; height: 14.245%; border-radius: calc(var(--s) * 0.214); background: #faf4ea; box-shadow: 0 calc(var(--s) * 0.321) calc(var(--s) * 1.068) rgba(70,90,90,0.2)">
-<span style="position: absolute; left: 8.4%; top: 23%; font-family: 'Klee One', 'Yu Kyokasho', 'Hiragino Mincho ProN', 'Noto Serif CJK JP', serif; font-weight: 600; font-size: max(10px, calc(var(--s) * 2.350)); font-size: max(10px, round(calc(var(--s) * 2.350), 1px)); line-height: 1.2; letter-spacing: 0.09em; color: #104249; white-space: nowrap; transform: rotate(-3.5deg); transform-origin: left center">未来の家族へ</span>
-<span aria-hidden="true" style="position: absolute; left: 7%; top: 53%; width: 36%; height: calc(var(--s) * 0.321); border-radius: calc(var(--s) * 0.214); background: #d6e3bf; transform: rotate(-2.5deg); transform-origin: left center"></span>
-<span aria-hidden="true" style="position: absolute; left: 7%; top: 60%; width: 35%; border-top: calc(var(--s) * 0.214) dotted #b3bfbc"></span>
-<span aria-hidden="true" style="position: absolute; left: 7%; top: 72%; width: 35%; border-top: calc(var(--s) * 0.214) dotted #b3bfbc"></span>
-<span aria-hidden="true" style="position: absolute; left: 7%; top: 84%; width: 35%; border-top: calc(var(--s) * 0.214) dotted #b3bfbc"></span>
-<svg viewBox="0 0 30 52" fill="none" aria-hidden="true" style="position: absolute; left: 43.5%; top: 36%; width: 7.2%; height: 54%"><path d="M5 50C10 36 17 22 24 8" stroke="#8aa878" stroke-width="1.8" stroke-linecap="round"/><path d="M9 40c-6-1-8-5-8-9 5 0 9 3 8 9zM13 31c6 1 10-1 12-5-5-2-10 0-12 5zM14 28c-6-2-7-6-6-10 5 1 8 5 6 10zM19 19c5 0 9-3 10-7-5-1-9 2-10 7z" fill="#a9c39a"/><circle cx="25" cy="6" r="3" fill="#f2a765"/></svg>
-</div>
-<div style="position: absolute; left: 46.902%; top: 82.793%; width: 10.470%; aspect-ratio: 98 / 102; box-sizing: border-box; border: calc(var(--s) * 0.534) solid #fbfaf6; background: #fbfaf6; box-shadow: 0 calc(var(--s) * 0.427) calc(var(--s) * 1.282) rgba(60,70,70,0.28); transform: rotate(-6deg)"><img src="img/old_house.jpg" alt="古い家の写真（見本）" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover"></div>
-<div style="position: absolute; left: 55.769%; top: 84.203%; width: 11.218%; aspect-ratio: 105 / 107; box-sizing: border-box; border: calc(var(--s) * 0.534) solid #fbfaf6; background: #fbfaf6; box-shadow: 0 calc(var(--s) * 0.427) calc(var(--s) * 1.282) rgba(60,70,70,0.28); transform: rotate(4deg)"><img src="img/old_kids.jpg" alt="子ども2人の古い写真（見本）" decoding="async" style="display: block; width: 100%; height: 100%; object-fit: cover"></div>
-<p style="position: absolute; right: 3.312%; top: 93.089%; margin: 0; font-size: max(10px, calc(var(--s) * 1.709)); font-size: max(10px, round(calc(var(--s) * 1.709), 1px)); line-height: 1.3; letter-spacing: 0.04em; color: #2f6a73; white-space: nowrap">家系図のイメージ</p>
-</div>
-</div>
-</div>
-</section>
-<section style="background: #ffffff">
-<div style="max-width: 1536px; margin: 0 auto; container-type: inline-size; container-name: lpw">
-<div class="lp-tiles" style="padding-top: calc(var(--u) * 0.260)">
-<div id="lp-tree" style="position: relative; container-type: inline-size; overflow: hidden"><img src="img/tile1.jpg" alt="桜の下で食卓を囲む親戚の写真（見本）" decoding="async" style="display: block; width: 100%; height: auto; aspect-ratio: 1088 / 468"><div style="position: absolute; left: 2.94%; top: 67.9%; width: 42.3%; height: 23.5%; box-sizing: border-box; border-radius: 999px; background: #fdfcfb; box-shadow: 0 calc(var(--t1) * 0.6) calc(var(--t1) * 1.6) rgba(30,60,60,0.18); padding-bottom: calc(var(--t1) * 1); display: flex; align-items: center; justify-content: center; gap: calc(var(--t1) * 2.2); font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif; font-weight: 700; font-size: calc(var(--t1) * 4.049); font-size: round(calc(var(--t1) * 4.049), 1px); letter-spacing: 0.075em; color: #0b4041; white-space: nowrap"><svg viewBox="0 0 24 24" fill="none" stroke="#ee7d5c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 1.35em; height: 1.35em; flex: none"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 13.6c2.7 0.1 4.5 1.9 4.5 4.6"/></svg><span>親戚と出会う</span></div></div>
-<div id="lp-photos" style="position: relative; container-type: inline-size; overflow: hidden"><img src="img/tile2.jpg" alt="アルバムを見る祖母と孫の写真（見本）" decoding="async" style="display: block; width: 100%; height: auto; aspect-ratio: 998 / 468"><div style="position: absolute; left: 2.2%; top: 67.9%; width: 48.5%; height: 23.5%; box-sizing: border-box; border-radius: 999px; background: #fdfcfb; box-shadow: 0 calc(var(--t2) * 0.6) calc(var(--t2) * 1.6) rgba(30,60,60,0.18); padding-bottom: calc(var(--t2) * 1); display: flex; align-items: center; justify-content: center; gap: calc(var(--t2) * 2.2); font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif; font-weight: 700; font-size: calc(var(--t2) * 4.214); font-size: round(calc(var(--t2) * 4.214), 1px); letter-spacing: 0.085em; color: #0b4041; white-space: nowrap"><svg viewBox="0 0 24 24" fill="none" stroke="#ee7d5c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 1.35em; height: 1.35em; flex: none"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17.5l4.5-4 3 2.6 3.5-3.6 4 4.4"/></svg><span>写真を受け継ぐ</span></div></div>
-<div id="lp-message" style="position: relative; container-type: inline-size; overflow: hidden"><img src="img/tile3.jpg" alt="ビデオ通話で手を振る女性の写真（見本）" decoding="async" style="display: block; width: 100%; height: auto; aspect-ratio: 974 / 468"><div style="position: absolute; left: 2.87%; top: 67.9%; width: 46.6%; height: 23.5%; box-sizing: border-box; border-radius: 999px; background: #fdfcfb; box-shadow: 0 calc(var(--t3) * 0.6) calc(var(--t3) * 1.6) rgba(30,60,60,0.18); padding-bottom: calc(var(--t3) * 1); display: flex; align-items: center; justify-content: center; gap: calc(var(--t3) * 2.2); font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif; font-weight: 700; font-size: calc(var(--t3) * 4.317); font-size: round(calc(var(--t3) * 4.317), 1px); letter-spacing: 0.08em; color: #0b4041; white-space: nowrap"><svg viewBox="0 0 24 24" fill="none" stroke="#ee7d5c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 1.35em; height: 1.35em; flex: none"><path d="M21 3.5L3.5 10.2l6.3 2.6L21 3.5zM21 3.5l-4.2 15.2-7-5.9M9.8 12.8v5.4l2.9-2.9"/></svg><span>想いを届ける</span></div></div>
-</div>
-</div>
-</section>
-<footer style="background: #ffffff; font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif">
-<div style="max-width: 1536px; margin: 0 auto; container-type: inline-size; container-name: lpw">
-<p id="lp-note" style="margin: 0; max-width: 62em; padding: 18px max(16px, calc(var(--u) * 2.539)) 28px; font-size: 14px; line-height: 1.8; letter-spacing: 0.03em; color: #4a5f61">Familetter（ファミレター）は、いま、試しの版です。自分と親戚の登録、写真、家系図、日誌、子孫へのメッセージを残すことは、いま使えます。親戚の家系図とつながること、親戚どうしでメッセージを送りあうこと、残したメッセージを相手が読めるようにすることは、これから作ります。</p>
-</div>
-</footer>
+<!-- landing:start トップページ。見た目は docs/top/top.css、写真の自動の切りかえは docs/top/top.js -->
+<div id="landing" class="tile">
+<a class="skip" href="#main">本文へ移動</a><header class="site-header shell"><a class="brand" href="#top" aria-label="Familetter トップへ"><img src="top/logo.webp" width="2172" height="724" alt="Familetter"></a><nav aria-label="メインナビゲーション"><a class="desktop-link" href="#letters">写真と手紙</a><a class="desktop-link" href="#family">家系図</a><a class="desktop-link" href="#history">自分史</a><a class="desktop-link" href="#reunion">再会</a><a class="login" href="#login" id="lp-login">ログイン</a><a class="button" href="#login" id="lp-start">はじめる</a></nav></header><main id="main"><section class="hero shell"><div class="hero-copy"><h1 data-copy="main">生きた証を伝える<span class="sns">SNS</span></h1></div><div class="slideshow" aria-label="人生の写真・自動スライド"><div class="slides"><img class="slide is-active" src="top/photo-06.webp" width="1774" height="887" alt="私たちは、こんな顔で、こんなふうに、笑っていました。" fetchpriority="high"><img class="slide" src="top/photo-01.webp" width="1774" height="887" alt="" aria-hidden="true"></div></div></section><nav class="feature-nav shell" aria-label="4つの機能"><a href="#letters"><span class="badge"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="32" height="25" rx="3"/><path d="m5 9 15 12L35 9M5 31l11-13m19 13L24 18"/></svg></span><span>写真と手紙</span></a><a href="#family"><span class="badge"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="15" y="3" width="10" height="9" rx="2"/><path d="M20 12v8M8 27v-7h24v7"/><rect x="3" y="27" width="10" height="10" rx="2"/><rect x="27" y="27" width="10" height="10" rx="2"/></svg></span><span>家系図でつながる</span></a><a href="#history"><span class="badge"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="15" y="3" width="10" height="22" rx="5"/><path d="M9 16v4a11 11 0 0 0 22 0v-4M20 31v6m-7 0h14"/></svg></span><span>AIと自分史</span></a><a href="#reunion"><span class="badge"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 3 14 5v11c0 9-14 18-14 18S6 28 6 19V8Z"/><path d="m13 19 5 5 10-11"/></svg></span><span>旧友との再会</span></a></nav><div class="features shell"><section class="feature feature-letters" id="letters">
+      <div class="feature-heading"><span class="badge"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="32" height="25" rx="3"/><path d="m5 9 15 12L35 9M5 31l11-13m19 13L24 18"/></svg></span><p class="eyebrow">写真と手紙</p><h2 data-copy="letters-title">あなたの写真・手紙・動画を<span class="phrase">ずっと保存（※1）、</span><span class="phrase">まだ見ぬ家族へ伝えます。</span></h2></div>
+      <figure class="feature-image"><img src="top/photo-01.webp" width="1774" height="887" alt="古い家族写真と手紙。家系図の名前に、顔と声とエピソードを。" loading="lazy"></figure>
+      <div class="feature-body"><p class="description" data-copy="letters-body">名前や家系図から検索してくれた未来の家族に、あなたの写真と手紙が届きます。親や祖父母から受け継いだ写真も、次の世代へ手渡せます。</p><a class="button outline" href="#app-letter"><span class="button-art" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9.5" width="24" height="17" rx="1.6"/><path d="m4.5 11 11 8.5L26.5 11M4.5 25l8-6m14 6-7.5-6"/><path class="art-accent" d="M21 9c.4-3.5 2.3-5.7 6-6-.1 3.3-2.1 5.4-6 6Z"/></svg></span><span class="button-label">写真と手紙を残す</span><span class="button-pin" aria-hidden="true"></span></a></div>
+      <p class="footnote" data-copy="letters-note">※1.「半永久的な保存」という契約はないため、契約上は「100年間の保存」としていますが、半永久的な保存を目指します。</p></section><section class="feature feature-family" id="family">
+      <div class="feature-heading"><span class="badge"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="15" y="3" width="10" height="9" rx="2"/><path d="M20 12v8M8 27v-7h24v7"/><rect x="3" y="27" width="10" height="10" rx="2"/><rect x="27" y="27" width="10" height="10" rx="2"/></svg></span><p class="eyebrow">家系図と親戚交流</p><h2 data-copy="family-title">家系図がつながると、<span class="phrase">親戚と交流できます。</span></h2></div>
+      <figure class="feature-image"><img src="top/photo-04.webp" width="1774" height="887" alt="イタリアの港で一枚の写真を見る二人。海を渡ったひいおじいちゃんの弟。その孫に、会えた。" loading="lazy"></figure>
+      <div class="feature-body"><p class="description" data-copy="family-body">ユーザーの家系図と家系図が結びつくと、遠く離れた親戚や、まだ知らなかった親戚と、メッセージを交わせるようになります。</p><a class="button outline" href="#app-tree"><span class="button-art" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="6.5" r="3.4"/><circle cx="6.5" cy="25" r="3.4"/><circle cx="25.5" cy="25" r="3.4"/><path d="M16 10v7M6.5 21.5V17h19v4.5"/><path class="art-accent" d="M18.8 12c4 0 6-1.7 6.5-4.5-3.3-.3-5.8 1.2-6.5 4.5Z"/></svg></span><span class="button-label">家系図をつくる</span><span class="button-pin" aria-hidden="true"></span></a></div>
+      </section><section class="feature feature-history" id="history">
+      <div class="feature-heading"><span class="badge"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="15" y="3" width="10" height="22" rx="5"/><path d="M9 16v4a11 11 0 0 0 22 0v-4M20 31v6m-7 0h14"/></svg></span><p class="eyebrow">月1回のAI自分史</p><h2 data-copy="history-title">写真や動画、AIとのおしゃべりで、<span class="phrase">あなたの自分史が。</span></h2></div>
+      <figure class="feature-image"><img src="top/photo-41.webp" width="1774" height="887" alt="引っ越しの日、窓辺に座る女性。この部屋には、まだ私ひとりしかいませんでした。" loading="lazy"></figure>
+      <div class="feature-body"><p class="description" data-copy="history-body">真っ白な画面を前に、何を書こうか悩む必要はありません。AIからのやさしい質問に答えて話すうちに、記憶や近況が整理され、読みやすい記録になります。</p><a class="button outline" href="jibunshi/"><span class="button-art" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8.5C12 5.7 7 5.8 3.5 7v20c4.2-1.4 8.3-.9 12.5 1.7C20.2 26.1 24.3 25.6 28.5 27V7C25 5.8 20 5.7 16 8.5ZM16 8.5v20"/><path d="m7 13 5 1.2m-5 4 5 1.2m8-6.2 5-1.2m-5 6.2 5-1.2"/><path class="art-accent" d="M21 5v6l2-1.3 2 1.3V4.6"/></svg></span><span class="button-label">自分史をつくる</span><span class="button-pin" aria-hidden="true"></span></a></div>
+      </section><section class="feature feature-reunion" id="reunion">
+      <div class="feature-heading"><span class="badge"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 3 14 5v11c0 9-14 18-14 18S6 28 6 19V8Z"/><path d="m13 19 5 5 10-11"/></svg></span><p class="eyebrow">本人確認と旧友との再会</p><h2 data-copy="reunion-title">懐かしい仲間や先生とも、<span class="phrase">もう一度。</span></h2></div>
+      <figure class="feature-image"><img src="top/photo-27.webp" width="1774" height="887" alt="海辺でふざけてポーズをとる、若い頃の仲間たち。この変なポーズは、まねしなくていい。" loading="lazy"></figure>
+      <div class="feature-body"><p class="description" data-copy="reunion-body">マイナンバーカードによる本人確認で、なりすましへの不安を減らし、「お久しぶり！」を支えます。</p><a class="button outline" href="#app-kin"><span class="button-art" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="4"/><circle cx="23" cy="10" r="4"/><path d="M2.8 27v-3.3c0-4.1 2.5-6.5 7.2-6.5s7.2 2.4 7.2 6.5V27M19.3 17.9c1-.5 2.2-.7 3.7-.7 4.1 0 6.2 2.4 6.2 6.5V27"/><path class="art-accent" d="M13.7 24.5c2.8 2.6 6 2.6 8.4 0"/></svg></span><span class="button-label">つながりを見つける</span><span class="button-pin" aria-hidden="true"></span></a></div>
+      </section></div></main><footer class="site-footer shell"><a class="brand" href="#top" aria-label="Familetter トップへ"><img src="top/logo.webp" width="2172" height="724" alt="Familetter"></a><p>生きた証を伝えるSNS</p><a href="#top">ページの先頭へ</a></footer>
 </div>
 <!-- landing:end -->
 
@@ -169,7 +102,7 @@ html[data-view="landing"] body{background:#fff}
 #banner{margin:12px 20px 0;padding:10px 14px;border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn);border-radius:6px;font-size:14px}
 </style>
 <header class="top">
-  <div class="brand"><h1><img src="img/logo.png" alt="Familetter" width="626" height="115" style="display:block;height:36px;width:auto"></h1><span class="chip">ファミレター</span><span class="chip">試しの版</span></div>
+  <div class="brand"><h1><a href="#top" aria-label="Familetter トップページへ"><img src="img/logo.png" alt="Familetter" width="626" height="115" style="display:block;height:36px;width:auto"></a></h1><span class="chip">ファミレター</span><span class="chip">試しの版</span></div>
   <div class="who"><span id="me-mail"></span><button class="btn" id="logout" type="button" hidden>ログアウトする</button></div>
 </header>
 <nav class="tabs" role="tablist">
@@ -178,6 +111,7 @@ html[data-view="landing"] body{background:#fff}
   <button type="button" role="tab" data-tab="video" aria-selected="false">インタビュー動画</button>
   <button type="button" role="tab" data-tab="letter" aria-selected="false">子孫へのメッセージ</button>
   <a class="tablink" href="jibunshi/">AIと一緒に自分史を作る</a>
+  <a class="tablink" href="slide/#nenpyo">あなたの年表</a>
   <button type="button" role="tab" data-tab="about" aria-selected="false">この試しの版でできること</button>
 </nav>
 <div id="banner" hidden></div>
@@ -1991,7 +1925,9 @@ async function init(){
 }
 /* connect/connect.js（親戚の家系図とつながる機能）が使う */
 window.__flApp={S:S,render:render,commit:commit,buildGraph:buildGraph,relLabel:relLabel,years:years,avatar:avatar,el:el,clone:clone,norm:norm,
-  secretSet:secretSet,closeModal:closeModal,shrink:shrink,selfRec:selfRec,get viewer(){return viewer;},get tab(){return tab;},setTab:t=>{tab=t;render();},
+  secretSet:secretSet,closeModal:closeModal,shrink:shrink,selfRec:selfRec,get viewer(){return viewer;},get tab(){return tab;},
+  /* トップページから、ログインしたあとの画面を出す時に呼ぶ。隠れていた家系図の位置も合わせ直す */
+  open:t=>{if(t)tab=t;needCenter=true;render();},setTab:t=>{tab=t;render();},
   select:id=>{selected=id;needCenter=true;tab='tree';render();}};
 init();
 })();
@@ -2022,8 +1958,10 @@ let step=null; /* {kind:'enroll'|'signin', vid, resolver} */
 const view=v=>window.__flView(v);
 let ready=false,finishing=false;
 window.__flBusy=()=>!!step||!!auth.currentUser||finishing;
-window.__flOpenLogin=()=>{if(ready&&cur==='load'&&!window.__flBusy())show('mail');if(cur==='mail'){try{$('#g-email').focus();}catch(e){}}};
-document.querySelectorAll('.g-top').forEach(a=>a.addEventListener('click',()=>{if(!window.__flBusy())view('landing');}));
+/* ログインしていない人が「写真と手紙を残す」などを押した時は、ログインが済んだあとに出す画面を覚えておく */
+const keepNext=()=>{if(location.hash.startsWith('#app-')){try{localStorage.setItem('fl-next',JSON.stringify({p:location.pathname+location.hash,at:Date.now()}));}catch(e){}}};
+window.__flOpenLogin=()=>{if(ready&&!window.__flBusy())keepNext();if(ready&&cur==='load'&&!window.__flBusy())show('mail');if(cur==='mail'){try{$('#g-email').focus();}catch(e){}}};
+document.querySelectorAll('.g-top').forEach(a=>a.addEventListener('click',()=>{try{localStorage.removeItem('fl-next');}catch(e){}if(!window.__flBusy())view('landing');}));
 
 $('#g-send').addEventListener('click',async()=>{const m=$('#g-email').value.trim();if(!m){$('#g-email').focus();return;}
   $('#g-send').disabled=true;
@@ -2038,7 +1976,7 @@ $('#logout').addEventListener('click',async()=>{try{localStorage.removeItem('fl-
 
 async function finishLink(mail){
   finishing=true;view('gate');show('load');
-  try{await signInWithEmailLink(auth,mail,location.href);try{localStorage.removeItem('gs-mail');}catch(e){}history.replaceState(null,'',here());}
+  try{await signInWithEmailLink(auth,mail,location.href);try{localStorage.removeItem('gs-mail');}catch(e){}if(/[?&]oobCode=/.test(location.search))history.replaceState(null,'',here());}
   catch(e){
     if(e.code==='auth/multi-factor-auth-required'){
       try{const resolver=getMultiFactorResolver(auth,e);const hint=resolver.hints.find(h=>h.factorId===PhoneMultiFactorGenerator.FACTOR_ID);
@@ -2071,10 +2009,9 @@ let entered=false;const resolveBackend=window.__gsBackendResolve;
 function enter(user){
   if(entered)return;entered=true;
   /* 本人確認の画面や年表の画面から「ログインする」を押して来た人は、ログインが済んだら、その画面に戻す（同じサイトの中だけ） */
-  try{const n=localStorage.getItem('fl-next');if(n){localStorage.removeItem('fl-next');const o=JSON.parse(n);/* 1時間より前に押した物は使わない */if(o&&Date.now()-o.at<3600000&&/^\/(?!\/)[^\s]*$/.test(o.p)){location.assign(o.p);return;}}}catch(e){}
-  /* ログインしている人が、アドレスの最後に #app などの「#」を付けずに開いた時（メールのリンクでログインした直後も同じ）は、まずトップページ（slide/）を見せる。
-     トップページの「家系図を開く」は ../#app に来るので、ログインしたあとの画面を出す。window.FL_AFTER_LOGIN が空の文字の時は移らない（試験で使う） */
-  try{const to=window.FL_AFTER_LOGIN==null?'slide/':window.FL_AFTER_LOGIN;if(to&&!location.hash){location.replace(to);return;}}catch(e){}
+  try{const n=localStorage.getItem('fl-next');if(n){localStorage.removeItem('fl-next');const o=JSON.parse(n);/* 1時間より前に押した物は使わない */if(o&&Date.now()-o.at<3600000&&/^\/(?!\/)[^\s]*$/.test(o.p)){
+    /* 行き先がこのページの中の画面の時は、ページを開き直さずに、アドレスの「#」だけを付ける */
+    if(o.p.split('#')[0]===location.pathname)history.replaceState(null,'',o.p);else{location.assign(o.p);return;}}}}catch(e){}
   const base='users/'+user.uid;
   const snapOf=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
   const plain=o=>JSON.parse(JSON.stringify(o));
@@ -2095,9 +2032,21 @@ function enter(user){
   window.__flFb.user={uid:user.uid};
   $('#me-mail').textContent=user.email||'';$('#logout').hidden=false;$('#gate').hidden=true;
   try{localStorage.setItem('fl-in','1');}catch(e){}
-  view('app');window.scrollTo(0,0);
+  /* トップページの「ログイン」は「家系図を開く」に変える */
+  const lb=$('#lp-login');lb.textContent='家系図を開く';lb.setAttribute('href','#app-tree');$('#lp-start').setAttribute('href','#app');
   resolveBackend({db,assets});
+  window.__flShow();
 }
+/* ログインしている人に、アドレスの「#」に合った画面を出す。#app-letter のように書いてある時は、そのタブを開く */
+window.__flShow=()=>{
+  if(!entered||!window.__flFb.user)return false;
+  const was=document.documentElement.getAttribute('data-view');
+  if(window.__flIsTop()&&window.FL_AFTER_LOGIN!==''){view('landing');if(was==='gate')window.scrollTo(0,0);return true;}
+  const m=/^#app-(tree|journal|video|letter|kin)$/.exec(location.hash);
+  view('app');if(was!=='app')window.scrollTo(0,0);
+  if(window.__flApp&&(m||was!=='app'))window.__flApp.open(m&&m[1]);
+  return true;
+};
 /* 別のタブで入会やログインをした時は、保存先に聞き直してから、ログインしたあとの画面を出す */
 let checking=false;
 async function recheck(){
@@ -2119,9 +2068,9 @@ onAuthStateChanged(auth,async user=>{
   if(isSignInWithEmailLink(auth,location.href)){view('gate');let m=null;try{m=localStorage.getItem('gs-mail');}catch(e){}
     if(m)finishLink(m);else show('ask');return;}
   show('mail');
-  /* ログインしていない人が初めて開いた時は、トップページを出す。「ログイン」などを押して来た時（アドレスの最後が #login）は、メールアドレスの画面を出す */
-  if(first&&location.hash!=='#login')view('landing');
-  else if(location.hash==='#login'){try{$('#g-email').focus();}catch(e){}}
+  /* ログインしていない人には、トップページを出す。「ログイン」や「写真と手紙を残す」などを押して来た時は、メールアドレスの画面を出す */
+  if(window.__flIsTop()){if(first)view('landing');}
+  else{view('gate');keepNext();try{$('#g-email').focus();}catch(e){}}
 });
 </script>
 <script type="module">

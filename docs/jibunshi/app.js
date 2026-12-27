@@ -6,7 +6,7 @@
      meta/jibunshi           {skipped:[質問のid], photoQs:[{id, q, photo, ts}], title, author}
    読むだけ：meta/plan（ai.paid が true の人だけ使える。料金のスレッドが作る）、meta/nenpyo（年表。年表のスレッドが作る）、meta/app と people（自分の生まれた年）。 */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, multiFactor } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, limit } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 
@@ -70,8 +70,10 @@ function gate(msg, btns, price) {
   $('#g-price').hidden = !price;
 }
 onAuthStateChanged(auth, user => {
-  if (!user || !multiFactor(user).enrolledFactors.length) {
+  if (!user) { // メールのリンクだけでログインする。携帯電話の番号の登録は求めない
     gate('自分史を作るには、Familetterにログインしてください。', [{ main: true, href: '../#login', text: 'ログインする' }], true);
+    // ログインが済んだら、この画面に戻す
+    $('#g-btns a').addEventListener('click', () => { try { localStorage.setItem('fl-next', JSON.stringify({ p: location.pathname, at: Date.now() })); } catch (e) {} });
     return;
   }
   if (S.user) return;
@@ -96,7 +98,7 @@ function loaded() { return ['plan', 'meta', 'answers', 'chapters', 'app'].every(
 function render() {
   if (!loaded()) return;
   if (!paid()) {
-    gate('AIと一緒に自分史を作る機能は、AIの機能のお金を払った人が使えます。', [{ main: true, href: '../#plan-ai', text: '料金と、AIの機能の支払いの画面を開く' }, { href: '../', text: '家系図に戻る' }], true);
+    gate('AIと一緒に自分史を作る機能は、AIの機能のお金を払った人が使えます。', [{ main: true, href: '../#plan-ai', text: '料金と、AIの機能の支払いの画面を開く' }, { href: '../#app', text: '家系図に戻る' }], true);
     return;
   }
   $('#gate').hidden = true; $('#app').hidden = false;
