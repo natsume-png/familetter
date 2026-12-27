@@ -1938,7 +1938,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase
 import {getAuth,onAuthStateChanged,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink,signOut,multiFactor,PhoneAuthProvider,PhoneMultiFactorGenerator,RecaptchaVerifier,getMultiFactorResolver} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot,query,limit} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {getStorage,ref,uploadBytes,uploadBytesResumable,getDownloadURL,deleteObject} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
-const app=initializeApp({apiKey:"AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo",authDomain:"gosenzosama-sns.firebaseapp.com",projectId:"gosenzosama-sns",storageBucket:"gosenzosama-sns.firebasestorage.app",messagingSenderId:"437212787290",appId:"1:437212787290:web:593e1d6fb188440079de63"});
+const app=initializeApp({apiKey:"AIzaSyDsISyX8UYj6I98HXA8XHgEb5auvg-Y7KI",authDomain:"carryletters.firebaseapp.com",projectId:"carryletters",storageBucket:"carryletters.firebasestorage.app",messagingSenderId:"16542161469",appId:"1:16542161469:web:2fec1d64dd5fb6d5a5a854"});
 window.__gsModuleStarted=true;
 const auth=getAuth(app);auth.languageCode='ja';
 const fs=getFirestore(app),st=getStorage(app);
@@ -2078,7 +2078,7 @@ onAuthStateChanged(auth,async user=>{
    ログインと保存に使う Firebase（10.14.1）には手を付けず、新しい版の Firebase を、別の名前のアプリとして使う。
    AIの呼び出しは、App Check（reCAPTCHA Enterprise）で、このページからの呼び出しだと確かめてもらう。 */
 const SDK='13.5.1',MODEL='gemini-3.8-flash',LOCATION='asia-northeast1',SITE_KEY='6LdqdU0uAAAAAIaHGdzI3fNshF84aE1d5SfdNtHO';
-const CFG={apiKey:"AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo",authDomain:"gosenzosama-sns.firebaseapp.com",projectId:"gosenzosama-sns",storageBucket:"gosenzosama-sns.firebasestorage.app",messagingSenderId:"437212787290",appId:"1:437212787290:web:593e1d6fb188440079de63"};
+const CFG={apiKey:"AIzaSyDsISyX8UYj6I98HXA8XHgEb5auvg-Y7KI",authDomain:"carryletters.firebaseapp.com",projectId:"carryletters",storageBucket:"carryletters.firebasestorage.app",messagingSenderId:"16542161469",appId:"1:16542161469:web:2fec1d64dd5fb6d5a5a854"};
 const PROMPT=`これは、日本の戸籍（戸籍謄本、除籍謄本、改製原戸籍謄本など）の写真です。写真に書いてある人を、1人ずつ、全員書き出してください。
 - 氏名は、姓と名のあいだに半角の空白を1つ入れてください。旧字体は、写真のとおりに書いてください。
 - 性別は、続柄（長男、二女、妻、夫など）や、父母との続柄から分かる時だけ、男か女と書いてください。分からない時は、不明と書いてください。

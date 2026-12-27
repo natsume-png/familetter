@@ -9,7 +9,7 @@ import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where,
 const N = window.FL_NENPYO;
 const LOGIN = '../#login';
 
-const app = initializeApp({ apiKey: 'AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo', authDomain: 'gosenzosama-sns.firebaseapp.com', projectId: 'gosenzosama-sns', storageBucket: 'gosenzosama-sns.firebasestorage.app', messagingSenderId: '437212787290', appId: '1:437212787290:web:593e1d6fb188440079de63' });
+const app = initializeApp({ apiKey: 'AIzaSyDsISyX8UYj6I98HXA8XHgEb5auvg-Y7KI', authDomain: 'carryletters.firebaseapp.com', projectId: 'carryletters', storageBucket: 'carryletters.firebasestorage.app', messagingSenderId: '16542161469', appId: '1:16542161469:web:2fec1d64dd5fb6d5a5a854' });
 const auth = getAuth(app);
 const db = getFirestore(app);
 

@@ -1,8 +1,8 @@
 #!/bin/bash
 # Google Cloud Shell で、Familetter の Firebase の設定をまとめてやる。
 # 使い方：bash tools/cloudshell/setup.sh [段階]  段階：apis rules functions key admin（省くと、この5つを全部）。enforce、status、nophone は、名前を書いた時だけ動く
-P=gosenzosama-sns
-APP=1:437212787290:web:593e1d6fb188440079de63
+P=carryletters
+APP=1:16542161469:web:2fec1d64dd5fb6d5a5a854
 cd "$(dirname "$0")/../.."
 LOG=~/fl_setup.log
 ok(){ echo "OK  $*" | tee -a $LOG; }
@@ -48,7 +48,7 @@ if step key; then
   K=$(gcloud recaptcha keys list --format='value(name.basename(),displayName)' 2>>$LOG | awk '$2=="Familetter"{print $1; exit}')
   if [ -z "$K" ]; then
     K=$(gcloud recaptcha keys create --display-name=Familetter --web --integration-type=score \
-      --domains=familetter.net,www.familetter.net,carryletters.com,www.carryletters.com,natsume-png.github.io,gosenzosama-sns.web.app,gosenzosama-sns.firebaseapp.com,localhost \
+      --domains=familetter.net,www.familetter.net,carryletters.com,www.carryletters.com,natsume-png.github.io,carryletters.web.app,carryletters.firebaseapp.com,localhost \
       --format='value(name.basename())' 2>>$LOG)
   fi
   [ -n "$K" ] && ok "sitekey $K" || ng sitekey
