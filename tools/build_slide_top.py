@@ -56,7 +56,7 @@ COPIES = [
     "続きは、あなたが生きてください",
 ]
 
-START = "https://familetter.net/#login"
+START = "https://carryletters.com/#login"
 N = len(COPIES)
 
 
@@ -152,7 +152,7 @@ PAGE = f"""<!DOCTYPE html>
 </head>
 <body>
 <header class="head">
-  <a class="logo" href="#top" aria-label="Familetter（ファミレター） 最初の位置へ戻る"><img src="logo.png" width="626" height="115" alt="Familetter"></a>
+  <a class="logo" href="../" aria-label="Familetter（ファミレター） トップページへ"><img src="logo.png" width="626" height="115" alt="Familetter"></a>
   <nav class="nav" aria-label="おもなメニュー">
     <a href="#tree">家系図</a>
     <a href="#message">メッセージ</a>

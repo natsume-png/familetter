@@ -66,7 +66,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel=os.environ.get('FL_CHROME_CHANNEL') or None)
     ctx = b.new_context(viewport={'width': 1280, 'height': 900})
     ctx.route('**/*', route)
-    # ログインしている人をトップページ（slide/）へ移す動きは、tests/test_login_and_save.py で試す。この試験では移らないようにする
+    # ログインしている人にもトップページを見せる動きは、tests/test_login_and_save.py で試す。この試験では移らないようにする
     ctx.add_init_script("window.FL_AFTER_LOGIN=''")
     pg = ctx.new_page()
     logs = []

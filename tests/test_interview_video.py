@@ -50,6 +50,8 @@ def route(r):
     b = u.split('?')[0].split('#')[0]
     if b == APP or b == APP + 'index.html':
         return r.fulfill(status=200, content_type='text/html; charset=utf-8', body=open(HTML, encoding='utf-8').read())
+    if b.startswith(APP + 'top/'):  # トップページの見た目と写真は、tests/test_login_and_save.py で試す
+        return r.fulfill(status=200, body='')
     if b.startswith(APP + 'img/'):
         f = IMG + b.rsplit('/', 1)[1]
         if os.path.exists(f):
@@ -75,7 +77,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1280, 'height': 900})
     ctx.grant_permissions(['camera', 'microphone'], origin=ORIGIN)
     ctx.route('**/*', route)
-    # メールのリンクでログインした直後にトップページ（slide/）へ移る動きは、tests/test_login_and_save.py で試す。この試験では移らないようにする
+    # ログインしている人にもトップページを見せる動きは、tests/test_login_and_save.py で試す。この試験では移らないようにする
     ctx.add_init_script("window.FL_AFTER_LOGIN=''")
     pg = ctx.new_page()
     logs = []

@@ -39,7 +39,7 @@ DIGITAL_AUTH_ISSUER=
 DIGITAL_AUTH_CLIENT_ID=
 DIGITAL_AUTH_SCOPE=openid
 DIGITAL_AUTH_REDIRECT_URI=
-SITE_ORIGIN=https://familetter.net
+SITE_ORIGIN=https://carryletters.com
 ENV
   $FB deploy --only functions --project $P --non-interactive --force >>$LOG 2>&1 && ok functions || ng functions
 fi

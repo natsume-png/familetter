@@ -38,6 +38,8 @@ def route(r):
         return r.fulfill(status=200, content_type='text/javascript', body=open(f, encoding='utf-8').read())
     if u.startswith('https://www.gstatic.com/firebasejs/13.5.1/'):
         return r.fulfill(status=200, content_type='text/javascript', body=open(FBJ + u.rsplit('/', 1)[1], encoding='utf-8').read())
+    if u == APP + 'blank.html':  # 保存先のにせものに、記録を入れるための、何も無いページ
+        return r.fulfill(status=200, content_type='text/html', body='<!doctype html>')
     if u.startswith(APP):
         rel = u[len(APP):] or 'index.html'
         if rel.endswith('/'): rel += 'index.html'
@@ -60,7 +62,7 @@ LONG = '\n\n'.join(['私は、昭和の終わりに、豊橋の小さな町工�
 def seed(page, paid=True, extra=None, login=True):
     """保存先のにせものに、ログインした人と、料金の記録と、年表を入れる"""
     page.goto(APP + 'blank.html')
-    auth = {'users': {'taro@example.com': {'uid': 'uid1', 'factors': [{'factorId': 'phone', 'phoneNumber': '+819012345678'}]}}, 'current': 'taro@example.com' if login else None}
+    auth = {'users': {'taro@example.com': {'uid': 'uid1', 'factors': []}}, 'current': 'taro@example.com' if login else None}
     fs = {
         'users/uid1/meta/app': {'self': {'me': 'p1'}},
         'users/uid1/people/p1': {'name': '山田 太郎', 'by': '1965', 'owner': 'me'},
@@ -82,7 +84,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
     ctx = b.new_context(viewport={'width': 1280, 'height': 900}, accept_downloads=True, permissions=['microphone', 'camera'])
     ctx.route('**/*', route)
-    # ログインしている人をトップページ（slide/）へ移す動きは、tests/test_login_and_save.py で試す。この試験では移らないようにする
+    # ログインしている人にもトップページを見せる動きは、tests/test_login_and_save.py で試す。この試験では移らないようにする
     ctx.add_init_script("window.FL_AFTER_LOGIN=''")
     ctx.add_init_script(AI_INIT)
     pg = ctx.new_page()

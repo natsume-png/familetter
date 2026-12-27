@@ -134,7 +134,7 @@ try:
     pg.locator('#nenpyo').scroll_into_view_if_needed(); shot(pg, '年表_本人確認のあと')
 
     # 6. 家系図の画面。自分を登録して、写真を入れる。2枚目で、料金の案内が出る
-    pg.goto(SITE); W(3500)
+    pg.goto(SITE + '#app'); W(3500)
     ok('家系図：ログインしたまま、家系図の画面が出る', vis('#tab-tree'))
     pg.get_by_role('button', name='自分を登録する', exact=True).click(); W(300)
     pg.fill('#f-name', '山田 太郎'); pg.fill('#f-by', '1972'); pg.check('#f-sex-m')
@@ -192,7 +192,7 @@ try:
     shot(pg, '自分史_章の下書き')
 
     # 10. 親戚の家系図をさがす
-    pg.goto(SITE); W(3500)
+    pg.goto(SITE + '#app'); W(3500)
     pg.locator('.tabs button', has_text='親戚とつながる').click(); W(800)
     shot(pg, '親戚とつながる')
     pg.get_by_role('button', name='親戚の家系図をさがす', exact=True).click(); W(3000)
