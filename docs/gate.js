@@ -13,7 +13,7 @@
     '84ae313a05528fd9873f54f0d9f78424d488ca4b753c73ec3a4aab7123fb9904',
     '99d29e0d5f2cf798179b3fea70e7230b73089b1ee491f0dadf6da60a524764ab'
   ];
-  var KEY = 'firebase:authUser:AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo:[DEFAULT]';
+  var KEY = 'firebase:authUser:AIzaSyDsISyX8UYj6I98HXA8XHgEb5auvg-Y7KI:[DEFAULT]';
   var me = document.currentScript && document.currentScript.src;
   var ROOT = me ? me.replace(/gate\.js(\?.*)?$/, '') : location.origin + '/';
   var de = document.documentElement;

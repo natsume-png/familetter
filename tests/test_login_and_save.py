@@ -492,7 +492,7 @@ with sync_playwright() as p:
     btn('戸籍を見ながら、家系図にまとめて入れる')
     wait(300)
     ok('U30 戸籍の画面に、3人分の欄と、写真を読む欄（18歳以上の確かめつき）がある', pg.locator('#modal .kcard').count() == 3 and pg.locator('#k-files').count() == 1 and pg.locator('#k-adult').count() == 1, pg.locator('#modal .kcard').count())
-    ok('U30b 戸籍の画面を開くと、AIの部品を、ログインとは別のアプリとして読みこむ', pg.evaluate("()=>window.__ai&&window.__ai.app&&window.__ai.app.name==='fl-koseki'&&window.__ai.appCheck.app==='fl-koseki'&&window.__ai.backend.location==='asia-northeast1'&&window.__ai.model==='gemini-3.8-flash'") and pg.evaluate("()=>window.__fbcfg.projectId")=='gosenzosama-sns', pg.evaluate("()=>JSON.stringify(window.__ai)"))
+    ok('U30b 戸籍の画面を開くと、AIの部品を、ログインとは別のアプリとして読みこむ', pg.evaluate("()=>window.__ai&&window.__ai.app&&window.__ai.app.name==='fl-koseki'&&window.__ai.appCheck.app==='fl-koseki'&&window.__ai.backend.location==='asia-northeast1'&&window.__ai.model==='gemini-3.8-flash'") and pg.evaluate("()=>window.__fbcfg.projectId")=='carryletters', pg.evaluate("()=>JSON.stringify(window.__ai)"))
     ids = pg.evaluate("()=>[...document.querySelectorAll('#modal .kcard input[id^=k-name-]')].map(e=>e.id.slice(7))")
     f = lambda i, k, v: pg.fill('#k-%s-%s' % (k, ids[i]), v)
     f(0, 'name', '森田 正男'); f(0, 'by', '昭和15'); f(0, 'fa', '森田 源一'); f(0, 'mo', '森田 キヨ')

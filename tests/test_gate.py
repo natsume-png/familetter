@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.join(HERE, '..', 'docs')
 FB = os.path.join(HERE, 'fb') + os.sep
 ORIGIN = 'https://carryletters.com'
-KEY = 'firebase:authUser:AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo:[DEFAULT]'
+KEY = 'firebase:authUser:AIzaSyDsISyX8UYj6I98HXA8XHgEb5auvg-Y7KI:[DEFAULT]'
 OK_MAIL = 'natsume@izm.ne.jp'
 
 results = []

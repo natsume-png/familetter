@@ -3,7 +3,7 @@ const LS = '__hn_st';
 const load = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
 const save = d => localStorage.setItem(LS, JSON.stringify(d));
 const err = code => Object.assign(new Error(code), { code });
-const BASE = 'https://firebasestorage.googleapis.com/v0/b/gosenzosama-sns.firebasestorage.app/o/';
+const BASE = 'https://firebasestorage.googleapis.com/v0/b/carryletters.firebasestorage.app/o/';
 const me = () => { try { return JSON.parse(localStorage.getItem('__hn_user')).uid; } catch (e) { return null; } };
 export function getStorage() { return {}; }
 export function ref(st, p) { return { path: p }; }

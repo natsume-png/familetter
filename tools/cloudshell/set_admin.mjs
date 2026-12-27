@@ -8,7 +8,7 @@ const { getAuth } = require('firebase-admin/auth');
 import { createHash } from 'node:crypto';
 const gate = readFileSync(new URL('../../docs/gate.js', import.meta.url), 'utf8');
 const allow = [...gate.matchAll(/'([0-9a-f]{64})'/g)].map((m) => m[1]);
-initializeApp({ projectId: 'gosenzosama-sns' });
+initializeApp({ projectId: 'carryletters' });
 const auth = getAuth();
 let n = 0, token;
 do {

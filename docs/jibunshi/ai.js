@@ -3,7 +3,7 @@
    AIの呼び出しは、App Check（reCAPTCHA Enterprise）で、このページからの呼び出しだと確かめてもらう。
    サイトキーは、戸籍の機能と同じ物を使う。 */
 const SDK = '13.5.1', MODEL = 'gemini-3.8-flash', LOCATION = 'asia-northeast1', SITE_KEY = '6LdqdU0uAAAAAIaHGdzI3fNshF84aE1d5SfdNtHO';
-const CFG = { apiKey: "AIzaSyCN8Yuz3pdbYKhLQPv8cw31hHcpcwNaSEo", authDomain: "gosenzosama-sns.firebaseapp.com", projectId: "gosenzosama-sns", storageBucket: "gosenzosama-sns.firebasestorage.app", messagingSenderId: "437212787290", appId: "1:437212787290:web:593e1d6fb188440079de63" };
+const CFG = { apiKey: "AIzaSyDsISyX8UYj6I98HXA8XHgEb5auvg-Y7KI", authDomain: "carryletters.firebaseapp.com", projectId: "carryletters", storageBucket: "carryletters.firebasestorage.app", messagingSenderId: "16542161469", appId: "1:16542161469:web:2fec1d64dd5fb6d5a5a854" };
 
 let ready = null;
 function prepare() {

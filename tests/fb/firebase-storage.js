@@ -5,7 +5,7 @@ const LS = '__fake_st';
 const load = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
 const save = d => localStorage.setItem(LS, JSON.stringify(d));
 const err = code => Object.assign(new Error(code), { code });
-const BASE = 'https://firebasestorage.googleapis.com/v0/b/gosenzosama-sns.firebasestorage.app/o/';
+const BASE = 'https://firebasestorage.googleapis.com/v0/b/carryletters.firebasestorage.app/o/';
 function curUid() { const a = JSON.parse(localStorage.getItem('__fake_auth') || '{}'); const cur = a.current && a.users[a.current]; return cur ? cur.uid : null; }
 function pathOf(p) { if (p.startsWith(BASE)) return decodeURIComponent(p.slice(BASE.length).split('?')[0]); if (/^https?:/.test(p)) throw err('storage/invalid-url'); return p; }
 function check(path) { const m = path.match(/^users\/([^/]+)\/(?:photos|videos)\/[^/]+$/) || path.match(/^shared\/([^/]+)\/media\/[^/]+$/); if (!m || m[1] !== curUid()) throw err('storage/unauthorized'); }
