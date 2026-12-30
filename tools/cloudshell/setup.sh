@@ -48,7 +48,7 @@ if step key; then
   K=$(gcloud recaptcha keys list --format='value(name.basename(),displayName)' 2>>$LOG | awk '$2=="Familetter"{print $1; exit}')
   if [ -z "$K" ]; then
     K=$(gcloud recaptcha keys create --display-name=Familetter --web --integration-type=score \
-      --domains=familetter.net,www.familetter.net,carryletters.com,www.carryletters.com,natsume-png.github.io,carryletters.web.app,carryletters.firebaseapp.com,localhost \
+      --domains=carryletters.com \
       --format='value(name.basename())' 2>>$LOG)
   fi
   [ -n "$K" ] && ok "sitekey $K" || ng sitekey

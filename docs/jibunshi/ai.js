@@ -2,7 +2,7 @@
    ログインと保存に使う Firebase（10.14.1）とは別に、新しい版の Firebase を、別の名前のアプリとして読みこむ。
    AIの呼び出しは、App Check（reCAPTCHA Enterprise）で、このページからの呼び出しだと確かめてもらう。
    サイトキーは、戸籍の機能と同じ物を使う。 */
-const SDK = '13.5.1', MODEL = 'gemini-3.8-flash', LOCATION = 'asia-northeast1', SITE_KEY = '6LdqdU0uAAAAAIaHGdzI3fNshF84aE1d5SfdNtHO';
+const SDK = '13.5.1', MODEL = 'gemini-3.8-flash', LOCATION = 'asia-northeast1', SITE_KEY = '6LcGt1QuAAAAAKyAGuaEpxbzHxV0DD-G7VX_1Iyj';
 const CFG = { apiKey: "AIzaSyDsISyX8UYj6I98HXA8XHgEb5auvg-Y7KI", authDomain: "carryletters.firebaseapp.com", projectId: "carryletters", storageBucket: "carryletters.firebasestorage.app", messagingSenderId: "16542161469", appId: "1:16542161469:web:2fec1d64dd5fb6d5a5a854" };
 
 let ready = null;
